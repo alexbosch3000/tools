@@ -1,0 +1,6 @@
+# min-recall: 0.5
+Sac survie;;
+Médiathèque;;
+Anticerne Bourjois;;
+Avion jouet Clémence;;
+Éponge ardoise;;

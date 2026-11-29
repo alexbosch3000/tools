@@ -1,0 +1,6 @@
+# min-recall: 0.6
+1;PIECE;Papier WC humide
+1;L;Lait
+1;PIECE;Grand sac poubelle
+1;PIECE;Pain bretzel
+1;PIECE;Gâche pépite choco
