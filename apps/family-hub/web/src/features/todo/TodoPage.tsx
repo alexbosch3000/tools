@@ -9,6 +9,7 @@ import { nowLocal } from '../../lib/dates.ts'
 import { formatDateTime } from '../../lib/format.ts'
 import { REPEATS } from '../../lib/labels.ts'
 import { ItemDialog } from './ItemDialog.tsx'
+import { TaskImportDialog } from './TaskImportDialog.tsx'
 import { Badge, Button, Card, Checkbox, Empty, ErrorMessage, Loading, MemberDot, PageHeader } from '../../components/ui.tsx'
 
 const AREAS = ['todo', 'dashboard'] as const
@@ -20,6 +21,7 @@ export function TodoPage() {
   const [selected, setSelected] = useState<number | null>(null)
   const [showDone, setShowDone] = useState(false)
   const [modal, setModal] = useState<{ item?: Schemas['TodoItem'] } | null>(null)
+  const [importing, setImporting] = useState(false)
   const [quick, setQuick] = useState('')
   const [newList, setNewList] = useState('')
   const listId = selected ?? lists.data?.[0]?.id ?? null
@@ -97,7 +99,10 @@ export function TodoPage() {
           </ul>
           {current && listId !== null && (
             <div className="mt-4 flex justify-between">
-              <Button onClick={() => setModal({})}>Tâche détaillée</Button>
+              <div className="flex flex-wrap gap-2">
+                <Button onClick={() => setModal({})}>Tâche détaillée</Button>
+                <Button onClick={() => setImporting(true)}>Importer (photo ou texte)</Button>
+              </div>
               <Button variant="danger" onClick={async () => {
                 if (await confirm({ title: 'Supprimer la liste ?', message: `« ${current.name} » et ses tâches seront supprimées.` })) {
                   deleteList.mutate(listId)
@@ -107,6 +112,7 @@ export function TodoPage() {
           )}
         </Card>
       </div>
+      {importing && listId !== null && <TaskImportDialog listId={listId} onClose={() => setImporting(false)} />}
       {modal && listId !== null && <ItemDialog item={modal.item} listId={listId} lists={lists.data} onClose={() => setModal(null)} />}
     </>
   )

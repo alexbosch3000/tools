@@ -3,15 +3,21 @@ package io.github.alexbosch3000.familyhub.todo;
 
 import io.github.alexbosch3000.familyhub.family.Member;
 import io.github.alexbosch3000.familyhub.family.MemberService;
+import io.github.alexbosch3000.familyhub.ocr.DocumentReader;
+import io.github.alexbosch3000.familyhub.ocr.Layout;
+import io.github.alexbosch3000.familyhub.ocr.TextLine;
 import io.github.alexbosch3000.familyhub.shared.ConflictException;
 import io.github.alexbosch3000.familyhub.shared.InvalidRequestException;
 import io.github.alexbosch3000.familyhub.shared.NotFoundException;
+import io.github.alexbosch3000.familyhub.shared.Upload;
+import io.github.alexbosch3000.familyhub.todo.internal.TaskTextParser;
 import io.github.alexbosch3000.familyhub.todo.internal.TodoMetrics;
 import io.github.alexbosch3000.familyhub.todo.internal.TodoRepository;
 import java.time.Clock;
 import java.time.Duration;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.time.temporal.ChronoUnit;
 import java.util.List;
 import org.jspecify.annotations.Nullable;
@@ -25,13 +31,18 @@ public class TodoService {
 
     private final TodoRepository repository;
     private final MemberService members;
+    private static final int MAX_IMPORTED_LINES = 100;
+
     private final TodoMetrics metrics;
+    private final DocumentReader documents;
     private final Clock clock;
 
-    TodoService(TodoRepository repository, MemberService members, TodoMetrics metrics, Clock clock) {
+    TodoService(TodoRepository repository, MemberService members, TodoMetrics metrics, DocumentReader documents,
+            Clock clock) {
         this.repository = repository;
         this.members = members;
         this.metrics = metrics;
+        this.documents = documents;
         this.clock = clock;
     }
 
@@ -102,6 +113,37 @@ public class TodoService {
     public void delete(long id) {
         get(id);
         repository.deleteItem(id);
+    }
+
+    /**
+     * Reads tasks from a photo or a PDF of a to-do list, or from pasted text, one task per line. Nothing
+     * is saved: the family checks the proposals, then {@link #importTasks} adds them.
+     */
+    public List<ProposedTask> readTasks(@Nullable Upload photo, @Nullable String text) {
+        if ((photo == null) == (text == null)) {
+            throw new InvalidRequestException("Envoyez une photo ou un texte, pas les deux.");
+        }
+        List<String> lines = photo != null
+                ? documents.read(photo, Layout.LIST).stream().map(TextLine::text).toList()
+                : text.lines().toList();
+        if (lines.size() > MAX_IMPORTED_LINES) {
+            throw new InvalidRequestException("Liste trop longue (" + MAX_IMPORTED_LINES + " lignes au plus).");
+        }
+        return TaskTextParser.parse(lines, LocalDate.now(clock));
+    }
+
+    /** Adds the tasks kept from an imported list, all or none. */
+    @Transactional
+    public List<TodoItem> importTasks(long listId, List<TodoItemData> tasks) {
+        LocalDateTime now = LocalDateTime.now(clock);
+        List<TodoItem> created = new ArrayList<>();
+        for (TodoItemData task : tasks) {
+            if (task.listId() != listId) {
+                throw new InvalidRequestException("Toutes les tâches importées vont dans la même liste.");
+            }
+            created.add(get(repository.insertItem(validated(task), now)));
+        }
+        return created;
     }
 
     /** Completing a repeating item with a due date creates its next occurrence. */

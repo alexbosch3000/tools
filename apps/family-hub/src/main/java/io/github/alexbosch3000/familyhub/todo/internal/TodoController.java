@@ -1,7 +1,9 @@
 // To-do API: lists and items.
 package io.github.alexbosch3000.familyhub.todo.internal;
 
+import io.github.alexbosch3000.familyhub.shared.Upload;
 import io.github.alexbosch3000.familyhub.todo.Priority;
+import io.github.alexbosch3000.familyhub.todo.ProposedTask;
 import io.github.alexbosch3000.familyhub.todo.Repeat;
 import io.github.alexbosch3000.familyhub.todo.TodoItem;
 import io.github.alexbosch3000.familyhub.todo.TodoList;
@@ -9,6 +11,7 @@ import io.github.alexbosch3000.familyhub.todo.TodoService;
 import io.github.alexbosch3000.familyhub.todo.TodoService.TodoItemData;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotEmpty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import java.time.LocalDate;
@@ -53,6 +56,21 @@ class TodoController {
     record TodoDoneRequest(boolean done) {
     }
 
+    /** @param data the file content in base64, without the data: URL prefix; 10 MB at most once decoded */
+    record UploadRequest(@NotBlank @Size(max = 255) String fileName, @NotBlank @Size(max = 14_000_000) String data) {
+    }
+
+    /** Exactly one of a photo (or PDF) and a text with one task per line. */
+    record ReadTasksRequest(@Nullable @Valid UploadRequest photo, @Nullable @Size(max = 10_000) String text) {
+    }
+
+    record ImportTaskRequest(@NotBlank @Size(max = 200) String title, @Nullable LocalDateTime dueAt,
+            @Nullable Priority priority, @Nullable Long assigneeId) {
+    }
+
+    record ImportTasksRequest(@NotEmpty @Size(max = 100) List<@Valid ImportTaskRequest> tasks) {
+    }
+
     @GetMapping("/lists")
     List<TodoList> lists() {
         return todos.lists();
@@ -86,6 +104,21 @@ class TodoController {
     @GetMapping("/scheduled")
     List<TodoItem> scheduled(@RequestParam LocalDate from, @RequestParam LocalDate to) {
         return todos.scheduled(from, to);
+    }
+
+    @PostMapping("/imports/read")
+    List<ProposedTask> readTasks(@Valid @RequestBody ReadTasksRequest request) {
+        Upload photo = request.photo() == null ? null
+                : Upload.fromBase64(request.photo().fileName(), request.photo().data(), Upload.MAX_BYTES);
+        return todos.readTasks(photo, request.text());
+    }
+
+    @PostMapping("/lists/{id}/import")
+    @ResponseStatus(HttpStatus.CREATED)
+    List<TodoItem> importTasks(@PathVariable long id, @Valid @RequestBody ImportTasksRequest request) {
+        return todos.importTasks(id, request.tasks().stream()
+                .map(t -> new TodoItemData(id, t.title(), null, t.assigneeId(), null, t.dueAt(), t.priority(), null))
+                .toList());
     }
 
     @PostMapping("/items")

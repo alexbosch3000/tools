@@ -13,6 +13,7 @@ import io.github.alexbosch3000.familyhub.ocr.Layout;
 import io.github.alexbosch3000.familyhub.ocr.TextLine;
 import io.github.alexbosch3000.familyhub.shared.Upload;
 import io.github.alexbosch3000.familyhub.shopping.ShoppingSamplesTest;
+import io.github.alexbosch3000.familyhub.todo.TodoSamplesTest;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDate;
@@ -43,6 +44,12 @@ class OcrAcceptanceTest extends IntegrationTest {
                 .map(sample -> check(sample, Layout.LIST,
                         lines -> ShoppingSamplesTest.recall(ShoppingSamplesTest.parse(lines, items),
                                 Samples.expected(sample))));
+    }
+
+    @TestFactory
+    Stream<DynamicTest> todoLists() {
+        return Samples.documents(Samples.ROOT.resolve("todo")).stream().map(sample -> check(sample, Layout.LIST,
+                lines -> TodoSamplesTest.recall(TodoSamplesTest.parse(lines), Samples.expected(sample))));
     }
 
     /** Photos and PDFs of statements, the synthetic ones and the real private ones when present. */

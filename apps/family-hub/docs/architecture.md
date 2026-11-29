@@ -77,6 +77,7 @@ flowchart TB
         shopping --> catalog
         shopping --> ocr
         accounting --> ocr
+        todo --> ocr
         recipes --> catalog
         todo & planning & accounting --> family
         accounting -. listens .-> planning
@@ -104,6 +105,7 @@ Every module also depends on `shared`.
 | shopping → planning | Event `ShoppingListCompleted` | `SHOPPING` entries linked to the list are marked done. |
 | planning → accounting | UI link | `ACCOUNTING` entries open the month report or the approval queue. |
 | accounting → ocr | Call | Importing a PDF statement or a photo of a paper one reads its rows as a table; OFX and CSV exports are parsed by `accounting` itself. |
+| todo → ocr | Call | Importing a to-do list from a photo reads its lines; the todo module reads the title, due date and priority of each. |
 | shopping → ocr | Call | Importing a list from a photo or a PDF reads its lines; the shopping module parses them and matches them to the catalog. |
 | todo, planning → dashboard | Query | Load per member over the coming week. |
 

@@ -2113,6 +2113,37 @@
         "tags" : [ "shopping-controller" ]
       }
     },
+    "/api/todo/imports/read" : {
+      "post" : {
+        "operationId" : "readTasks",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReadTasksRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProposedTask"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "todo-controller" ]
+      }
+    },
     "/api/todo/items" : {
       "get" : {
         "operationId" : "items",
@@ -2374,6 +2405,46 @@
               }
             },
             "description" : "OK"
+          }
+        },
+        "tags" : [ "todo-controller" ]
+      }
+    },
+    "/api/todo/lists/{id}/import" : {
+      "post" : {
+        "operationId" : "importTasks",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ImportTasksRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "201" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/TodoItem"
+                  }
+                }
+              }
+            },
+            "description" : "Created"
           }
         },
         "tags" : [ "todo-controller" ]
@@ -2964,6 +3035,46 @@
           }
         },
         "required" : [ "lines", "status" ]
+      },
+      "ImportTaskRequest" : {
+        "type" : "object",
+        "properties" : {
+          "assigneeId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "dueAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "priority" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Priority"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "title" : {
+            "type" : "string",
+            "maxLength" : 200,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "title" ]
+      },
+      "ImportTasksRequest" : {
+        "type" : "object",
+        "properties" : {
+          "tasks" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImportTaskRequest"
+            },
+            "maxItems" : 100,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "tasks" ]
       },
       "ImportedLineRequest" : {
         "type" : "object",
@@ -3649,6 +3760,25 @@
         },
         "required" : [ "name", "quantity", "text", "unit" ]
       },
+      "ProposedTask" : {
+        "type" : "object",
+        "properties" : {
+          "dueAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
+          "priority" : {
+            "$ref" : "#/components/schemas/Priority"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "title" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "priority", "text", "title" ]
+      },
       "ProposedTransaction" : {
         "type" : "object",
         "properties" : {
@@ -3764,6 +3894,23 @@
           }
         },
         "required" : [ "file" ]
+      },
+      "ReadTasksRequest" : {
+        "type" : "object",
+        "properties" : {
+          "photo" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/UploadRequest"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "text" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 10000,
+            "minLength" : 0
+          }
+        }
       },
       "Recipe" : {
         "type" : "object",

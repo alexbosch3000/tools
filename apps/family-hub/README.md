@@ -17,7 +17,7 @@ Family organizer shared by every member of the household: planning at minute pre
 |---|---|
 | Planning | Week and month views, entries at the minute, all-day and multi-day entries, recurrence (daily, weekly on chosen days, monthly, yearly, every *n*), skipped occurrences, attendees, French public holidays, iCalendar subscription for phones |
 | Entry types | `EVENT` (holidays, day camp, taxes, sport, health…, with an estimated cost), `SHOPPING` (linked to a list), `MEAL` (recipe and servings), `ACCOUNTING` (month report or approval session) |
-| To-do | Lists, assignee, optional start and due date-times, priority, repeating chores that recreate themselves when done; dated to-dos also appear in the planning (week and month), with their priority visible |
+| To-do | Lists, assignee, optional start and due date-times, priority, repeating chores that recreate themselves when done; dated to-dos also appear in the planning (week and month), with their priority visible; import of tasks from pasted text or a photo, due dates ("avant le 12/11", "demain", "lundi") and priorities ("!", "urgent") read from each line, lines ticked as done left out |
 | Shopping | Lists grouped by store type (supermarket, DIY, garden, clothing…) and aisle, manual items and recipe ingredients added up per item (ingredients already at home can be unchecked when adding a recipe), list renaming, rows editable (quantity, unit and price actually bought, back to the computed value on demand), clothes and shoes bought for a member with their size, estimated cost, recipes cookable with the list, completion with the amount paid in each kind of shop; import of a list from pasted text or a photo or PDF read on the server (Tesseract, nothing leaves it), each line matched to the catalog and checked before it is added |
 | Recipes | Ingredients from the catalog, scaling to any number of servings, add to a list, plan as a meal |
 | Catalog | Goods and ingredients with store type, aisle, unit and estimated price; a starter catalog is provided |
@@ -57,7 +57,7 @@ Photos are read by Tesseract. `make run` needs `tesseract` and its French data i
 
 ### Test samples
 
-Real documents make the import parsers right. They live in `src/test/resources/samples/` with, next to each `<name>.jpg`, a `<name>.expected.txt` listing what the family reads in it (`quantity;UNIT;name` for shopping lists; `<name>.expected.csv` with `yyyy-MM-dd;amountCents;EXPENSE|INCOME;label fragment` for statements). Committed statements under `samples/statements/` are synthetic: the layout, columns, encoding and header lines of Crédit Agricole exports, with invented merchants, amounts and account. Real statements go to `samples/private/statements/`, which git ignores. A first line `# min-recall: 0.6` lowers the share of expected entries that must be found (1.0 by default).
+Real documents make the import parsers right. They live in `src/test/resources/samples/` with, next to each `<name>.jpg`, a `<name>.expected.txt` listing what the family reads in it (`quantity;UNIT;name` for shopping lists; `title;dd/MM;PRIORITY`, the last two optional, for to-do lists, read as of 3 November 2026; `<name>.expected.csv` with `yyyy-MM-dd;amountCents;EXPENSE|INCOME;label fragment` for statements). Committed statements under `samples/statements/` are synthetic: the layout, columns, encoding and header lines of Crédit Agricole exports, with invented merchants, amounts and account. Real statements go to `samples/private/statements/`, which git ignores. A first line `# min-recall: 0.6` lowers the share of expected entries that must be found (1.0 by default).
 
 | Level | Runs in | What |
 |---|---|---|
@@ -111,6 +111,8 @@ The Pages build carries a Content Security Policy that only allows calls to HTTP
 | `POST /api/shopping/lists/{id}/import` | Adds the checked lines, creating the catalog items that do not exist yet. |
 | `POST /api/accounting/imports/read` | Parents only: reads a bank statement (`file` as base64: OFX, CSV, PDF or photo) and returns its operations with a suggested category, whether each was already imported and a possible duplicate already recorded; nothing is saved. |
 | `POST /api/accounting/imports` | Parents only: records the checked operations (approved or to approve), creating the new categories typed on the way; operations already imported are skipped. |
+| `POST /api/todo/imports/read` | Reads tasks (`photo` as base64, 10 MB at most, or `text`, one task per line) and returns the proposed title, due date and priority of each; nothing is saved. |
+| `POST /api/todo/lists/{id}/import` | Adds the checked tasks to the list, all or none. |
 | `GET /api/planning/feed/{token}.ics` | iCalendar feed; the token is created in *Famille* and can be revoked. |
 | `POST /api/auth/login` | Returns an access token for `Authorization: Bearer <token>`, valid 30 days after its last use. Five failures for a username within 15 minutes answer `429` with `Retry-After`. |
 | `/api/**` | JSON API used by the UI, Bearer token required. Contract: [`web/src/api/openapi.json`](web/src/api/openapi.json) (OpenAPI 3.1), checked by `OpenApiContractTest`. |
