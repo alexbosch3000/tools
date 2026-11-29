@@ -13,9 +13,13 @@ COPY . .
 RUN mvn -B -ntp -DskipTests package
 
 FROM eclipse-temurin:25-jre-alpine@sha256:e1898fd6a11fc965a994d8ace186fd3585aeb636cf8f05f47a723fcfee0b0918
+# Version of the image (the CI passes sha-<commit>).
+ARG VERSION=dev
 # Apply OS security fixes published after the base image was built, then create the
-# unprivileged account the container runs as.
-RUN apk upgrade --no-cache \
+# unprivileged account the container runs as. The no-op reference to VERSION makes the CI rerun this layer
+# for every commit instead of replaying a cached, outdated upgrade.
+RUN : "image ${VERSION}" \
+    && apk upgrade --no-cache \
     && addgroup -S dupscan \
     && adduser -S -u 10001 -G dupscan dupscan
 COPY --from=build /build/dupscan-cli/target/dupscan.jar /app/dupscan.jar
