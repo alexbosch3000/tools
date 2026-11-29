@@ -1,0 +1,2 @@
+# Sample documents are kept byte for byte: real bank exports use CRLF line ends and Windows-1252.
+src/test/resources/samples/** -text

@@ -1,0 +1,7 @@
+2;KG;Pommes
+6;PIECE;Œufs
+1;L;Lait
+250;G;Beurre
+2;PACK;Papier toilette
+1.5;KG;Pommes de terre
+1;PIECE;Lessive

@@ -20,17 +20,21 @@ COPY --from=web /web/dist ./web/dist
 RUN mvn -B -ntp -DskipTests package
 
 FROM eclipse-temurin:25-jre-alpine@sha256:56f273059de6b13a6b49fe0ded691ed2d0399bbee76156a8f2d385f7524a3d43
+# Version of the image (the CI passes sha-<commit>), reported as service.version in every signal.
+ARG VERSION=dev
 # Apply OS security fixes published after the base image was built, then create the unprivileged
-# account the container runs as and the directory of its database.
-RUN apk upgrade --no-cache \
+# account the container runs as and the directory of its database. The no-op reference to VERSION
+# makes the CI rerun this layer for every commit instead of replaying a cached, outdated upgrade.
+# Tesseract with its French data reads photos locally: nothing is sent to an online service.
+RUN : "image ${VERSION}" \
+    && apk upgrade --no-cache \
+    && apk add --no-cache tesseract-ocr tesseract-ocr-data-fra \
     && addgroup -S familyhub \
     && adduser -S -u 10001 -G familyhub familyhub \
     && mkdir /data && chown 10001:familyhub /data
 COPY --from=build /build/target/family-hub.jar /app/family-hub.jar
 COPY --from=build /build/target/otel/opentelemetry-javaagent.jar /otel/opentelemetry-javaagent.jar
 COPY --chmod=755 docker-entrypoint.sh /app/docker-entrypoint.sh
-# Version of the image (the CI passes sha-<commit>), reported as service.version in every signal.
-ARG VERSION=dev
 ENV HOME=/tmp \
     APP_DATA_DIR=/data \
     OTEL_SERVICE_NAME=family-hub \
