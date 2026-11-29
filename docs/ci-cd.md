@@ -41,7 +41,7 @@ flowchart LR
 - Registry: `ghcr.io/<owner>/<repo>/<app>`.
 - Tags: `sha-<full commit sha>` on every push to `main`, plus `latest`. Deploy by digest or by `sha-` tag. The Synology `docker-compose.yml` files default to `latest` for convenience on a home NAS: set `IMAGE_TAG` to a `sha-` tag to freeze a version.
 - Labels: OCI `org.opencontainers.image.*` labels, including the source commit.
-- Scan: Grype fails the build on high or critical vulnerabilities that have a fix available. Exceptions live in `.grype.yaml` at the repository root; each one is temporary, names its package and says when to remove it.
+- Scan: Grype fails the build on high or critical vulnerabilities that have a fix available. Exceptions live in `.grype.yaml` at the repository root; each one is temporary, names its package and says when to remove it. The CI replays Docker layers from its cache, so a Dockerfile that runs `apk upgrade` references `ARG VERSION` (set to the commit by the workflow) in that `RUN`: without it the layer keeps outdated packages and the scan fails on vulnerabilities that already have a fix.
 - Provenance: verify an image with `gh attestation verify oci://ghcr.io/<owner>/<repo>/<app>:sha-<sha> --owner <owner>`.
 
 ## Deployment targets
