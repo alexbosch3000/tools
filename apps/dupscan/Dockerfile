@@ -12,7 +12,7 @@ RUN mvn -B -ntp -DskipTests dependency:go-offline || true
 COPY . .
 RUN mvn -B -ntp -DskipTests package
 
-FROM eclipse-temurin:25-jre-alpine@sha256:e1898fd6a11fc965a994d8ace186fd3585aeb636cf8f05f47a723fcfee0b0918
+FROM eclipse-temurin:25-jre-alpine@sha256:69c2a26e9894016e274c880fa542956d005b3755f84db765145185e87405bd89
 # Version of the image (the CI passes sha-<commit>).
 ARG VERSION=dev
 # Apply OS security fixes published after the base image was built, then create the
