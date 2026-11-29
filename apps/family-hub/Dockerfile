@@ -25,8 +25,10 @@ ARG VERSION=dev
 # Apply OS security fixes published after the base image was built, then create the unprivileged
 # account the container runs as and the directory of its database. The no-op reference to VERSION
 # makes the CI rerun this layer for every commit instead of replaying a cached, outdated upgrade.
+# Tesseract with its French data reads photos locally: nothing is sent to an online service.
 RUN : "image ${VERSION}" \
     && apk upgrade --no-cache \
+    && apk add --no-cache tesseract-ocr tesseract-ocr-data-fra \
     && addgroup -S familyhub \
     && adduser -S -u 10001 -G familyhub familyhub \
     && mkdir /data && chown 10001:familyhub /data

@@ -4,8 +4,10 @@ import { useQuery } from '@tanstack/react-query'
 import { Link, useNavigate } from '@tanstack/react-router'
 import { api, unwrap } from '../../api/client.ts'
 import { useAction } from '../../app/useAction.ts'
+import { today } from '../../lib/dates.ts'
 import { formatDate, formatMoney } from '../../lib/format.ts'
 import { Button, Card, Empty, ErrorMessage, Field, Loading, PageHeader } from '../../components/ui.tsx'
+import { ImportDialog } from './ImportDialog.tsx'
 
 export function ShoppingListsPage() {
   const navigate = useNavigate()
@@ -14,10 +16,11 @@ export function ShoppingListsPage() {
   const done = useQuery({ queryKey: ['shopping', 'lists', 'DONE'],
     queryFn: () => unwrap(api().GET('/api/shopping/lists', { params: { query: { status: 'DONE' } } })) })
   const [form, setForm] = useState({ name: '', plannedFor: '' })
-  const create = useAction(() => unwrap(api().POST('/api/shopping/lists', { body: { name: form.name, plannedFor: form.plannedFor || null } })), {
-    refresh: ['shopping', 'dashboard'], inline: true,
-    onSuccess: (list) => navigate({ to: '/courses/$listId', params: { listId: String(list.id) } }),
-  })
+  const [importInto, setImportInto] = useState<number | null>(null)
+  const openList = (id: number) => navigate({ to: '/courses/$listId', params: { listId: String(id) } })
+  const create = useAction(() => unwrap(api().POST('/api/shopping/lists', {
+    body: { name: form.name.trim() || `Courses du ${formatDate(today())}`, plannedFor: form.plannedFor || null } })),
+  { refresh: ['shopping', 'dashboard'], inline: true })
 
   return (
     <>
@@ -43,13 +46,17 @@ export function ShoppingListsPage() {
         </div>
         <div className="space-y-4">
           <Card title="Nouvelle liste">
-            <form onSubmit={(e) => { e.preventDefault(); create.mutate(undefined) }} className="space-y-3">
+            <form onSubmit={(e) => { e.preventDefault(); create.mutate(undefined, { onSuccess: (l) => openList(l.id) }) }} className="space-y-3">
               <Field label="Nom"><input className="input" required maxLength={80} value={form.name} placeholder="Courses du samedi"
                 onChange={(e) => setForm({ ...form, name: e.target.value })} /></Field>
               <Field label="Prévue le"><input className="input" type="date" value={form.plannedFor}
                 onChange={(e) => setForm({ ...form, plannedFor: e.target.value })} /></Field>
               <ErrorMessage error={create.error} />
-              <Button type="submit" variant="primary" disabled={create.isPending}>Créer</Button>
+              <div className="flex flex-wrap gap-2">
+                <Button type="submit" variant="primary" disabled={create.isPending}>Créer</Button>
+                <Button disabled={create.isPending} onClick={() => create.mutate(undefined, { onSuccess: (l) => setImportInto(l.id) })}>
+                  Créer depuis une photo ou un texte</Button>
+              </div>
             </form>
           </Card>
           <Card title="Terminées récemment">
@@ -67,6 +74,7 @@ export function ShoppingListsPage() {
           </Card>
         </div>
       </div>
+      {importInto !== null && <ImportDialog listId={importInto} onDone={() => openList(importInto)} />}
     </>
   )
 }

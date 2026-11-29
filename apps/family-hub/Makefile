@@ -19,7 +19,7 @@ SMOKE_PORT ?= 18080
 HARDENING := --read-only --tmpfs /tmp:exec --tmpfs /data:uid=10001,gid=10001 --cap-drop ALL --security-opt no-new-privileges
 
 .DEFAULT_GOAL := help
-.PHONY: help install lint test audit build pages api run dev-web observe image image-run smoke ci clean
+.PHONY: help install lint test audit build pages api run dev-web observe image image-run smoke ocr-fixtures test-ocr ci clean
 
 help: ## List available targets
 	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
@@ -74,6 +74,20 @@ smoke: ## Check the hardened image starts, migrates its database and answers on 
 	  curl -fsS http://127.0.0.1:$(SMOKE_PORT)/healthz && echo && exit 0; sleep 1; \
 	done; \
 	echo "readyz did not answer" >&2; docker logs $$cid >&2; exit 1
+	docker run --rm --entrypoint tesseract $(IMAGE) --list-langs | grep -qx fra
+
+# Sample photos replayed by the OCR tests; see "Test samples" in the README.
+SAMPLES := src/test/resources/samples
+
+ocr-fixtures: ## After adding sample photos: record Tesseract's output of each one in the image (needs `make image`)
+	@for photo in $(SAMPLES)/shopping/*.jpg $(SAMPLES)/todo/*.jpg; do \
+	  [ -e "$$photo" ] || continue; echo "$$photo"; \
+	  docker run --rm -v $(CURDIR)/$(SAMPLES):/samples:ro --entrypoint tesseract $(IMAGE) \
+	    "/samples/$${photo#$(SAMPLES)/}" stdout -l fra --psm 4 tsv > "$${photo%.jpg}.tsv" || exit 1; \
+	done
+
+test-ocr: ## Read every sample, private ones included, with the local Tesseract and print the recall per file
+	FAMILYHUB_OCR_TESTS=1 $(MVN) test -Dtest='OcrAcceptanceTest' -Dsurefire.failIfNoSpecifiedTests=false
 
 ci: install lint test audit build ## Run the same checks as CI
 

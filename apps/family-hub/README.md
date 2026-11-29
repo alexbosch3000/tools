@@ -18,7 +18,7 @@ Family organizer shared by every member of the household: planning at minute pre
 | Planning | Week and month views, entries at the minute, all-day and multi-day entries, recurrence (daily, weekly on chosen days, monthly, yearly, every *n*), skipped occurrences, attendees, French public holidays, iCalendar subscription for phones |
 | Entry types | `EVENT` (holidays, day camp, taxes, sport, health…, with an estimated cost), `SHOPPING` (linked to a list), `MEAL` (recipe and servings), `ACCOUNTING` (month report or approval session) |
 | To-do | Lists, assignee, optional start and due date-times, priority, repeating chores that recreate themselves when done; dated to-dos also appear in the planning (week and month), with their priority visible |
-| Shopping | Lists grouped by store type (supermarket, DIY, garden, clothing…) and aisle, manual items and recipe ingredients added up per item (ingredients already at home can be unchecked when adding a recipe), list renaming, rows editable (quantity, unit and price actually bought, back to the computed value on demand), clothes and shoes bought for a member with their size, estimated cost, recipes cookable with the list, completion with the amount paid in each kind of shop |
+| Shopping | Lists grouped by store type (supermarket, DIY, garden, clothing…) and aisle, manual items and recipe ingredients added up per item (ingredients already at home can be unchecked when adding a recipe), list renaming, rows editable (quantity, unit and price actually bought, back to the computed value on demand), clothes and shoes bought for a member with their size, estimated cost, recipes cookable with the list, completion with the amount paid in each kind of shop; import of a list from pasted text or a photo or PDF read on the server (Tesseract, nothing leaves it), each line matched to the catalog and checked before it is added |
 | Recipes | Ingredients from the catalog, scaling to any number of servings, add to a list, plan as a meal |
 | Catalog | Goods and ingredients with store type, aisle, unit and estimated price; a starter catalog is provided |
 | Budget (parents) | Accounts and balances, envelopes per category grouped by the 50/30/20 rule, transactions planned, pending and approved, recurring bills and income, month and year reports |
@@ -48,8 +48,21 @@ make pages       # build the UI alone for GitHub Pages (BASE_PATH=/tools/), aski
 make observe     # run the image with Grafana, Tempo, Loki and Prometheus on http://localhost:3000
 make image       # build the container image family-hub:local
 make image-run   # run the image on http://localhost:8080 with production hardening
-make smoke       # start the hardened image and check /readyz and /healthz
+make smoke       # start the hardened image and check /readyz, /healthz and Tesseract's French data
+make ocr-fixtures  # after adding sample photos: record Tesseract's output of each one, in the image
+make test-ocr    # read every sample with the local Tesseract and print the recall per file
 ```
+
+Photos are read by Tesseract. `make run` needs `tesseract` and its French data installed (`apt install tesseract-ocr tesseract-ocr-fra`, `brew install tesseract tesseract-lang`); without them, reading a photo answers `503` and everything else works, pasted text included. Handwriting is read poorly: pasting the text is then the reliable way.
+
+### Test samples
+
+Real documents make the import parsers right. They live in `src/test/resources/samples/` with, next to each `<name>.jpg`, a `<name>.expected.txt` listing what the family reads in it (`quantity;UNIT;name` for shopping lists). A first line `# min-recall: 0.6` lowers the share of expected entries that must be found (1.0 by default).
+
+| Level | Runs in | What |
+|---|---|---|
+| 1 | `make ci` | Replays the committed Tesseract output (`<name>.tsv`, recorded by `make ocr-fixtures`) through the parsers: deterministic, no Tesseract needed. |
+| 2 | `make test-ocr` | Reads every photo and PDF with the local Tesseract, including the git-ignored `samples/private/` folder for real bank statements, which never enter git. |
 
 The first visit asks for the first parent's name, login and password. Do this before exposing the service: until then, anyone reaching it can create that account. Parents then add the other members in *Famille*; a member without login only appears as an assignee.
 
@@ -60,11 +73,14 @@ The first visit asks for the first parent's name, login and password. Do this be
 | `APP_DATA_DIR` | `./data` (`/data` in the image) | Directory of the SQLite database `family-hub.db`. Must be writable. |
 | `APP_TIME_ZONE` | `Europe/Paris` | Time zone of the family. Planning times are wall-clock times in this zone. |
 | `APP_ALLOWED_ORIGINS` | empty | Origins allowed to call the API from a browser (CORS), comma-separated, for example `https://alexbosch3000.github.io` to use the interface published on GitHub Pages. Empty: only the interface served by the service itself. |
+| `APP_OCR_COMMAND` | `tesseract` | Tesseract executable used to read photos and scanned PDFs. |
+| `APP_OCR_LANGUAGE` | `fra` | Tesseract language data. |
+| `APP_OCR_TIMEOUT` | `90s` | Longest time one page may take; a slower read answers `503`. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP endpoint of an OpenTelemetry collector, for example `http://collector:4318`. When set, the image attaches the OpenTelemetry Java agent, which exports traces, logs and metrics. |
 | `OTEL_JAVAAGENT_ENABLED` | `true` | `false` keeps the agent detached even when an endpoint is set. |
 | `OTEL_SERVICE_NAME`, `OTEL_RESOURCE_ATTRIBUTES`, `OTEL_EXPORTER_OTLP_HEADERS`, … | set by the image | Standard OpenTelemetry settings. The image sets `service.name=family-hub`, `service.namespace=tools` and `service.version` to the image tag (`sha-<commit>`). |
 
-`docker-compose.yml` also reads `IMAGE_TAG`, `HOST_PORT` (default `8081`), `PUID`, `PGID`, `DATA_DIR` and `MEM_LIMIT`; see [`.env.example`](.env.example).
+`docker-compose.yml` also reads `IMAGE_TAG`, `HOST_PORT` (default `8081`), `PUID`, `PGID`, `DATA_DIR` and `MEM_LIMIT` (default `768m`: Tesseract runs beside the JVM when a photo is read); see [`.env.example`](.env.example).
 
 ### Interface on GitHub Pages
 
@@ -90,6 +106,9 @@ The Pages build carries a Content Security Policy that only allows calls to HTTP
 | `GET /api/admin/backup` | Parents only: consistent copy of the database (`VACUUM INTO`), taken while the service runs. |
 | `POST /api/admin/restore` | Parents only: replaces the whole database with the uploaded backup file (`application/octet-stream`, 200 MB at most). The file is checked first (integrity, schema not newer than the service, at least one parent), then Flyway upgrades an older backup. Everyone is signed out afterwards. |
 | `POST /api/setup/restore` | Same body, without signing in, and only while no member exists (like `/api/setup`): sets up a fresh instance from a backup. `409` otherwise. |
+| `GET /api/ocr/status` | Whether this server can read photos (`photos: true` when Tesseract and its language data are installed). |
+| `POST /api/shopping/imports/read` | Reads a shopping list (`photo` as base64, 10 MB at most, or `text`) and returns proposals matched to the catalog; nothing is saved. |
+| `POST /api/shopping/lists/{id}/import` | Adds the checked lines, creating the catalog items that do not exist yet. |
 | `GET /api/planning/feed/{token}.ics` | iCalendar feed; the token is created in *Famille* and can be revoked. |
 | `POST /api/auth/login` | Returns an access token for `Authorization: Bearer <token>`, valid 30 days after its last use. Five failures for a username within 15 minutes answer `429` with `Retry-After`. |
 | `/api/**` | JSON API used by the UI, Bearer token required. Contract: [`web/src/api/openapi.json`](web/src/api/openapi.json) (OpenAPI 3.1), checked by `OpenApiContractTest`. |

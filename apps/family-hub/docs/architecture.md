@@ -37,6 +37,7 @@ money go" without the cost of real accounting.
 | `todo` | Unscheduled or loosely scheduled work | Lists, items with assignee, priority, optional start and due times, repetition; the planning page merges the dated items with its own entries in the UI, so `planning` does not depend on `todo` |
 | `accounting` | Family budget | Accounts, categories with envelopes, transactions (`PLANNED` or `PENDING`, then `APPROVED`), recurring transactions, monthly and yearly reports |
 | `dashboard` | Read-only aggregation | Agenda, load per member, overdue to-dos, open lists, budget consumption, approvals to do |
+| `ocr` | Local text recognition | Lines of words read from a photo (Tesseract, run as a command, one at a time) or a PDF (text layer with PDFBox, OCR of the rendered pages when scanned); nothing leaves the server |
 | `admin` | Operations | Consistent database backup download, restore of a backup (depends on `family` to know whether the instance is still empty) |
 | `shared` | Cross-cutting kernel | Errors, money, clock, SQL helpers, telemetry, web and OpenAPI configuration |
 
@@ -74,6 +75,7 @@ flowchart TB
         planning --> recipes
         shopping --> recipes
         shopping --> catalog
+        shopping --> ocr
         recipes --> catalog
         todo & planning & accounting --> family
         accounting -. listens .-> planning
@@ -100,6 +102,7 @@ Every module also depends on `shared`.
 | shopping → accounting | Event `ShoppingListCompleted` | Completing a list with the amount paid in each kind of shop creates one `PENDING` expense per payment, categorised from its store type (groceries, DIY, garden, clothing...), to be approved by a parent. |
 | shopping → planning | Event `ShoppingListCompleted` | `SHOPPING` entries linked to the list are marked done. |
 | planning → accounting | UI link | `ACCOUNTING` entries open the month report or the approval queue. |
+| shopping → ocr | Call | Importing a list from a photo or a PDF reads its lines; the shopping module parses them and matches them to the catalog. |
 | todo, planning → dashboard | Query | Load per member over the coming week. |
 
 Events are plain records published with Spring's `ApplicationEventPublisher` and handled
@@ -244,6 +247,7 @@ erDiagram
 | Domain | Recurrence expansion, unit conversion and aggregation, recipe scaling, budget report, recurring schedules, public holidays, iCalendar output | Plain JUnit, fixed dates |
 | Module boundaries | No cycles, no access to `internal` packages | `ApplicationModules.verify()` |
 | Flows | Setup, login, tokens and throttling, roles, CORS, meal plan to shopping list, clothing split payments to accounting, planning cost to planned expense, approval, business metrics | `@SpringBootTest` + MockMvc on a temporary SQLite file, fixed clock |
+| Import parsers | Shopping list lines, Tesseract TSV, PDF text layer | Plain JUnit; real sample photos replayed from their recorded Tesseract output (`make ocr-fixtures`), and read live by `make test-ocr` |
 | API contract | The committed OpenAPI document matches the server | `OpenApiContractTest`; `make api` rewrites it |
 | UI logic | Calendar layout, grouping, formatting, API client, session, optimistic ticks | Vitest, Testing Library on jsdom |
 

@@ -5,6 +5,11 @@ app:
   time-zone: ${APP_TIME_ZONE:Europe/Paris}
   # Origins of a UI served elsewhere, e.g. https://alexbosch3000.github.io; empty: same origin only.
   allowed-origins: ${APP_ALLOWED_ORIGINS:}
+  ocr:
+    # Local text recognition of photos: Tesseract with its French data (installed in the image).
+    command: ${APP_OCR_COMMAND:tesseract}
+    language: ${APP_OCR_LANGUAGE:fra}
+    timeout: ${APP_OCR_TIMEOUT:90s}
 
 spring:
   application:

@@ -928,6 +928,24 @@
         "tags" : [ "member-controller" ]
       }
     },
+    "/api/ocr/status" : {
+      "get" : {
+        "operationId" : "status",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/OcrStatus"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "ocr-controller" ]
+      }
+    },
     "/api/planning/entries" : {
       "post" : {
         "operationId" : "create_3",
@@ -1499,6 +1517,37 @@
         "tags" : [ "restore-controller" ]
       }
     },
+    "/api/shopping/imports/read" : {
+      "post" : {
+        "operationId" : "read",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReadListRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "type" : "array",
+                  "items" : {
+                    "$ref" : "#/components/schemas/ProposedLine"
+                  }
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "shopping-import-controller" ]
+      }
+    },
     "/api/shopping/lists" : {
       "get" : {
         "operationId" : "list",
@@ -1670,6 +1719,43 @@
           }
         },
         "tags" : [ "shopping-controller" ]
+      }
+    },
+    "/api/shopping/lists/{id}/import" : {
+      "post" : {
+        "operationId" : "importLines",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "integer",
+            "format" : "int64"
+          }
+        } ],
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ImportRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ShoppingList"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "shopping-import-controller" ]
       }
     },
     "/api/shopping/lists/{id}/items/{itemId}" : {
@@ -2743,6 +2829,45 @@
         },
         "required" : [ "day", "name" ]
       },
+      "ImportLineRequest" : {
+        "type" : "object",
+        "properties" : {
+          "itemId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "newItem" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/NewItemRequest"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "quantity" : {
+            "type" : "number",
+            "format" : "double",
+            "exclusiveMinimum" : 0
+          },
+          "unit" : {
+            "$ref" : "#/components/schemas/Unit"
+          }
+        },
+        "required" : [ "quantity", "unit" ]
+      },
+      "ImportRequest" : {
+        "type" : "object",
+        "properties" : {
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImportLineRequest"
+            },
+            "maxItems" : 200,
+            "minItems" : 0
+          }
+        },
+        "required" : [ "lines" ]
+      },
       "IngredientRequest" : {
         "type" : "object",
         "properties" : {
@@ -2794,6 +2919,31 @@
           }
         },
         "required" : [ "aisle", "id", "kind", "name", "storeType", "unit" ]
+      },
+      "ItemData" : {
+        "type" : "object",
+        "properties" : {
+          "aisle" : {
+            "$ref" : "#/components/schemas/Aisle"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/ItemKind"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "storeType" : {
+            "$ref" : "#/components/schemas/StoreType"
+          },
+          "unit" : {
+            "$ref" : "#/components/schemas/Unit"
+          },
+          "unitPriceCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          }
+        },
+        "required" : [ "aisle", "kind", "name", "storeType", "unit" ]
       },
       "ItemKind" : {
         "type" : "string",
@@ -3126,6 +3276,34 @@
         },
         "required" : [ "budgetTotalCents", "categories", "expenseActualCents", "expenseForecastCents", "groups", "incomeActualCents", "incomeForecastCents", "month", "netActualCents" ]
       },
+      "NewItemRequest" : {
+        "type" : "object",
+        "properties" : {
+          "aisle" : {
+            "$ref" : "#/components/schemas/Aisle"
+          },
+          "kind" : {
+            "$ref" : "#/components/schemas/ItemKind"
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 80,
+            "minLength" : 0
+          },
+          "storeType" : {
+            "$ref" : "#/components/schemas/StoreType"
+          },
+          "unit" : {
+            "$ref" : "#/components/schemas/Unit"
+          },
+          "unitPriceCents" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64",
+            "minimum" : 0
+          }
+        },
+        "required" : [ "aisle", "kind", "name", "storeType", "unit" ]
+      },
       "Occurrence" : {
         "type" : "object",
         "properties" : {
@@ -3142,6 +3320,15 @@
           }
         },
         "required" : [ "end", "entry", "start" ]
+      },
+      "OcrStatus" : {
+        "type" : "object",
+        "properties" : {
+          "photos" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "photos" ]
       },
       "PaymentRequest" : {
         "type" : "object",
@@ -3279,6 +3466,36 @@
           }
         }
       },
+      "ProposedLine" : {
+        "type" : "object",
+        "properties" : {
+          "itemId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "name" : {
+            "type" : "string"
+          },
+          "newItem" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/ItemData"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "quantity" : {
+            "type" : "number",
+            "format" : "double"
+          },
+          "text" : {
+            "type" : "string"
+          },
+          "unit" : {
+            "$ref" : "#/components/schemas/Unit"
+          }
+        },
+        "required" : [ "name", "quantity", "text", "unit" ]
+      },
       "Purchase" : {
         "type" : "object",
         "properties" : {
@@ -3331,6 +3548,23 @@
           }
         },
         "required" : [ "amount", "unit" ]
+      },
+      "ReadListRequest" : {
+        "type" : "object",
+        "properties" : {
+          "photo" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/UploadRequest"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "text" : {
+            "type" : [ "string", "null" ],
+            "maxLength" : 10000,
+            "minLength" : 0
+          }
+        }
       },
       "Recipe" : {
         "type" : "object",
@@ -4132,6 +4366,22 @@
       "Unit" : {
         "type" : "string",
         "enum" : [ "G", "KG", "ML", "CL", "L", "TSP", "TBSP", "PIECE", "PACK", "BUNCH", "PINCH" ]
+      },
+      "UploadRequest" : {
+        "type" : "object",
+        "properties" : {
+          "data" : {
+            "type" : "string",
+            "maxLength" : 14000000,
+            "minLength" : 0
+          },
+          "fileName" : {
+            "type" : "string",
+            "maxLength" : 255,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "data", "fileName" ]
       },
       "YearlyReport" : {
         "type" : "object",

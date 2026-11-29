@@ -13,6 +13,7 @@ import { AISLES, STORE_TYPES, UNITS } from '../../lib/labels.ts'
 import { ItemPicker } from '../../components/ItemPicker.tsx'
 import { Badge, Button, Card, Empty, ErrorMessage, Field, Loading, MemberDot, PageHeader, Select } from '../../components/ui.tsx'
 import { CompleteDialog } from './CompleteDialog.tsx'
+import { ImportDialog } from './ImportDialog.tsx'
 import { ListDialog } from './ListDialog.tsx'
 import { RowDialog } from './RowDialog.tsx'
 import { useOptimisticChecks } from './useOptimisticChecks.ts'
@@ -155,6 +156,7 @@ export function ShoppingListPage() {
   const [completing, setCompleting] = useState(false)
   const [editing, setEditing] = useState(false)
   const [editingRow, setEditingRow] = useState<Row | null>(null)
+  const [importing, setImporting] = useState(false)
 
   const checks = useOptimisticChecks()
   const isChecked = (row: Row) => checks.isChecked(rowKey(row), row.checked)
@@ -244,7 +246,12 @@ export function ShoppingListPage() {
           ))}
         </Card>
         <div className="space-y-4">
-          {open && <Card title="Ajouter un article"><AddItem list={data} /></Card>}
+          {open && (
+            <Card title="Ajouter un article">
+              <AddItem list={data} />
+              <Button className="mt-3 w-full" onClick={() => setImporting(true)}>Importer (photo ou texte)</Button>
+            </Card>
+          )}
           <Card title="Recettes de la liste">
             {data.recipes.length === 0 && <p className="mb-3 text-sm text-ink-3">Les ingrédients d'une recette ajoutée sont calculés pour le nombre de portions.</p>}
             <ul className="mb-3 flex flex-wrap gap-2">
@@ -263,6 +270,7 @@ export function ShoppingListPage() {
         </div>
       </div>
       {editingRow && <RowDialog key={rowKey(editingRow)} listId={id} row={editingRow} onClose={() => setEditingRow(null)} />}
+      {importing && <ImportDialog listId={id} onDone={() => setImporting(false)} />}
       {editing && <ListDialog list={data} onClose={() => setEditing(false)} />}
       {completing && <CompleteDialog list={data} onClose={() => setCompleting(false)} />}
     </>
