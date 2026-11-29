@@ -23,6 +23,9 @@
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
+    <!-- Newer than the version managed by Spring Boot 4.1.x, which has known high-severity vulnerabilities. -->
+    <tomcat.version>11.0.29</tomcat.version>
+
     <!-- Versions not managed by Spring Boot (pinned for reproducible, auditable builds) -->
     <sqlite-jdbc.version>3.54.1.0</sqlite-jdbc.version>
     <spring-modulith.version>2.1.2</spring-modulith.version>
