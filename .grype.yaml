@@ -1,0 +1,8 @@
+# Grype configuration read by the image scan of .github/workflows/reusable-container.yml.
+ignore:
+  # TEMPORARY (added 2026-11-29): critical Tomcat vulnerability fixed in 11.0.30, which is not on Maven Central
+  # yet (latest is 11.0.29, already set as tomcat.version in apps/family-hub/pom.xml). Remove this rule and
+  # bump tomcat.version as soon as 11.0.30 is published.
+  - vulnerability: CVE-2026-133325
+    package:
+      name: tomcat-embed-core
