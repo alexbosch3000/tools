@@ -18,7 +18,8 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-    mem_limit: ${MEM_LIMIT:-512m}
+    # Tesseract runs beside the JVM when a photo is read.
+    mem_limit: ${MEM_LIMIT:-768m}
     pids_limit: 200
     environment:
       APP_TIME_ZONE: ${APP_TIME_ZONE:-Europe/Paris}

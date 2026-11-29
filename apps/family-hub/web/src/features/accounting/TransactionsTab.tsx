@@ -5,6 +5,7 @@ import { api, unwrap, type Schemas } from '../../api/client.ts'
 import { useAction } from '../../app/useAction.ts'
 import { Button, Card, Empty, ErrorMessage, Loading } from '../../components/ui.tsx'
 import { MonthPicker, TransactionDialog, TransactionRow } from './shared.tsx'
+import { StatementImportDialog } from './StatementImportDialog.tsx'
 import { ACCOUNTING_AREAS } from './tabs.ts'
 
 interface Props {
@@ -18,11 +19,15 @@ export function TransactionsTab({ month, setMonth, categories, accounts }: Props
   const transactions = useQuery({ queryKey: ['accounting', 'transactions', month], placeholderData: (previous) => previous,
     queryFn: () => unwrap(api().GET('/api/accounting/transactions', { params: { query: { month } } })) })
   const [modal, setModal] = useState<{ transaction?: Schemas['Transaction'] } | null>(null)
+  const [importing, setImporting] = useState(false)
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <MonthPicker month={month} onChange={setMonth} />
-        <Button variant="primary" onClick={() => setModal({})}>Nouvelle opération</Button>
+        <div className="flex flex-wrap gap-2">
+          <Button onClick={() => setImporting(true)}>Importer un relevé</Button>
+          <Button variant="primary" onClick={() => setModal({})}>Nouvelle opération</Button>
+        </div>
       </div>
       <Card>
         {transactions.isPending && <Loading />}
@@ -33,6 +38,7 @@ export function TransactionsTab({ month, setMonth, categories, accounts }: Props
         </ul>
       </Card>
       {modal && <TransactionDialog transaction={modal.transaction} categories={categories} accounts={accounts} onClose={() => setModal(null)} />}
+      {importing && <StatementImportDialog categories={categories} accounts={accounts} onClose={() => setImporting(false)} />}
     </div>
   )
 }

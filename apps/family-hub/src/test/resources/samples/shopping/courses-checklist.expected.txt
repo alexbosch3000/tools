@@ -1,0 +1,8 @@
+# min-recall: 0
+# Handwriting: Tesseract reads nothing usable from it (measured 2026-11-29); kept as a regression and a
+# reference for a better engine later. The "paste text" input is the way to import such a list.
+1;PIECE;Papier WC humide
+1;L;Lait
+1;PIECE;Grand sac poubelle
+1;PIECE;Pain bretzel
+1;PIECE;Gâche pépite choco

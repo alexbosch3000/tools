@@ -42,6 +42,11 @@ public class ItemRepository {
                 .query(ItemRepository::map).list();
     }
 
+    /** The item of that name, ignoring case (the column is COLLATE NOCASE). */
+    public Optional<Item> findByName(String name) {
+        return jdbc.sql(SELECT + " WHERE name = ?").param(name.trim()).query(ItemRepository::map).optional();
+    }
+
     public Optional<Item> findById(long id) {
         return jdbc.sql(SELECT + " WHERE id = ?").param(id).query(ItemRepository::map).optional();
     }
