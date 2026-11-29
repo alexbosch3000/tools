@@ -235,6 +235,62 @@
         "tags" : [ "accounting-controller" ]
       }
     },
+    "/api/accounting/imports" : {
+      "post" : {
+        "operationId" : "importStatement",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ImportStatementRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/ImportResult"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "statement-controller" ]
+      }
+    },
+    "/api/accounting/imports/read" : {
+      "post" : {
+        "operationId" : "read_1",
+        "requestBody" : {
+          "content" : {
+            "application/json" : {
+              "schema" : {
+                "$ref" : "#/components/schemas/ReadStatementRequest"
+              }
+            }
+          },
+          "required" : true
+        },
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/StatementProposal"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "statement-controller" ]
+      }
+    },
     "/api/accounting/recurring" : {
       "get" : {
         "operationId" : "recurring",
@@ -2868,6 +2924,82 @@
         },
         "required" : [ "lines" ]
       },
+      "ImportResult" : {
+        "type" : "object",
+        "properties" : {
+          "categoriesCreated" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/Category"
+            }
+          },
+          "created" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "skipped" : {
+            "type" : "integer",
+            "format" : "int32"
+          }
+        },
+        "required" : [ "categoriesCreated", "created", "skipped" ]
+      },
+      "ImportStatementRequest" : {
+        "type" : "object",
+        "properties" : {
+          "accountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ImportedLineRequest"
+            },
+            "maxItems" : 500,
+            "minItems" : 0
+          },
+          "status" : {
+            "$ref" : "#/components/schemas/TransactionStatus"
+          }
+        },
+        "required" : [ "lines", "status" ]
+      },
+      "ImportedLineRequest" : {
+        "type" : "object",
+        "properties" : {
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64",
+            "minimum" : 0
+          },
+          "categoryCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "label" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          },
+          "newCategory" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/NewCategoryRequest"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "sourceRef" : {
+            "type" : "string",
+            "maxLength" : 120,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "amountCents", "day", "label", "sourceRef" ]
+      },
       "IngredientRequest" : {
         "type" : "object",
         "properties" : {
@@ -3276,6 +3408,27 @@
         },
         "required" : [ "budgetTotalCents", "categories", "expenseActualCents", "expenseForecastCents", "groups", "incomeActualCents", "incomeForecastCents", "month", "netActualCents" ]
       },
+      "NewCategoryRequest" : {
+        "type" : "object",
+        "properties" : {
+          "direction" : {
+            "$ref" : "#/components/schemas/Direction"
+          },
+          "group" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/BudgetGroup"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "name" : {
+            "type" : "string",
+            "maxLength" : 60,
+            "minLength" : 0
+          }
+        },
+        "required" : [ "direction", "name" ]
+      },
       "NewItemRequest" : {
         "type" : "object",
         "properties" : {
@@ -3496,6 +3649,39 @@
         },
         "required" : [ "name", "quantity", "text", "unit" ]
       },
+      "ProposedTransaction" : {
+        "type" : "object",
+        "properties" : {
+          "alreadyImported" : {
+            "type" : "boolean"
+          },
+          "amountCents" : {
+            "type" : "integer",
+            "format" : "int64"
+          },
+          "categoryCode" : {
+            "type" : [ "string", "null" ]
+          },
+          "day" : {
+            "type" : "string",
+            "format" : "date"
+          },
+          "direction" : {
+            "$ref" : "#/components/schemas/Direction"
+          },
+          "label" : {
+            "type" : "string"
+          },
+          "possibleDuplicateId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "sourceRef" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "alreadyImported", "amountCents", "day", "direction", "label", "sourceRef" ]
+      },
       "Purchase" : {
         "type" : "object",
         "properties" : {
@@ -3565,6 +3751,19 @@
             "minLength" : 0
           }
         }
+      },
+      "ReadStatementRequest" : {
+        "type" : "object",
+        "properties" : {
+          "accountId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          },
+          "file" : {
+            "$ref" : "#/components/schemas/UploadRequest"
+          }
+        },
+        "required" : [ "file" ]
       },
       "Recipe" : {
         "type" : "object",
@@ -4123,7 +4322,26 @@
       },
       "SourceType" : {
         "type" : "string",
-        "enum" : [ "MANUAL", "PLANNING", "SHOPPING", "RECURRING" ]
+        "enum" : [ "MANUAL", "PLANNING", "SHOPPING", "RECURRING", "IMPORT" ]
+      },
+      "StatementFormat" : {
+        "type" : "string",
+        "enum" : [ "OFX", "CSV", "PDF", "PHOTO" ]
+      },
+      "StatementProposal" : {
+        "type" : "object",
+        "properties" : {
+          "format" : {
+            "$ref" : "#/components/schemas/StatementFormat"
+          },
+          "lines" : {
+            "type" : "array",
+            "items" : {
+              "$ref" : "#/components/schemas/ProposedTransaction"
+            }
+          }
+        },
+        "required" : [ "format", "lines" ]
       },
       "StoreType" : {
         "type" : "string",

@@ -72,7 +72,7 @@ export const TRANSACTION_STATUSES: Labels<Schemas['TransactionStatus']> = {
 }
 
 export const SOURCE_TYPES: Labels<Schemas['SourceType']> = {
-  MANUAL: 'Saisie', PLANNING: 'Planning', SHOPPING: 'Courses', RECURRING: 'Échéance',
+  MANUAL: 'Saisie', PLANNING: 'Planning', SHOPPING: 'Courses', RECURRING: 'Échéance', IMPORT: 'Relevé',
 }
 
 export const BUDGET_GROUPS: Labels<Schemas['BudgetGroup']> = { NEEDS: 'Besoins', WANTS: 'Envies', SAVINGS: 'Épargne' }

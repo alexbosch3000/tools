@@ -85,6 +85,11 @@ ocr-fixtures: ## After adding sample photos: record Tesseract's output of each o
 	  docker run --rm -v $(CURDIR)/$(SAMPLES):/samples:ro --entrypoint tesseract $(IMAGE) \
 	    "/samples/$${photo#$(SAMPLES)/}" stdout -l fra --psm 4 tsv > "$${photo%.jpg}.tsv" || exit 1; \
 	done
+	@for photo in $(SAMPLES)/statements/*.jpg; do \
+	  [ -e "$$photo" ] || continue; echo "$$photo"; \
+	  docker run --rm -v $(CURDIR)/$(SAMPLES):/samples:ro --entrypoint tesseract $(IMAGE) \
+	    "/samples/$${photo#$(SAMPLES)/}" stdout -l fra --psm 6 tsv > "$${photo%.jpg}.tsv" || exit 1; \
+	done
 
 test-ocr: ## Read every sample, private ones included, with the local Tesseract and print the recall per file
 	FAMILYHUB_OCR_TESTS=1 $(MVN) test -Dtest='OcrAcceptanceTest' -Dsurefire.failIfNoSpecifiedTests=false

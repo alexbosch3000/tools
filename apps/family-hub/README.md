@@ -21,7 +21,7 @@ Family organizer shared by every member of the household: planning at minute pre
 | Shopping | Lists grouped by store type (supermarket, DIY, garden, clothing…) and aisle, manual items and recipe ingredients added up per item (ingredients already at home can be unchecked when adding a recipe), list renaming, rows editable (quantity, unit and price actually bought, back to the computed value on demand), clothes and shoes bought for a member with their size, estimated cost, recipes cookable with the list, completion with the amount paid in each kind of shop; import of a list from pasted text or a photo or PDF read on the server (Tesseract, nothing leaves it), each line matched to the catalog and checked before it is added |
 | Recipes | Ingredients from the catalog, scaling to any number of servings, add to a list, plan as a meal |
 | Catalog | Goods and ingredients with store type, aisle, unit and estimated price; a starter catalog is provided |
-| Budget (parents) | Accounts and balances, envelopes per category grouped by the 50/30/20 rule, transactions planned, pending and approved, recurring bills and income, month and year reports |
+| Budget (parents) | Accounts and balances, envelopes per category grouped by the 50/30/20 rule, transactions planned, pending and approved, recurring bills and income, month and year reports, import of bank statements (OFX and CSV exports read exactly, PDF statements and photos read by the local OCR) with a category suggested from the family's history then from well-known merchants, each operation recorded once however often the statement is imported |
 | Dashboard | Next seven days, load per member, overdue to-dos, open lists, planned meals, budget of the month |
 
 Links between modules:
@@ -57,7 +57,7 @@ Photos are read by Tesseract. `make run` needs `tesseract` and its French data i
 
 ### Test samples
 
-Real documents make the import parsers right. They live in `src/test/resources/samples/` with, next to each `<name>.jpg`, a `<name>.expected.txt` listing what the family reads in it (`quantity;UNIT;name` for shopping lists). A first line `# min-recall: 0.6` lowers the share of expected entries that must be found (1.0 by default).
+Real documents make the import parsers right. They live in `src/test/resources/samples/` with, next to each `<name>.jpg`, a `<name>.expected.txt` listing what the family reads in it (`quantity;UNIT;name` for shopping lists; `<name>.expected.csv` with `yyyy-MM-dd;amountCents;EXPENSE|INCOME;label fragment` for statements). Committed statements under `samples/statements/` are synthetic: the layout, columns, encoding and header lines of Crédit Agricole exports, with invented merchants, amounts and account. Real statements go to `samples/private/statements/`, which git ignores. A first line `# min-recall: 0.6` lowers the share of expected entries that must be found (1.0 by default).
 
 | Level | Runs in | What |
 |---|---|---|
@@ -109,6 +109,8 @@ The Pages build carries a Content Security Policy that only allows calls to HTTP
 | `GET /api/ocr/status` | Whether this server can read photos (`photos: true` when Tesseract and its language data are installed). |
 | `POST /api/shopping/imports/read` | Reads a shopping list (`photo` as base64, 10 MB at most, or `text`) and returns proposals matched to the catalog; nothing is saved. |
 | `POST /api/shopping/lists/{id}/import` | Adds the checked lines, creating the catalog items that do not exist yet. |
+| `POST /api/accounting/imports/read` | Parents only: reads a bank statement (`file` as base64: OFX, CSV, PDF or photo) and returns its operations with a suggested category, whether each was already imported and a possible duplicate already recorded; nothing is saved. |
+| `POST /api/accounting/imports` | Parents only: records the checked operations (approved or to approve), creating the new categories typed on the way; operations already imported are skipped. |
 | `GET /api/planning/feed/{token}.ics` | iCalendar feed; the token is created in *Famille* and can be revoked. |
 | `POST /api/auth/login` | Returns an access token for `Authorization: Bearer <token>`, valid 30 days after its last use. Five failures for a username within 15 minutes answer `429` with `Retry-After`. |
 | `/api/**` | JSON API used by the UI, Bearer token required. Contract: [`web/src/api/openapi.json`](web/src/api/openapi.json) (OpenAPI 3.1), checked by `OpenApiContractTest`. |
@@ -166,7 +168,7 @@ With `OTEL_EXPORTER_OTLP_ENDPOINT` set, the agent exports:
 | `shopping_list`, `shopping_list_recipe`, `shopping_line`, `shopping_purchase` | Shopping lists, and what is actually bought for a row when it differs from what is needed |
 | `planning_entry`, `planning_entry_member`, `planning_exception` | Planning |
 | `todo_list`, `todo_item` | To-do lists |
-| `account`, `budget_category`, `ledger_transaction`, `recurring_transaction` | Budget |
+| `account`, `budget_category`, `ledger_transaction`, `recurring_transaction` | Budget; `ledger_transaction.source_type` is `MANUAL`, `PLANNING`, `SHOPPING`, `RECURRING` or `IMPORT` (bank statement, with `source_ref` identifying the operation in its account) |
 
 Schema changes are new Flyway migrations under `src/main/resources/db/migration`; never edit an applied one.
 
