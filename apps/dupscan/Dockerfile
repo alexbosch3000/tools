@@ -12,10 +12,14 @@ RUN mvn -B -ntp -DskipTests dependency:go-offline || true
 COPY . .
 RUN mvn -B -ntp -DskipTests package
 
-FROM eclipse-temurin:25-jre-alpine@sha256:56f273059de6b13a6b49fe0ded691ed2d0399bbee76156a8f2d385f7524a3d43
+FROM eclipse-temurin:25-jre-alpine@sha256:69c2a26e9894016e274c880fa542956d005b3755f84db765145185e87405bd89
+# Version of the image (the CI passes sha-<commit>).
+ARG VERSION=dev
 # Apply OS security fixes published after the base image was built, then create the
-# unprivileged account the container runs as.
-RUN apk upgrade --no-cache \
+# unprivileged account the container runs as. The no-op reference to VERSION makes the CI rerun this layer
+# for every commit instead of replaying a cached, outdated upgrade.
+RUN : "image ${VERSION}" \
+    && apk upgrade --no-cache \
     && addgroup -S dupscan \
     && adduser -S -u 10001 -G dupscan dupscan
 COPY --from=build /build/dupscan-cli/target/dupscan.jar /app/dupscan.jar

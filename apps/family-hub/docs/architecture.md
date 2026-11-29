@@ -34,10 +34,11 @@ money go" without the cost of real accounting.
 | `recipes` | Cooking recipes | Ingredients (catalog items with quantity and unit), servings, scaling, suggestions from available items |
 | `shopping` | Shopping lists | Manual lines and recipe-derived lines, lines bought for a member (clothes, shoes), aggregation by item, member and unit, grouping by store and aisle, estimated cost, completion with the amount paid per store type |
 | `planning` | Time-boxed family activities | Entries at minute precision, typed (`EVENT`, `SHOPPING`, `MEAL`, `ACCOUNTING`), categories (holidays, day camp, taxes, sport...), recurrence with exceptions, attendees, estimated cost, French public holidays, iCalendar feed |
-| `todo` | Unscheduled or loosely scheduled work | Lists, items with assignee, priority, optional due time, repetition |
+| `todo` | Unscheduled or loosely scheduled work | Lists, items with assignee, priority, optional start and due times, repetition; the planning page merges the dated items with its own entries in the UI, so `planning` does not depend on `todo` |
 | `accounting` | Family budget | Accounts, categories with envelopes, transactions (`PLANNED` or `PENDING`, then `APPROVED`), recurring transactions, monthly and yearly reports |
 | `dashboard` | Read-only aggregation | Agenda, load per member, overdue to-dos, open lists, budget consumption, approvals to do |
-| `admin` | Operations | Consistent database backup download |
+| `ocr` | Local text recognition | Lines of words read from a photo (Tesseract, run as a command, one at a time) or a PDF (text layer with PDFBox, OCR of the rendered pages when scanned); nothing leaves the server |
+| `admin` | Operations | Consistent database backup download, restore of a backup (depends on `family` to know whether the instance is still empty) |
 | `shared` | Cross-cutting kernel | Errors, money, clock, SQL helpers, telemetry, web and OpenAPI configuration |
 
 ### Planning entry types
@@ -74,6 +75,9 @@ flowchart TB
         planning --> recipes
         shopping --> recipes
         shopping --> catalog
+        shopping --> ocr
+        accounting --> ocr
+        todo --> ocr
         recipes --> catalog
         todo & planning & accounting --> family
         accounting -. listens .-> planning
@@ -100,6 +104,9 @@ Every module also depends on `shared`.
 | shopping → accounting | Event `ShoppingListCompleted` | Completing a list with the amount paid in each kind of shop creates one `PENDING` expense per payment, categorised from its store type (groceries, DIY, garden, clothing...), to be approved by a parent. |
 | shopping → planning | Event `ShoppingListCompleted` | `SHOPPING` entries linked to the list are marked done. |
 | planning → accounting | UI link | `ACCOUNTING` entries open the month report or the approval queue. |
+| accounting → ocr | Call | Importing a PDF statement or a photo of a paper one reads its rows as a table; OFX and CSV exports are parsed by `accounting` itself. |
+| todo → ocr | Call | Importing a to-do list from a photo reads its lines; the todo module reads the title, due date and priority of each. |
+| shopping → ocr | Call | Importing a list from a photo or a PDF reads its lines; the shopping module parses them and matches them to the catalog. |
 | todo, planning → dashboard | Query | Load per member over the coming week. |
 
 Events are plain records published with Spring's `ApplicationEventPublisher` and handled
@@ -203,6 +210,10 @@ erDiagram
 
 - The first visit creates the first parent (`/api/setup`), only while no member exists. Do the
   setup before exposing the service.
+- A backup can be restored without signing in (`/api/setup/restore`) under the same condition as the
+  setup: only while no member exists. Once a parent exists, restoring needs a parent's token
+  (`/api/admin/restore`). The upload is validated on a separate connection before it replaces the
+  live database.
 - Passwords are hashed with BCrypt. Login returns a random token sent as `Authorization: Bearer`;
   only its SHA-256 hash is stored. It expires after 30 days without use; logging out revokes it,
   changing a password revokes every token of the member.
@@ -240,6 +251,7 @@ erDiagram
 | Domain | Recurrence expansion, unit conversion and aggregation, recipe scaling, budget report, recurring schedules, public holidays, iCalendar output | Plain JUnit, fixed dates |
 | Module boundaries | No cycles, no access to `internal` packages | `ApplicationModules.verify()` |
 | Flows | Setup, login, tokens and throttling, roles, CORS, meal plan to shopping list, clothing split payments to accounting, planning cost to planned expense, approval, business metrics | `@SpringBootTest` + MockMvc on a temporary SQLite file, fixed clock |
+| Import parsers | Shopping list lines, Tesseract TSV, PDF text layer | Plain JUnit; real sample photos replayed from their recorded Tesseract output (`make ocr-fixtures`), and read live by `make test-ocr` |
 | API contract | The committed OpenAPI document matches the server | `OpenApiContractTest`; `make api` rewrites it |
 | UI logic | Calendar layout, grouping, formatting, API client, session, optimistic ticks | Vitest, Testing Library on jsdom |
 
@@ -248,7 +260,7 @@ erDiagram
 | Phase | Content |
 |---|---|
 | 1 (this version) | Modules above, cross-module flows, dashboard, reports, calendar feed, backup |
-| 2 | Pantry inventory feeding recipe suggestions and shopping lists; bank statement import (CSV, OFX) with matching of planned transactions; per-line prices and price history per store |
+| 2 | Pantry inventory feeding recipe suggestions and shopping lists; bank statement import (OFX, CSV, PDF, photo; done, flagging possible duplicates, without matching planned transactions yet); per-line prices and price history per store |
 | 3 | Reminders (e-mail or ntfy push), French school holidays import (zones A/B/C), chore rotation and pocket money, savings goals, important documents with expiry dates |
 
 ## Sources

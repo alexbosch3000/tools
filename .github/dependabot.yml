@@ -25,6 +25,10 @@ updates:
       # Tailwind CSS 4 replaces the PostCSS plugin and renames utilities: migrate on purpose.
       - dependency-name: tailwindcss
         update-types: ['version-update:semver-major']
+      # openapi-typescript 7 (generates the API types of family-hub) accepts TypeScript 5 only: npm cannot
+      # resolve a newer major. Lift this once openapi-typescript supports it.
+      - dependency-name: typescript
+        update-types: ['version-update:semver-major']
 
   - package-ecosystem: maven
     directories: ['/apps/*']

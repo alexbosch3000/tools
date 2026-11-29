@@ -5,5 +5,7 @@ public enum SourceType {
     MANUAL,
     PLANNING,
     SHOPPING,
-    RECURRING
+    RECURRING,
+    /** A line of a bank statement; the source reference identifies it within the account. */
+    IMPORT
 }

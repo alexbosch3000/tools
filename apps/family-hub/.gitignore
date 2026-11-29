@@ -1,2 +1,5 @@
 # Local database created by `make run`.
 data/
+
+# Real bank statements: never committed (see the README, "Test samples").
+src/test/resources/samples/private/

@@ -7,7 +7,7 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>4.1.2</version>
+    <version>4.2.0</version>
     <relativePath/>
   </parent>
 
@@ -23,12 +23,16 @@
     <maven.compiler.release>25</maven.compiler.release>
     <project.build.sourceEncoding>UTF-8</project.build.sourceEncoding>
 
+    <!-- Newer than the version managed by Spring Boot 4.1.x, which has known high-severity vulnerabilities. -->
+    <tomcat.version>11.0.29</tomcat.version>
+
     <!-- Versions not managed by Spring Boot (pinned for reproducible, auditable builds) -->
+    <pdfbox.version>3.0.8</pdfbox.version>
     <sqlite-jdbc.version>3.54.1.0</sqlite-jdbc.version>
-    <spring-modulith.version>2.1.2</spring-modulith.version>
-    <springdoc.version>3.2.0</springdoc.version>
+    <spring-modulith.version>2.2.0</spring-modulith.version>
+    <springdoc.version>3.2.1</springdoc.version>
     <!-- Agent and annotations are released together. -->
-    <opentelemetry-instrumentation.version>2.33.1</opentelemetry-instrumentation.version>
+    <opentelemetry-instrumentation.version>2.34.0</opentelemetry-instrumentation.version>
 
     <checkstyle.plugin.version>3.6.0</checkstyle.plugin.version>
     <ossindex.plugin.version>3.2.0</ossindex.plugin.version>
@@ -85,6 +89,12 @@
       <groupId>org.xerial</groupId>
       <artifactId>sqlite-jdbc</artifactId>
       <version>${sqlite-jdbc.version}</version>
+    </dependency>
+    <!-- Text layer and page rendering of PDF statements and scanned documents. -->
+    <dependency>
+      <groupId>org.apache.pdfbox</groupId>
+      <artifactId>pdfbox</artifactId>
+      <version>${pdfbox.version}</version>
     </dependency>
 
     <!-- @WithSpan on business operations: no-op without the agent, spans with it. -->
