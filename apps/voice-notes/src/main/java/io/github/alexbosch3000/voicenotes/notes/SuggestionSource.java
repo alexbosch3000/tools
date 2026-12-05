@@ -5,5 +5,7 @@ public enum SuggestionSource {
     /** Notes the owner already filed with the same words. */
     HISTORY,
     /** The theme's name or keywords. */
-    RULE
+    RULE,
+    /** The AI, when the local steps found nothing. */
+    AI
 }

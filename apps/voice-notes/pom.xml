@@ -29,6 +29,7 @@
     <!-- Versions not managed by Spring Boot (pinned for reproducible, auditable builds) -->
     <sqlite-jdbc.version>3.54.1.0</sqlite-jdbc.version>
     <springdoc.version>3.2.1</springdoc.version>
+    <anthropic-java.version>3.17.0</anthropic-java.version>
     <!-- Agent and annotations are released together. -->
     <opentelemetry-instrumentation.version>2.34.0</opentelemetry-instrumentation.version>
 
@@ -75,6 +76,13 @@
       <groupId>org.xerial</groupId>
       <artifactId>sqlite-jdbc</artifactId>
       <version>${sqlite-jdbc.version}</version>
+    </dependency>
+
+    <!-- Claude API client for the optional AI features; no client is created while AI_ENABLED is false. -->
+    <dependency>
+      <groupId>com.anthropic</groupId>
+      <artifactId>anthropic-java</artifactId>
+      <version>${anthropic-java.version}</version>
     </dependency>
 
     <!-- @WithSpan on business operations: no-op without the agent, spans with it. -->

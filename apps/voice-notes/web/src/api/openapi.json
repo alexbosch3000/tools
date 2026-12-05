@@ -331,6 +331,32 @@
         "tags" : [ "note-controller" ]
       }
     },
+    "/api/notes/{id}/ai" : {
+      "post" : {
+        "operationId" : "analyse",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Note"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "assistant-controller" ]
+      }
+    },
     "/api/notes/{id}/audio" : {
       "get" : {
         "operationId" : "audio",
@@ -662,6 +688,42 @@
           }
         }
       },
+      "Ai" : {
+        "type" : "object",
+        "properties" : {
+          "callsToday" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "clarify" : {
+            "$ref" : "#/components/schemas/AiMode"
+          },
+          "classify" : {
+            "$ref" : "#/components/schemas/AiMode"
+          },
+          "effort" : {
+            "type" : "string"
+          },
+          "enabled" : {
+            "type" : "boolean"
+          },
+          "maxCallsPerDay" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "model" : {
+            "type" : "string"
+          },
+          "redact" : {
+            "type" : "boolean"
+          }
+        },
+        "required" : [ "callsToday", "clarify", "classify", "effort", "enabled", "maxCallsPerDay", "model", "redact" ]
+      },
+      "AiMode" : {
+        "type" : "string",
+        "enum" : [ "OFF", "MANUAL", "AUTO" ]
+      },
       "CaptureForm" : {
         "type" : "object",
         "properties" : {
@@ -886,6 +948,9 @@
       "Status" : {
         "type" : "object",
         "properties" : {
+          "ai" : {
+            "$ref" : "#/components/schemas/Ai"
+          },
           "audioRetentionDays" : {
             "type" : "integer",
             "format" : "int32"
@@ -898,11 +963,17 @@
             "$ref" : "#/components/schemas/Transcription"
           }
         },
-        "required" : [ "audioRetentionDays", "maxAudioSeconds", "transcription" ]
+        "required" : [ "ai", "audioRetentionDays", "maxAudioSeconds", "transcription" ]
       },
       "Suggestion" : {
         "type" : "object",
         "properties" : {
+          "intent" : {
+            "type" : [ "string", "null" ]
+          },
+          "newTheme" : {
+            "type" : [ "string", "null" ]
+          },
           "source" : {
             "anyOf" : [ {
               "$ref" : "#/components/schemas/SuggestionSource"
@@ -910,15 +981,21 @@
               "type" : "null"
             } ]
           },
+          "text" : {
+            "type" : [ "string", "null" ]
+          },
           "themeId" : {
             "type" : [ "integer", "null" ],
             "format" : "int64"
+          },
+          "title" : {
+            "type" : [ "string", "null" ]
           }
         }
       },
       "SuggestionSource" : {
         "type" : "string",
-        "enum" : [ "HISTORY", "RULE" ]
+        "enum" : [ "HISTORY", "RULE", "AI" ]
       },
       "Theme" : {
         "type" : "object",

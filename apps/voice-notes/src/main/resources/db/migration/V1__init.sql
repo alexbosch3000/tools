@@ -59,11 +59,33 @@ CREATE TABLE note_audio (
     created_at   TEXT    NOT NULL
 );
 
--- What the processing suggests for a note in the inbox. The row exists once the local steps ran, even when
--- they found nothing (theme_id NULL). Source of the theme: HISTORY (notes already filed) or RULE (keywords).
+-- What the processing suggests for a note. The row exists once the local steps ran, even when they found
+-- nothing (theme_id NULL). Source of the theme: HISTORY (notes already filed), RULE (keywords) or AI.
+-- The AI may also propose a new theme, a title, a clarified text and the intent of the note.
 CREATE TABLE note_suggestion (
     note_id    TEXT    PRIMARY KEY REFERENCES note (id) ON DELETE CASCADE,
     theme_id   INTEGER REFERENCES theme (id) ON DELETE SET NULL,
-    source     TEXT    CHECK (source IN ('HISTORY', 'RULE')),
+    source     TEXT    CHECK (source IN ('HISTORY', 'RULE', 'AI')),
+    new_theme  TEXT,
+    title      TEXT,
+    text       TEXT,
+    intent     TEXT,
     created_at TEXT    NOT NULL
 );
+
+-- Audit of the calls to the AI: what was asked, what it cost and how it ended, never the content. Kept when
+-- the note is deleted. request_id is Anthropic's, for support. Also counts the calls of the day (quota).
+CREATE TABLE ai_call (
+    id            INTEGER PRIMARY KEY,
+    note_id       TEXT    NOT NULL,
+    created_at    TEXT    NOT NULL,
+    trigger       TEXT    NOT NULL CHECK (trigger IN ('AUTO', 'MANUAL')),
+    features      TEXT    NOT NULL,
+    model         TEXT    NOT NULL,
+    input_tokens  INTEGER NOT NULL DEFAULT 0,
+    output_tokens INTEGER NOT NULL DEFAULT 0,
+    duration_ms   INTEGER NOT NULL,
+    outcome       TEXT    NOT NULL,
+    request_id    TEXT
+);
+CREATE INDEX ai_call_created ON ai_call (created_at);

@@ -1,11 +1,11 @@
 // Inbox sorting, polling only while something is being processed, labels of notes.
 import { describe, expect, it } from 'vitest'
 import type { Schemas } from '../api/client.ts'
-import { noteLabel, refreshInterval, sortInbox, suggestionReason } from './triage.ts'
+import { canAskAi, noteLabel, refreshInterval, sortInbox, suggestionReason } from './triage.ts'
 
 const note = (id: string, stage: Schemas['Stage'], capturedAt: string, title: string | null = null): Schemas['Note'] => ({
   id, source: 'AUDIO', capturedAt, stage, status: 'INBOX', noAi: false, rawText: null, text: null, title,
-  themeId: null, hasAudio: true, attempts: 0, nextAttemptAt: null, suggestion: { themeId: null, source: null },
+  themeId: null, hasAudio: true, attempts: 0, nextAttemptAt: null, suggestion: { themeId: null, source: null, newTheme: null, title: null, text: null, intent: null },
 })
 
 describe('sortInbox', () => {
@@ -41,6 +41,29 @@ describe('suggestionReason', () => {
   it('names where the suggestion comes from', () => {
     expect(suggestionReason('HISTORY')).toBe('comme vos notes semblables')
     expect(suggestionReason('RULE')).toBe('d’après ses mots-clés')
+    expect(suggestionReason('AI')).toBe('proposé par l’IA')
+  })
+})
+
+describe('canAskAi', () => {
+  const ai: Schemas['Ai'] = {
+    enabled: true, model: 'claude-haiku-5-5', effort: 'low', clarify: 'MANUAL', classify: 'OFF', redact: true,
+    maxCallsPerDay: 50, callsToday: 0,
+  }
+  const text = { ...note('a', 'TRANSCRIBED', '2026-11-01T08:00:00Z'), text: 'appeler le garage' }
+
+  it('offers the AI for a transcribed note that is not private', () => {
+    expect(canAskAi(text, ai)).toBe(true)
+    expect(canAskAi({ ...text, noAi: true }, ai)).toBe(false)
+    expect(canAskAi({ ...text, text: null }, ai)).toBe(false)
+    expect(canAskAi(text, { ...ai, enabled: false })).toBe(false)
+  })
+
+  it('offers a theme only when none is known', () => {
+    const classifyOnly = { ...ai, clarify: 'OFF' as const, classify: 'MANUAL' as const }
+    expect(canAskAi(text, classifyOnly)).toBe(true)
+    expect(canAskAi({ ...text, themeId: 2 }, classifyOnly)).toBe(false)
+    expect(canAskAi(text, { ...classifyOnly, classify: 'OFF' })).toBe(false)
   })
 })
 

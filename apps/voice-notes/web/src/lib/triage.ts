@@ -36,7 +36,15 @@ export function refreshInterval(notes: Note[] | undefined): number | false {
 
 /** Why a theme is suggested, in the owner's words. */
 export function suggestionReason(source: Schemas['SuggestionSource']): string {
+  if (source === 'AI') return 'proposé par l’IA'
   return source === 'HISTORY' ? 'comme vos notes semblables' : 'd’après ses mots-clés'
+}
+
+/** Whether the owner may ask the AI about a note: the same rules as the server, to hide a useless button. */
+export function canAskAi(note: Note, ai: Schemas['Ai']): boolean {
+  if (!ai.enabled || note.noAi || !note.text) return false
+  const themeMissing = note.themeId == null && note.suggestion?.themeId == null
+  return ai.clarify !== 'OFF' || (ai.classify !== 'OFF' && themeMissing)
 }
 
 /** What to show of a note in a list: its title, else the start of its text, else a placeholder. */

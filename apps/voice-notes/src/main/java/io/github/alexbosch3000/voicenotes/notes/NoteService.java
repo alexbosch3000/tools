@@ -169,6 +169,19 @@ public class NoteService {
         repository.saveSuggestion(id, themeId, themeId == null ? null : source, clock.instant());
     }
 
+    /** Records the AI's theme for a note, or the new theme it proposes when none of the existing ones fits. */
+    @Transactional
+    public void suggestThemeByAi(String id, @Nullable Long themeId, @Nullable String newTheme) {
+        repository.saveAiTheme(id, themeId, themeId == null ? newTheme : null, clock.instant());
+    }
+
+    /** Records the AI's title, clarified text and intent for a note, as a suggestion to accept. */
+    @Transactional
+    public void suggestClarification(String id, @Nullable String title, @Nullable String text,
+            @Nullable String intent) {
+        repository.saveAiClarification(id, title, text, intent, clock.instant());
+    }
+
     /** The recording of a note still waiting for its transcript; empty otherwise. */
     public Optional<PendingAudio> pendingAudio(String id) {
         return repository.findById(id).filter(note -> note.stage() == Stage.RECEIVED)

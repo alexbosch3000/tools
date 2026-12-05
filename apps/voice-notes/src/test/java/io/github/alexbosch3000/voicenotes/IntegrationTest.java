@@ -50,9 +50,13 @@ public abstract class IntegrationTest {
     @Autowired
     protected FakeEngines.FakeSpeechToText stt;
 
+    @Autowired
+    protected FakeEngines.FakeNoteAssistant ai;
+
     @BeforeEach
     void resetEngines() {
         stt.reset();
+        ai.reset();
     }
 
     /**

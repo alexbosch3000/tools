@@ -1,6 +1,7 @@
-// Background processing of captured notes, one at a time: transcription with retries, then theme suggestion.
+// Background processing of captured notes, one at a time: transcription with retries, theme suggestion, AI.
 package io.github.alexbosch3000.voicenotes.processing;
 
+import io.github.alexbosch3000.voicenotes.assistant.AssistantService;
 import io.github.alexbosch3000.voicenotes.notes.Note;
 import io.github.alexbosch3000.voicenotes.notes.NoteCaptured;
 import io.github.alexbosch3000.voicenotes.notes.NoteService;
@@ -48,17 +49,19 @@ class ProcessingWorker {
     private final NoteService notes;
     private final ThemeService themes;
     private final SpeechToText stt;
+    private final AssistantService assistant;
     private final ProcessingMetrics metrics;
     private final Clock clock;
     private final ExecutorService executor =
             Executors.newSingleThreadExecutor(Thread.ofVirtual().name("note-processing").factory());
     private final Set<String> queued = ConcurrentHashMap.newKeySet();
 
-    ProcessingWorker(NoteService notes, ThemeService themes, SpeechToText stt, ProcessingMetrics metrics,
-            Clock clock) {
+    ProcessingWorker(NoteService notes, ThemeService themes, SpeechToText stt, AssistantService assistant,
+            ProcessingMetrics metrics, Clock clock) {
         this.notes = notes;
         this.themes = themes;
         this.stt = stt;
+        this.assistant = assistant;
         this.metrics = metrics;
         this.clock = clock;
     }
@@ -103,6 +106,19 @@ class ProcessingWorker {
         }
         if (note.isPresent() && ProcessingPlan.classify(note.get())) {
             classify(note.get());
+            notes.find(noteId).ifPresent(this::askAi);
+        }
+    }
+
+    /** Right after the local suggestion, once: the AI is never called again automatically for a note. */
+    private void askAi(Note note) {
+        ProcessingPlan.AiPlan plan = ProcessingPlan.ai(note, assistant.settings(), assistant.enabled(),
+                assistant.enabled() ? assistant.callsToday() : 0);
+        if (plan.skipped() != null) {
+            assistant.skipped(plan.skipped());
+        }
+        if (!plan.features().isEmpty()) {
+            assistant.analyseAutomatically(note.id(), plan.features());
         }
     }
 

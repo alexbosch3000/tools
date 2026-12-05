@@ -1,17 +1,19 @@
 // Settings: effective configuration of the engines, backup download and restore, password, sign-out.
 import { useState } from 'react'
-import { useQuery } from '@tanstack/react-query'
 import { api, unwrap } from '../../api/client.ts'
+import { useStatus } from '../../app/queries.ts'
 import { useAction } from '../../app/useAction.ts'
 import { signIn, useSession } from '../../app/useSession.ts'
 import { RestoreUpload } from '../../components/RestoreUpload.tsx'
 import { Badge, Button, Card, ErrorMessage, Field, Loading, PageHeader } from '../../components/ui.tsx'
 
+const MODES = { OFF: 'désactivée', MANUAL: 'à la demande', AUTO: 'automatique' } as const
+
 function Status() {
-  const status = useQuery({ queryKey: ['status'], queryFn: () => unwrap(api().GET('/api/status')) })
+  const status = useStatus()
   if (status.isPending) return <Loading lines={2} />
   if (status.isError) return <ErrorMessage error={status.error} />
-  const { transcription, maxAudioSeconds, audioRetentionDays } = status.data
+  const { transcription, ai, maxAudioSeconds, audioRetentionDays } = status.data
   return (
     <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
       <dt className="text-ink-3">Transcription</dt>
@@ -20,6 +22,20 @@ function Status() {
           ? <Badge className="bg-accent-soft text-accent">Disponible</Badge>
           : <Badge className="bg-danger-soft text-danger">Injoignable : les notes attendent</Badge>}
         <span className="ml-2 text-ink-2">Whisper {transcription.model}, sur le serveur</span>
+      </dd>
+      <dt className="text-ink-3">IA</dt>
+      <dd>
+        {ai.enabled
+          ? <>
+              <Badge className="bg-accent-soft text-accent">Activée</Badge>
+              <span className="ml-2 text-ink-2">{ai.model}, effort {ai.effort}</span>
+              <ul className="mt-1 text-ink-2">
+                <li>Clarification : {MODES[ai.clarify]} ; thème : {MODES[ai.classify]}, si le classement local ne trouve rien</li>
+                <li>{ai.redact ? 'Courriels, téléphones, IBAN et cartes masqués avant envoi' : 'Données personnelles envoyées telles quelles'}</li>
+                <li>{ai.callsToday} appel(s) aujourd’hui sur {ai.maxCallsPerDay}</li>
+              </ul>
+            </>
+          : <><Badge>Désactivée</Badge><span className="ml-2 text-ink-2">aucune note ne quitte le serveur</span></>}
       </dd>
       <dt className="text-ink-3">Durée maximale</dt>
       <dd>{Math.round(maxAudioSeconds / 60)} min par enregistrement</dd>

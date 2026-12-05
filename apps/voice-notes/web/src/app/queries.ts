@@ -1,7 +1,11 @@
-// Queries shared by several pages: themes and notes.
+// Queries shared by several pages: themes, notes and the status of the engines.
 import { useQuery } from '@tanstack/react-query'
 import { api, unwrap, type Schemas } from '../api/client.ts'
 import { refreshInterval } from '../lib/triage.ts'
+
+export function useStatus() {
+  return useQuery({ queryKey: ['status'], queryFn: () => unwrap(api().GET('/api/status')) })
+}
 
 export function useThemes() {
   return useQuery({ queryKey: ['themes'], queryFn: () => unwrap(api().GET('/api/themes')) })

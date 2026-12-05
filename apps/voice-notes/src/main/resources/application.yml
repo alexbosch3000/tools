@@ -15,6 +15,21 @@ stt:
   timeout: ${STT_TIMEOUT:120s}
   model: ${WHISPER_MODEL:small-q5_1}
 
+# Optional AI (Claude). Off by default: no client is created and nothing leaves the server.
+ai:
+  enabled: ${AI_ENABLED:false}
+  clarify: ${AI_CLARIFY:manual}
+  classify: ${AI_CLASSIFY:auto}
+  model: ${AI_MODEL:claude-haiku-5-5}
+  effort: ${AI_EFFORT:low}
+  max-tokens: ${AI_MAX_TOKENS:2048}
+  min-words: ${AI_MIN_WORDS:8}
+  max-calls-per-day: ${AI_MAX_CALLS_PER_DAY:50}
+  redact: ${AI_REDACT:true}
+  timeout: ${AI_TIMEOUT:60s}
+  api-key: ${ANTHROPIC_API_KEY:}
+  api-key-file: ${ANTHROPIC_API_KEY_FILE:}
+
 spring:
   application:
     name: voice-notes

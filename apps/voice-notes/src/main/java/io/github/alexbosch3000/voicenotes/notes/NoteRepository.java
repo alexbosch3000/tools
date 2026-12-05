@@ -19,7 +19,9 @@ class NoteRepository {
     private static final String SELECT = """
             SELECT n.*, EXISTS (SELECT 1 FROM note_audio a WHERE a.note_id = n.id) AS has_audio,
                    s.note_id IS NOT NULL AS suggested, s.theme_id AS suggested_theme_id,
-                   CASE WHEN s.theme_id IS NULL THEN NULL ELSE s.source END AS suggestion_source
+                   CASE WHEN s.theme_id IS NULL THEN NULL ELSE s.source END AS suggestion_source,
+                   s.new_theme AS suggested_new_theme, s.title AS suggested_title, s.text AS suggested_text,
+                   s.intent AS suggested_intent
             FROM note n LEFT JOIN note_suggestion s ON s.note_id = n.id""";
 
     private final JdbcClient jdbc;
@@ -145,6 +147,25 @@ class NoteRepository {
                 .params(noteId, themeId, source == null ? null : source.name(), Db.text(now)).update();
     }
 
+    /** Stores the AI's theme, or its proposal of a new theme when none fits; the local suggestion is replaced. */
+    void saveAiTheme(String noteId, @Nullable Long themeId, @Nullable String newTheme, Instant now) {
+        jdbc.sql("""
+                INSERT INTO note_suggestion (note_id, theme_id, source, new_theme, created_at) VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT (note_id) DO UPDATE SET theme_id = excluded.theme_id, source = excluded.source,
+                                                    new_theme = excluded.new_theme, created_at = excluded.created_at""")
+                .params(noteId, themeId, themeId == null ? null : SuggestionSource.AI.name(), newTheme, Db.text(now))
+                .update();
+    }
+
+    void saveAiClarification(String noteId, @Nullable String title, @Nullable String text, @Nullable String intent,
+            Instant now) {
+        jdbc.sql("""
+                INSERT INTO note_suggestion (note_id, title, text, intent, created_at) VALUES (?, ?, ?, ?, ?)
+                ON CONFLICT (note_id) DO UPDATE SET title = excluded.title, text = excluded.text,
+                                                    intent = excluded.intent, created_at = excluded.created_at""")
+                .params(noteId, title, text, intent, Db.text(now)).update();
+    }
+
     void deleteAudio(String noteId) {
         jdbc.sql("DELETE FROM note_audio WHERE note_id = ?").param(noteId).update();
     }
@@ -162,6 +183,8 @@ class NoteRepository {
                 Db.nullableLong(rs, "theme_id"), rs.getBoolean("has_audio"), rs.getInt("attempts"),
                 Db.instant(rs, "next_attempt_at"),
                 rs.getBoolean("suggested") ? new Suggestion(Db.nullableLong(rs, "suggested_theme_id"),
-                        Db.enumValue(rs, "suggestion_source", SuggestionSource.class)) : null);
+                        Db.enumValue(rs, "suggestion_source", SuggestionSource.class),
+                        rs.getString("suggested_new_theme"), rs.getString("suggested_title"),
+                        rs.getString("suggested_text"), rs.getString("suggested_intent")) : null);
     }
 }

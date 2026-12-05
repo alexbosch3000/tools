@@ -5,7 +5,7 @@ Quick notes for the phone: capture an idea in one or two taps, have it transcrib
 | | |
 |---|---|
 | Kind | [Service](../../docs/app-contract.md#app-kinds): listens on port `8080`, health, metrics and traces |
-| Stack | Java 25, Spring Boot 4.2 (Web MVC, Security, JDBC, Actuator), Flyway, SQLite, JSpecify, springdoc; TypeScript, React 19, TanStack Query and Router, Vite, Tailwind CSS 4 |
+| Stack | Java 25, Spring Boot 4.2 (Web MVC, Security, JDBC, Actuator), Flyway, SQLite, JSpecify, springdoc, Anthropic Java SDK (optional AI); TypeScript, React 19, TanStack Query and Router, Vite, Tailwind CSS 4 |
 | Runtime | Temurin JRE, non-root UID `10001`, database in `/data` |
 | Image | `ghcr.io/alexbosch3000/tools/voice-notes` |
 | CI/CD | [`.github/workflows/app-voice-notes.yml`](../../.github/workflows/app-voice-notes.yml) |
@@ -17,10 +17,11 @@ Quick notes for the phone: capture an idea in one or two taps, have it transcrib
 | Capture | Recording or typed text, a theme known in advance (the note is filed at once), "do not send to the AI" flag |
 | Transcription | In the background, one recording at a time, by whisper.cpp in French with silences skipped; theme names bias the vocabulary. An unavailable engine leaves the note waiting: retried after 1, 5 and 15 minutes, 1 and 3 hours, then marked failed with a "Réessayer" button |
 | Theme suggestion | Locally and for free, once per note in the inbox: from the notes already filed (a word found in at least 2 filed notes, 80 % of them in one theme), else from the theme names and keywords, compared without case, accents or plural. A tie or no match suggests nothing. Accepting a note without choosing files it in the suggested theme |
-| Inbox | Notes waiting to be filed, newest first, with their suggested theme and why; filed in one tap |
+| AI (optional, off by default) | Claude clarifies a note (title, text without transcription errors, intent) and suggests a theme when the local suggestion found none, in one call. Each feature is off, on request ("Clarifier avec l'IA") or automatic. Only the text is sent, with e-mail addresses, phone numbers, IBANs and card numbers replaced by markers and restored locally; never a private note, a note shorter than `AI_MIN_WORDS`, nor beyond the daily quota. The transcript is never overwritten: the AI's version is a suggestion to accept |
+| Inbox | Notes waiting to be filed, newest first, with their suggested theme and why, and the AI's clarified version when there is one; filed in one tap |
 | Themes | Lists with a description, keywords and a colour; order, archive, delete (the notes go back to the inbox) |
 | Note | Recording, transcript as produced (never overwritten), text kept, title, theme, archive, delete |
-| Settings | Password change (signs every other device out), backup download and restore |
+| Settings | Effective configuration (transcription engine reachable, AI enabled, model, features, calls today), password change (signs every other device out), backup download and restore |
 
 ## Usage
 
@@ -65,15 +66,27 @@ The first visit asks for the owner's login and password. Do this before exposing
 | `STT_URL` | `http://localhost:8178` (`http://whisper:8080` in `docker-compose.yml`) | Base URL of the whisper.cpp server. Empty: recordings wait. |
 | `STT_TIMEOUT` | `120s` | Longest time one transcription may take; a slower one is retried later. |
 | `WHISPER_MODEL` | `small-q5_1` | Model the engine runs, as shown in the settings screen. In `docker-compose.yml`, also the model file the engine loads. |
+| `AI_ENABLED` | `false` | Master switch of the AI. `false`: no client is created and nothing leaves the server. |
+| `AI_CLARIFY` | `manual` | Clarification: `off`, `manual` (button) or `auto` (after the local suggestion). |
+| `AI_CLASSIFY` | `auto` | Theme suggestion by the AI, only when the local suggestion found none: `off`, `manual` or `auto`. |
+| `AI_MODEL` | `claude-haiku-5-5` | Claude model. |
+| `AI_EFFORT` | `low` | `low`, `medium`, `high`, `xhigh` or `max`. |
+| `AI_MAX_TOKENS` | `2048` | Longest answer, thinking included; a longer one is dropped. |
+| `AI_MIN_WORDS` | `8` | Shorter notes are not sent automatically. |
+| `AI_MAX_CALLS_PER_DAY` | `50` | Calls per day in `APP_TIME_ZONE`, automatic and on request together, whatever their outcome. |
+| `AI_REDACT` | `true` | Replace e-mail addresses, phone numbers, IBANs and card numbers with markers before sending; a clarification that loses a marker is rejected. |
+| `AI_TIMEOUT` | `60s` | Longest time one call may take (the client retries twice on rate limits, overloads and server errors). |
+| `ANTHROPIC_API_KEY_FILE` | unset | File holding the API key, such as a Docker secret. Wins over `ANTHROPIC_API_KEY`. Required, one or the other, when `AI_ENABLED=true`: the service refuses to start without a key. |
+| `ANTHROPIC_API_KEY` | unset | API key, when no file is used. Never logged. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP endpoint of an OpenTelemetry collector, for example `http://collector:4318`. When set, the image attaches the OpenTelemetry Java agent, which exports traces, logs and metrics. |
 | `OTEL_JAVAAGENT_ENABLED` | `true` | `false` keeps the agent detached even when an endpoint is set. |
 | `OTEL_SERVICE_NAME`, `OTEL_RESOURCE_ATTRIBUTES`, `OTEL_EXPORTER_OTLP_HEADERS`, … | set by the image | Standard OpenTelemetry settings. The image sets `service.name=voice-notes`, `service.namespace=tools` and `service.version` to the image tag (`sha-<commit>`). |
 
-`docker-compose.yml` also reads `IMAGE_TAG`, `HOST_PORT` (default `8082`), `PUID`, `PGID`, `DATA_DIR`, `MEM_LIMIT`, and for the engine `MODELS_DIR`, `WHISPER_THREADS` (2), `WHISPER_CPUS` (2) and `WHISPER_MEM_LIMIT` (`1g`); see [`.env.example`](.env.example).
+`docker-compose.yml` passes the `AI_*` variables through, also reads `IMAGE_TAG`, `HOST_PORT` (default `8082`), `PUID`, `PGID`, `DATA_DIR`, `MEM_LIMIT`, and for the engine `MODELS_DIR`, `WHISPER_THREADS` (2), `WHISPER_CPUS` (2) and `WHISPER_MEM_LIMIT` (`1g`); see [`.env.example`](.env.example).
 
 ## Deploy on a Synology NAS
 
-[`docker-compose.yml`](docker-compose.yml) runs the published image and the whisper.cpp server, both with a read-only filesystem, no capabilities and log rotation, and keeps the database in `DATA_DIR`. The engine has no authentication: it publishes no port and shares an internal network (no route outside) with voice-notes only; its CPU, memory and threads are capped. The microphone needs a secure context: reach the service over HTTPS through the NAS reverse proxy.
+[`docker-compose.yml`](docker-compose.yml) runs the published image and the whisper.cpp server, both with a read-only filesystem, no capabilities and log rotation, and keeps the database in `DATA_DIR`. The engine has no authentication: it publishes no port and shares an internal network (no route outside) with voice-notes only; its CPU, memory and threads are capped. The microphone needs a secure context: reach the service over HTTPS through the NAS reverse proxy. To enable the AI, set `AI_ENABLED=true` and give the key as a Docker secret: uncomment the `secrets` lines of `docker-compose.yml` and put the key alone in the file they name, readable by `PUID` only. voice-notes then reaches `api.anthropic.com` over HTTPS.
 
 ## Operations
 
@@ -87,7 +100,8 @@ The first visit asks for the owner's login and password. Do this before exposing
 | `POST /api/notes` | Captures a note, as `multipart/form-data`: `id` (UUID generated by the device), `capturedAt`, then `audio` (WebM, Ogg, MP4 or WAV, recognised from its first bytes, 10 MB at most) or `text`, and optionally `themeId` and `noAi`. `201` when created; the same `id` again answers `200` with the stored note and changes nothing, so an offline device can replay its uploads. |
 | `GET /api/notes/{id}/audio` | The recording, while it is kept; `404` afterwards. |
 | `POST /api/notes/{id}/transcribe` | Hands a recording whose transcription failed back to the engine. |
-| `GET /api/status` | Effective configuration shown in the settings screen: transcription engine configured and reachable, model, longest recording, retention. |
+| `GET /api/status` | Effective configuration shown in the settings screen: transcription engine configured and reachable, model, AI enabled with its model, effort, features, redaction, quota and calls today, longest recording, retention. |
+| `POST /api/notes/{id}/ai` | Asks the AI for a clarification and, when the note has no theme yet, a theme. `409` when the AI is off, the note is private or has no text, or the daily quota is reached; `503` when the AI fails. |
 | `POST /api/notes/{id}/accept` | Files the note in the theme given, else the one it has, else the suggested one, with the corrected title and text if given. |
 | `GET /api/admin/backup` | Consistent copy of the database (`VACUUM INTO`), taken while the service runs. |
 | `POST /api/admin/restore` | Replaces the whole database with the uploaded backup file (`application/octet-stream`, 200 MB at most). The file is checked first (integrity, schema not newer than the service, an owner), then Flyway upgrades an older backup. Every device is signed out afterwards. |
@@ -96,6 +110,7 @@ The first visit asks for the owner's login and password. Do this before exposing
 | `/api/**` | JSON API used by the UI, Bearer token required. Contract: [`web/src/api/openapi.json`](web/src/api/openapi.json) (OpenAPI 3.1), checked by `OpenApiContractTest`. |
 
 - Logs: ECS JSON on stdout, with `trace.id` and `span.id` when the agent is attached. No passwords, tokens or note contents are logged: only note ids. Errors are answered as RFC 9457 problem details with a French message.
+- AI: only the note's text and the themes (name, description, keywords) are sent, never the recording, dates or identifiers. The note is delimited as data the instructions say never to obey, no tool is offered, the answer must follow a JSON schema and is validated (known theme, bounded lengths, markers kept) before it is stored as a suggestion. Every call is audited in `ai_call` without content: features, model, tokens, duration, outcome and Anthropic's `request-id`.
 - Tokens are stored hashed (SHA-256); changing the password revokes every other token, logging out revokes the token of the device.
 - Security headers: Content Security Policy (with `media-src 'self' blob:` to play recordings and `worker-src 'self'`), `Permissions-Policy: microphone=(self)`, no cross-origin access.
 - The container runs as UID `10001` with a read-only root filesystem. `/tmp` must allow `exec`: the SQLite driver loads its native library from there.
@@ -127,6 +142,9 @@ With `OTEL_EXPORTER_OTLP_ENDPOINT` set, the agent exports traces (HTTP requests,
 | `voicenotes.transcription.duration` | timer | Time to transcribe one recording |
 | `voicenotes.transcription.failures{given_up}` | counter | Failed transcription attempts, and those after which the note was marked failed |
 | `voicenotes.classification{source}` | counter | Theme suggestions by origin: `history`, `rule`, or `none` when nothing was suggested |
+| `voicenotes.ai.requests{feature,outcome}` | counter | AI calls by feature (`clarify`, `classify`) and outcome (`ok`, `rejected`, `refused`, `truncated`, `unavailable`, `error`) |
+| `voicenotes.ai.tokens{direction}` | counter | Input and output tokens of the AI calls |
+| `voicenotes.ai.skipped{reason}` | counter | Notes not sent automatically: `classified_locally`, `private`, `short`, `quota` |
 
 ## Data
 
@@ -136,7 +154,8 @@ With `OTEL_EXPORTER_OTLP_ENDPOINT` set, the agent exports traces (HTTP requests,
 | `auth_token` | Hashed access tokens, sliding 30-day expiry |
 | `theme` | Name, description, keywords, colour, position, archived |
 | `note` | Device-generated UUID, capture time, stage (`RECEIVED`, `TRANSCRIBED`, `FAILED`), status (`INBOX`, `FILED`, `ARCHIVED`), `no_ai`, transcript, text kept, title, theme, transcription attempts and next attempt |
-| `note_suggestion` | Suggested theme and its source (`HISTORY`, `RULE`); the row exists once the suggestion ran, even when it found nothing |
+| `note_suggestion` | Suggested theme and its source (`HISTORY`, `RULE`, `AI`), new theme proposed by the AI, AI title, clarified text and intent; the row exists once the local suggestion ran, even when it found nothing |
+| `ai_call` | Audit of the AI calls, kept when the note is deleted: note id, time, trigger (`AUTO`, `MANUAL`), features, model, tokens, duration, outcome, Anthropic `request-id`. No content |
 | `note_audio` | The recording, deleted after `APP_AUDIO_RETENTION_DAYS` |
 
 Schema changes are new Flyway migrations under `src/main/resources/db/migration`; never edit an applied one.
@@ -149,6 +168,7 @@ src/main/java/.../voicenotes/
 ├── themes/      # themes CRUD and the local theme suggestion (ThemeClassifier)
 ├── notes/       # idempotent capture, recording formats, listing, filing, recording retention
 ├── transcription/  # whisper.cpp client and its health
+├── assistant/   # optional AI: Claude client, prompt, redaction, answer validation, audit, quota
 ├── processing/  # background worker (one note at a time, retries), which steps a note needs, the status endpoint
 ├── admin/       # backup and restore
 └── shared/      # settings, errors, SQL conversions, clock, telemetry, web and OpenAPI configuration
