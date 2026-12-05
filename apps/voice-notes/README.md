@@ -87,7 +87,7 @@ The first visit asks for the owner's login and password. Do this before exposing
 
 ## Deploy on a Synology NAS
 
-[`docker-compose.yml`](docker-compose.yml) runs the published image and the whisper.cpp server, both with a read-only filesystem, no capabilities and log rotation, and keeps the database in `DATA_DIR`. The engine has no authentication: it publishes no port and shares an internal network (no route outside) with voice-notes only; its CPU, memory and threads are capped. The microphone needs a secure context: reach the service over HTTPS through the NAS reverse proxy. To enable the AI, set `AI_ENABLED=true` and give the key as a Docker secret: uncomment the `secrets` lines of `docker-compose.yml` and put the key alone in the file they name, readable by `PUID` only. voice-notes then reaches `api.anthropic.com` over HTTPS.
+[`docker-compose.yml`](docker-compose.yml) runs the published image and the whisper.cpp server, both with a read-only filesystem, no capabilities and log rotation, and keeps the database in `DATA_DIR`. The engine has no authentication: it publishes no port and shares an internal network (no route outside) with voice-notes only; its CPU, memory and threads are capped. The microphone needs a secure context: reach the service over HTTPS through the NAS reverse proxy. To enable the AI, set `AI_ENABLED=true` and give the key as a Docker secret: uncomment the `secrets` lines of `docker-compose.yml` and put the key alone in the file they name, readable by `PUID` only. voice-notes then reaches `api.anthropic.com` over HTTPS. Step by step, models included: [docs/synology.md](../../docs/synology.md#voice-notes).
 
 ## Operations
 

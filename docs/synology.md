@@ -82,6 +82,42 @@ To schedule it, create a user-defined script in Control Panel → Task Scheduler
 cd /volume1/docker/dupscan && docker compose run --rm dupscan || [ $? -eq 1 ]
 ```
 
+## voice-notes
+
+Two containers: the service on `http://<nas>:8082` (`HOST_PORT`) and the whisper.cpp server that transcribes the recordings. The engine publishes no port and has no route outside: only voice-notes reaches it.
+
+1. Create the folders and give them to the account in `PUID:PGID`:
+
+   ```bash
+   id <your-dsm-user>                                     # uid=1026(...) gid=100(users) -> PUID=1026, PGID=100
+   sudo mkdir -p /volume1/docker/voice-notes/data /volume1/docker/voice-notes/models
+   sudo chown 1026:100 /volume1/docker/voice-notes/data /volume1/docker/voice-notes/models   # your PUID:PGID
+   ```
+
+2. Download the Whisper model and the Silero voice activity model into `MODELS_DIR` (about 190 MB for `small-q5_1`). With another `WHISPER_MODEL`, download `ggml-<model>.bin` instead:
+
+   ```bash
+   cd /volume1/docker/voice-notes/models
+   curl -fLO https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-small-q5_1.bin
+   curl -fLO https://huggingface.co/ggml-org/whisper-vad/resolve/main/ggml-silero-v6.2.0.bin
+   ```
+
+3. Start it: `cd /volume1/docker/voice-notes && sudo docker compose up -d`. *Réglages* shows whether the engine answers; until it does, recordings wait and are transcribed later.
+
+Open the app once from the local network and create the owner account before publishing it: until then, the first visitor would create it. The microphone only works in a secure context, so the phone must reach the app over HTTPS: add a reverse proxy rule (Control Panel → Login Portal → Advanced → Reverse Proxy) from `https://<hostname>:443` to `http://localhost:8082`, with a certificate for `<hostname>` (Control Panel → Security → Certificate, Let's Encrypt). Never forward port 8082 on the router. Then, on the phone, open `https://<hostname>` and install it (Chrome: *Ajouter à l'écran d'accueil*); a long press on the icon offers *Nouvelle note*.
+
+Optional AI: create the key file, readable by `PUID` only, then set `AI_ENABLED=true` in `.env` and uncomment the `secrets` lines and `ANTHROPIC_API_KEY_FILE` in `docker-compose.yml`. Only then does voice-notes reach `api.anthropic.com`.
+
+```bash
+sudo mkdir -p /volume1/docker/voice-notes/secrets
+sudo sh -c 'umask 077 && cat > /volume1/docker/voice-notes/secrets/anthropic_api_key'   # paste the key, then Ctrl-D
+sudo chown 1026:100 /volume1/docker/voice-notes/secrets/anthropic_api_key               # your PUID:PGID
+```
+
+Memory: `MEM_LIMIT` (`512m`) bounds the service and `WHISPER_MEM_LIMIT` (`1g`) the engine, which also gets `WHISPER_CPUS` and `WHISPER_THREADS` (2 each). `small-q5_1` needs about 0.5 GB while transcribing; raise `WHISPER_MEM_LIMIT` for a larger model, and lower the CPU settings if transcriptions slow the NAS down.
+
+Backups: *Réglages* offers a consistent copy of the database, recordings included, which also restores a fresh instance (see the app README). With Hyper Backup, back up `DATA_DIR` while the containers are stopped: a copy of a running SQLite database can miss its latest changes, which are still in `voice-notes.db-wal`. `MODELS_DIR` needs no backup: download the models again.
+
 ## Update and roll back
 
 ```bash
@@ -98,6 +134,8 @@ sudo docker compose up -d        # not needed for dupscan: the next run uses the
 |---|---|---|
 | `exec format error` | The NAS has an ARM processor | These images are amd64 only; an ARM model needs an `arm64` build. |
 | `Cannot open index at /data/index.db` | `PUID:PGID` cannot write `DATA_DIR` | `chown` the folder to that account, or fix the ids in `.env`. |
+| voice-notes: *Réglages* says the transcription engine does not answer | A model file is missing from `MODELS_DIR`, or the engine ran out of memory | `sudo docker compose logs whisper`; download the model, or raise `WHISPER_MEM_LIMIT`. |
+| voice-notes: recording asks for a secure connection | The page is served over plain HTTP, where browsers hide the microphone | Use the reverse proxy address `https://<hostname>`. |
 | `port is already allocated` | Another service uses `HOST_PORT` | Set another `HOST_PORT` in `.env`. |
 | `dupscan` exits with code `1` | Duplicates were found | Expected: the reports list them. `2` is a usage error, `3` a runtime error. |
 
