@@ -83,15 +83,18 @@ public class NoteService {
         Note note;
         if (capture.audio() != null) {
             note = new Note(capture.id(), NoteSource.AUDIO, capturedAt, Stage.RECEIVED, status, capture.noAi(),
-                    null, null, null, themeId, true, 0, null);
+                    null, null, null, themeId, true, 0, null, null);
             repository.insert(note, now);
             repository.insertAudio(capture.id(), capture.audio(), now);
             events.publishEvent(new NoteCaptured(capture.id()));
         } else {
             String text = capture.text().strip();
             note = new Note(capture.id(), NoteSource.TEXT, capturedAt, Stage.TRANSCRIBED, status, capture.noAi(),
-                    text, text, NoteTitles.fromText(text), themeId, false, 0, null);
+                    text, text, NoteTitles.fromText(text), themeId, false, 0, null, null);
             repository.insert(note, now);
+            if (status == NoteStatus.INBOX) {
+                events.publishEvent(new NoteCaptured(capture.id()));
+            }
         }
         metrics.captured(note.source());
         LOG.atInfo().addKeyValue("voicenotes.note.id", note.id()).addKeyValue("voicenotes.note.source", note.source())
@@ -100,7 +103,11 @@ public class NoteService {
     }
 
     public Note get(String id) {
-        return repository.findById(id).orElseThrow(() -> new NotFoundException("Note introuvable."));
+        return find(id).orElseThrow(() -> new NotFoundException("Note introuvable."));
+    }
+
+    public Optional<Note> find(String id) {
+        return repository.findById(id);
     }
 
     public List<Note> list(@Nullable NoteStatus status, @Nullable Long themeId, @Nullable String query) {
@@ -124,13 +131,16 @@ public class NoteService {
     }
 
     /**
-     * Files the note: in the theme given, or the one it already has, with the title and text given when
-     * the owner corrected them.
+     * Files the note: in the theme given, or else the one it already has, or else the suggested one, with
+     * the title and text given when the owner corrected them.
      */
     @Transactional
     public Note accept(String id, @Nullable Long themeId, @Nullable String title, @Nullable String text) {
         Note note = get(id);
         Long target = themeId != null ? themeId : note.themeId();
+        if (target == null && note.suggestion() != null) {
+            target = note.suggestion().themeId();
+        }
         if (target == null) {
             throw new InvalidRequestException("Choisissez un thème pour classer la note.");
         }
@@ -143,9 +153,20 @@ public class NoteService {
         repository.delete(id);
     }
 
-    /** Recordings whose transcription is due now. */
-    public List<String> dueForTranscription() {
+    /** Notes with a processing step due now: a transcription, or a suggestion for a note in the inbox. */
+    public List<String> dueForProcessing() {
         return repository.findDue(clock.instant());
+    }
+
+    /** Notes the owner filed, most recent first: what the theme suggestions learn from. */
+    public List<Note> filed(int limit) {
+        return repository.find(NoteStatus.FILED, null, null, limit);
+    }
+
+    /** Records what the processing suggests for a note; a null theme records that nothing was found. */
+    @Transactional
+    public void suggest(String id, @Nullable Long themeId, @Nullable SuggestionSource source) {
+        repository.saveSuggestion(id, themeId, themeId == null ? null : source, clock.instant());
     }
 
     /** The recording of a note still waiting for its transcript; empty otherwise. */

@@ -23,9 +23,20 @@ export function sortInbox(notes: Note[]): Inbox {
   }
 }
 
+/** Whether the server is still working on the note: transcript or theme suggestion to come. */
+export function inProgress(note: Note): boolean {
+  return note.stage === 'RECEIVED'
+    || (note.stage === 'TRANSCRIBED' && note.status === 'INBOX' && note.themeId == null && note.suggestion == null)
+}
+
 /** Polling interval of the inbox: only while a note is being processed, never otherwise. */
 export function refreshInterval(notes: Note[] | undefined): number | false {
-  return notes?.some((n) => n.stage === 'RECEIVED') ? 5_000 : false
+  return notes?.some(inProgress) ? 5_000 : false
+}
+
+/** Why a theme is suggested, in the owner's words. */
+export function suggestionReason(source: Schemas['SuggestionSource']): string {
+  return source === 'HISTORY' ? 'comme vos notes semblables' : 'd’après ses mots-clés'
 }
 
 /** What to show of a note in a list: its title, else the start of its text, else a placeholder. */

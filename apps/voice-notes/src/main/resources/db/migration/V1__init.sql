@@ -58,3 +58,12 @@ CREATE TABLE note_audio (
     bytes        BLOB    NOT NULL,
     created_at   TEXT    NOT NULL
 );
+
+-- What the processing suggests for a note in the inbox. The row exists once the local steps ran, even when
+-- they found nothing (theme_id NULL). Source of the theme: HISTORY (notes already filed) or RULE (keywords).
+CREATE TABLE note_suggestion (
+    note_id    TEXT    PRIMARY KEY REFERENCES note (id) ON DELETE CASCADE,
+    theme_id   INTEGER REFERENCES theme (id) ON DELETE SET NULL,
+    source     TEXT    CHECK (source IN ('HISTORY', 'RULE')),
+    created_at TEXT    NOT NULL
+);

@@ -16,7 +16,8 @@ Quick notes for the phone: capture an idea in one or two taps, have it transcrib
 |---|---|
 | Capture | Recording or typed text, a theme known in advance (the note is filed at once), "do not send to the AI" flag |
 | Transcription | In the background, one recording at a time, by whisper.cpp in French with silences skipped; theme names bias the vocabulary. An unavailable engine leaves the note waiting: retried after 1, 5 and 15 minutes, 1 and 3 hours, then marked failed with a "Réessayer" button |
-| Inbox | Notes waiting to be filed, newest first, filed in one tap |
+| Theme suggestion | Locally and for free, once per note in the inbox: from the notes already filed (a word found in at least 2 filed notes, 80 % of them in one theme), else from the theme names and keywords, compared without case, accents or plural. A tie or no match suggests nothing. Accepting a note without choosing files it in the suggested theme |
+| Inbox | Notes waiting to be filed, newest first, with their suggested theme and why; filed in one tap |
 | Themes | Lists with a description, keywords and a colour; order, archive, delete (the notes go back to the inbox) |
 | Note | Recording, transcript as produced (never overwritten), text kept, title, theme, archive, delete |
 | Settings | Password change (signs every other device out), backup download and restore |
@@ -48,7 +49,7 @@ Recordings in `src/test/resources/samples/` come with `<name>.expected.txt` (wor
 
 | Level | Runs in | What |
 |---|---|---|
-| 1 | `make ci` | Replays the committed answers (`<name>.json`, recorded by `make stt-fixtures`) through the client: deterministic, no engine needed. |
+| 1 | `make ci` | Replays the committed answers (`<name>.json`, recorded by `make stt-fixtures`) through the client, then through the whole pipeline to the theme named by `# theme:` in `<name>.expected.txt`: deterministic, no engine needed. |
 | 2 | `make test-stt` | Transcribes every recording with the local engine (`make whisper`), including the git-ignored `samples/private/` folder. |
 
 The first visit asks for the owner's login and password. Do this before exposing the service: until then, anyone reaching it can create that account.
@@ -87,7 +88,7 @@ The first visit asks for the owner's login and password. Do this before exposing
 | `GET /api/notes/{id}/audio` | The recording, while it is kept; `404` afterwards. |
 | `POST /api/notes/{id}/transcribe` | Hands a recording whose transcription failed back to the engine. |
 | `GET /api/status` | Effective configuration shown in the settings screen: transcription engine configured and reachable, model, longest recording, retention. |
-| `POST /api/notes/{id}/accept` | Files the note in a theme, with the corrected title and text if given. |
+| `POST /api/notes/{id}/accept` | Files the note in the theme given, else the one it has, else the suggested one, with the corrected title and text if given. |
 | `GET /api/admin/backup` | Consistent copy of the database (`VACUUM INTO`), taken while the service runs. |
 | `POST /api/admin/restore` | Replaces the whole database with the uploaded backup file (`application/octet-stream`, 200 MB at most). The file is checked first (integrity, schema not newer than the service, an owner), then Flyway upgrades an older backup. Every device is signed out afterwards. |
 | `POST /api/setup/restore` | Same body, without signing in, and only while the instance has no owner (like `/api/setup`): sets up a fresh instance from a backup. `409` otherwise. |
@@ -125,6 +126,7 @@ With `OTEL_EXPORTER_OTLP_ENDPOINT` set, the agent exports traces (HTTP requests,
 | `voicenotes.inbox.size` | gauge | Notes waiting in the inbox |
 | `voicenotes.transcription.duration` | timer | Time to transcribe one recording |
 | `voicenotes.transcription.failures{given_up}` | counter | Failed transcription attempts, and those after which the note was marked failed |
+| `voicenotes.classification{source}` | counter | Theme suggestions by origin: `history`, `rule`, or `none` when nothing was suggested |
 
 ## Data
 
@@ -134,6 +136,7 @@ With `OTEL_EXPORTER_OTLP_ENDPOINT` set, the agent exports traces (HTTP requests,
 | `auth_token` | Hashed access tokens, sliding 30-day expiry |
 | `theme` | Name, description, keywords, colour, position, archived |
 | `note` | Device-generated UUID, capture time, stage (`RECEIVED`, `TRANSCRIBED`, `FAILED`), status (`INBOX`, `FILED`, `ARCHIVED`), `no_ai`, transcript, text kept, title, theme, transcription attempts and next attempt |
+| `note_suggestion` | Suggested theme and its source (`HISTORY`, `RULE`); the row exists once the suggestion ran, even when it found nothing |
 | `note_audio` | The recording, deleted after `APP_AUDIO_RETENTION_DAYS` |
 
 Schema changes are new Flyway migrations under `src/main/resources/db/migration`; never edit an applied one.
@@ -143,10 +146,10 @@ Schema changes are new Flyway migrations under `src/main/resources/db/migration`
 ```
 src/main/java/.../voicenotes/
 ├── auth/        # single-user setup, login, tokens and throttling, HTTP security
-├── themes/      # themes CRUD
+├── themes/      # themes CRUD and the local theme suggestion (ThemeClassifier)
 ├── notes/       # idempotent capture, recording formats, listing, filing, recording retention
 ├── transcription/  # whisper.cpp client and its health
-├── processing/  # background worker (one note at a time, retries) and the status endpoint
+├── processing/  # background worker (one note at a time, retries), which steps a note needs, the status endpoint
 ├── admin/       # backup and restore
 └── shared/      # settings, errors, SQL conversions, clock, telemetry, web and OpenAPI configuration
 src/main/resources/db/migration/   # Flyway SQL migrations

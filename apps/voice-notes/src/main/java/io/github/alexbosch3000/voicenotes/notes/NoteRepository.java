@@ -17,7 +17,10 @@ import org.springframework.stereotype.Repository;
 class NoteRepository {
 
     private static final String SELECT = """
-            SELECT n.*, EXISTS (SELECT 1 FROM note_audio a WHERE a.note_id = n.id) AS has_audio FROM note n""";
+            SELECT n.*, EXISTS (SELECT 1 FROM note_audio a WHERE a.note_id = n.id) AS has_audio,
+                   s.note_id IS NOT NULL AS suggested, s.theme_id AS suggested_theme_id,
+                   CASE WHEN s.theme_id IS NULL THEN NULL ELSE s.source END AS suggestion_source
+            FROM note n LEFT JOIN note_suggestion s ON s.note_id = n.id""";
 
     private final JdbcClient jdbc;
 
@@ -96,10 +99,16 @@ class NoteRepository {
                 .param(Db.text(limit)).update();
     }
 
-    /** Recordings waiting for their transcript whose next attempt is due, oldest first. */
+    /**
+     * Notes with a step due, oldest first: recordings waiting for their transcript whose next attempt is
+     * due, and notes in the inbox without a theme that were not given a suggestion yet.
+     */
     List<String> findDue(Instant now) {
         return jdbc.sql("""
-                SELECT id FROM note WHERE stage = 'RECEIVED' AND (next_attempt_at IS NULL OR next_attempt_at <= ?)
+                SELECT id FROM note n
+                WHERE (stage = 'RECEIVED' AND (next_attempt_at IS NULL OR next_attempt_at <= ?))
+                   OR (stage = 'TRANSCRIBED' AND status = 'INBOX' AND theme_id IS NULL
+                       AND NOT EXISTS (SELECT 1 FROM note_suggestion s WHERE s.note_id = n.id))
                 ORDER BY captured_at""")
                 .param(Db.text(now)).query(String.class).list();
     }
@@ -128,6 +137,14 @@ class NoteRepository {
                 .params(Db.text(now), id).update();
     }
 
+    void saveSuggestion(String noteId, @Nullable Long themeId, @Nullable SuggestionSource source, Instant now) {
+        jdbc.sql("""
+                INSERT INTO note_suggestion (note_id, theme_id, source, created_at) VALUES (?, ?, ?, ?)
+                ON CONFLICT (note_id) DO UPDATE SET theme_id = excluded.theme_id, source = excluded.source,
+                                                    created_at = excluded.created_at""")
+                .params(noteId, themeId, source == null ? null : source.name(), Db.text(now)).update();
+    }
+
     void deleteAudio(String noteId) {
         jdbc.sql("DELETE FROM note_audio WHERE note_id = ?").param(noteId).update();
     }
@@ -143,6 +160,8 @@ class NoteRepository {
                 Objects.requireNonNull(Db.enumValue(rs, "status", NoteStatus.class)), rs.getBoolean("no_ai"),
                 rs.getString("raw_text"), rs.getString("text"), rs.getString("title"),
                 Db.nullableLong(rs, "theme_id"), rs.getBoolean("has_audio"), rs.getInt("attempts"),
-                Db.instant(rs, "next_attempt_at"));
+                Db.instant(rs, "next_attempt_at"),
+                rs.getBoolean("suggested") ? new Suggestion(Db.nullableLong(rs, "suggested_theme_id"),
+                        Db.enumValue(rs, "suggestion_source", SuggestionSource.class)) : null);
     }
 }

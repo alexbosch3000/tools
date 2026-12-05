@@ -12,8 +12,9 @@ import org.jspecify.annotations.Nullable;
  * @param hasAudio whether the recording is still kept (see APP_AUDIO_RETENTION_DAYS)
  * @param attempts      transcription attempts so far
  * @param nextAttemptAt when the transcription is tried again after a failure
+ * @param suggestion    what the processing suggests; null until it ran
  */
 public record Note(String id, NoteSource source, Instant capturedAt, Stage stage, NoteStatus status, boolean noAi,
         @Nullable String rawText, @Nullable String text, @Nullable String title, @Nullable Long themeId,
-        boolean hasAudio, int attempts, @Nullable Instant nextAttemptAt) {
+        boolean hasAudio, int attempts, @Nullable Instant nextAttemptAt, @Nullable Suggestion suggestion) {
 }

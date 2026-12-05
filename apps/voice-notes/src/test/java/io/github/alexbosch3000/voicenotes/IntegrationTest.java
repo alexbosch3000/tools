@@ -8,6 +8,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 
 import com.jayway.jsonpath.JsonPath;
+import com.jayway.jsonpath.PathNotFoundException;
 import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.nio.file.Files;
@@ -112,11 +113,15 @@ public abstract class IntegrationTest {
         awaitNote(token, id, "$.stage", stage);
     }
 
-    /** Waits until a field of the note, read by a JSON path, has the expected value. */
+    /** Waits until a field of the note, read by a JSON path, has the expected value; a missing field waits. */
     protected void awaitNote(String token, String id, String path, Object expected) throws Exception {
         Object current = null;
         for (int i = 0; i < 250; i++) {
-            current = read(getJson(token, "/api/notes/" + id), path);
+            try {
+                current = read(getJson(token, "/api/notes/" + id), path);
+            } catch (PathNotFoundException e) {
+                current = null;
+            }
             if (expected.equals(current)) {
                 return;
             }

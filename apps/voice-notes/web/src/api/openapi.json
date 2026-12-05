@@ -742,6 +742,13 @@
           "status" : {
             "$ref" : "#/components/schemas/NoteStatus"
           },
+          "suggestion" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/Suggestion"
+            }, {
+              "type" : "null"
+            } ]
+          },
           "text" : {
             "type" : [ "string", "null" ]
           },
@@ -892,6 +899,26 @@
           }
         },
         "required" : [ "audioRetentionDays", "maxAudioSeconds", "transcription" ]
+      },
+      "Suggestion" : {
+        "type" : "object",
+        "properties" : {
+          "source" : {
+            "anyOf" : [ {
+              "$ref" : "#/components/schemas/SuggestionSource"
+            }, {
+              "type" : "null"
+            } ]
+          },
+          "themeId" : {
+            "type" : [ "integer", "null" ],
+            "format" : "int64"
+          }
+        }
+      },
+      "SuggestionSource" : {
+        "type" : "string",
+        "enum" : [ "HISTORY", "RULE" ]
       },
       "Theme" : {
         "type" : "object",
