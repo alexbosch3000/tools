@@ -7,7 +7,6 @@ import { NoteCard } from '../../components/NoteCard.tsx'
 import { ThemeSelect } from '../../components/ThemeSelect.tsx'
 import { Button, Checkbox, Empty, ErrorMessage, Loading, PageHeader, ThemeDot } from '../../components/ui.tsx'
 import { canAskAi, sortInbox, suggestionReason } from '../../lib/triage.ts'
-import { TextCapture } from './TextCapture.tsx'
 
 function AskAi({ note }: { note: Schemas['Note'] }) {
   const ask = useAction(() => unwrap(api().POST('/api/notes/{id}/ai', { params: { path: { id: note.id } } })),
@@ -77,7 +76,6 @@ export function InboxPage() {
   return (
     <>
       <PageHeader title="À trier" subtitle={empty ? undefined : `${notes.data.length} note(s) en attente`} />
-      <TextCapture />
       {empty && <Empty>Rien à trier.</Empty>}
       {inbox.ready.length > 0 && (
         <ul className="mt-6 space-y-3">

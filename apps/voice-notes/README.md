@@ -14,7 +14,8 @@ Quick notes for the phone: capture an idea in one or two taps, have it transcrib
 
 | Area | What the owner can do |
 |---|---|
-| Capture | Recording or typed text, a theme known in advance (the note is filed at once), "do not send to the AI" flag |
+| Capture | The home page: one tap to record (mono Opus at 24 kbps, `APP_MAX_AUDIO_SECONDS` at most), one tap to stop; or typed text. A theme known in advance (the note is filed at once), "do not send to the AI" flag |
+| Offline | Every note is first kept on the device (IndexedDB), then sent; without network it waits and is sent at startup, when the network returns or every 30 seconds; after a server error, from 2 seconds up to 5 minutes later. A device that signed in earlier opens and records offline. Installable as an app (manifest, service worker); on Android a long press on the icon offers "Nouvelle note" |
 | Transcription | In the background, one recording at a time, by whisper.cpp in French with silences skipped; theme names bias the vocabulary. An unavailable engine leaves the note waiting: retried after 1, 5 and 15 minutes, 1 and 3 hours, then marked failed with a "Réessayer" button |
 | Theme suggestion | Locally and for free, once per note in the inbox: from the notes already filed (a word found in at least 2 filed notes, 80 % of them in one theme), else from the theme names and keywords, compared without case, accents or plural. A tie or no match suggests nothing. Accepting a note without choosing files it in the suggested theme |
 | AI (optional, off by default) | Claude clarifies a note (title, text without transcription errors, intent) and suggests a theme when the local suggestion found none, in one call. Each feature is off, on request ("Clarifier avec l'IA") or automatic. Only the text is sent, with e-mail addresses, phone numbers, IBANs and card numbers replaced by markers and restored locally; never a private note, a note shorter than `AI_MIN_WORDS`, nor beyond the daily quota. The transcript is never overwritten: the AI's version is a suggestion to accept |
@@ -177,8 +178,9 @@ src/test/java/                     # unit tests, HTTP flows, OpenApiContractTest
 src/test/resources/samples/        # recordings, expected words and recorded engine answers
 web/src/
 ├── api/         # OpenAPI contract, typed client (schema.d.ts is generated, not committed)
-├── app/         # session, routes, server-state cache, notifications
+├── app/         # session (offline included), routes, server-state cache, notifications, device outbox
 ├── components/  # UI building blocks
-├── features/    # pages: inbox, notes, themes, settings
-└── lib/         # formatting and inbox sorting (pure, covered by *.test.ts)
+├── features/    # pages: capture, inbox, notes, themes, settings
+└── lib/         # recorder, outbox, session choice, formatting, inbox sorting (pure, covered by *.test.ts)
+web/public/     # service worker (sw.js), PWA manifest, icons
 ```

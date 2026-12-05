@@ -1,7 +1,8 @@
 // Routes of the application, type-checked, with hash history so that every route is served by index.html.
-import { createHashHistory, createRootRoute, createRoute, createRouter, Navigate, Outlet } from '@tanstack/react-router'
+import { createHashHistory, createRootRoute, createRoute, createRouter, Outlet } from '@tanstack/react-router'
 import { AppShell } from '../components/AppShell.tsx'
 import { Empty } from '../components/ui.tsx'
+import { CapturePage } from '../features/capture/CapturePage.tsx'
 import { InboxPage } from '../features/inbox/InboxPage.tsx'
 import { NotePage } from '../features/notes/NotePage.tsx'
 import { ThemesPage } from '../features/themes/ThemesPage.tsx'
@@ -14,7 +15,7 @@ const root = createRootRoute({
 })
 
 const routes = [
-  createRoute({ getParentRoute: () => root, path: '/', component: () => <Navigate to="/a-trier" /> }),
+  createRoute({ getParentRoute: () => root, path: '/', component: CapturePage }),
   createRoute({ getParentRoute: () => root, path: '/a-trier', component: InboxPage }),
   createRoute({ getParentRoute: () => root, path: '/notes/$noteId', component: NotePage }),
   createRoute({ getParentRoute: () => root, path: '/themes', component: ThemesPage }),
