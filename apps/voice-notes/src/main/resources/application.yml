@@ -1,0 +1,90 @@
+# Service configuration. Every setting that differs between environments comes from an
+# environment variable documented in README.md; the defaults suit local development.
+app:
+  data-dir: ${APP_DATA_DIR:./data}
+  time-zone: ${APP_TIME_ZONE:Europe/Paris}
+  # Days the recording of a transcribed note is kept, to listen to it again; 0 deletes it once transcribed.
+  audio-retention-days: ${APP_AUDIO_RETENTION_DAYS:30}
+  # Longest recording the interface allows, in seconds.
+  max-audio-seconds: ${APP_MAX_AUDIO_SECONDS:300}
+
+spring:
+  application:
+    name: voice-notes
+  datasource:
+    # SQLite serialises writers: a single connection avoids SQLITE_BUSY errors entirely.
+    url: jdbc:sqlite:${app.data-dir}/voice-notes.db?foreign_keys=on&journal_mode=WAL&busy_timeout=10000
+    hikari:
+      maximum-pool-size: 1
+  lifecycle:
+    timeout-per-shutdown-phase: 30s
+  # Blocking I/O (JDBC, HTTP) on virtual threads: no thread pool to size.
+  threads:
+    virtual:
+      enabled: true
+  jackson:
+    deserialization:
+      # Jackson 3 rejects absent primitive fields by default; an absent boolean means false.
+      fail-on-null-for-primitives: false
+  mvc:
+    problemdetails:
+      enabled: true
+  servlet:
+    multipart:
+      # Recordings are refused above 10 MB by AudioUpload; the margin leaves room for the other parts.
+      max-file-size: 11MB
+      max-request-size: 12MB
+  web:
+    resources:
+      cache:
+        cachecontrol:
+          # index.html, sw.js and the other unversioned files; /assets/ is cached for a year (StaticResourcesConfig).
+          no-cache: true
+
+server:
+  port: 8080
+  shutdown: graceful
+  # Honour X-Forwarded-* headers from a reverse proxy terminating HTTPS.
+  forward-headers-strategy: framework
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,prometheus
+  endpoint:
+    health:
+      probes:
+        enabled: true
+      group:
+        liveness:
+          additional-path: server:/healthz
+        readiness:
+          # Not ready when the database or the disk holding it cannot take writes.
+          include: readinessState,db,diskSpace
+          additional-path: server:/readyz
+  health:
+    diskspace:
+      path: ${app.data-dir}
+      threshold: 50MB
+  info:
+    java:
+      enabled: true
+  metrics:
+    tags:
+      application: ${spring.application.name}
+    distribution:
+      # Latency histograms, so that dashboards and alerts can compute percentiles.
+      percentiles-histogram:
+        http.server.requests: true
+
+springdoc:
+  # Stable key order keeps the committed contract (web/src/api/openapi.json) diff-friendly.
+  writer-with-order-by-keys: true
+  default-produces-media-type: application/json
+  show-actuator: false
+
+logging:
+  structured:
+    format:
+      console: ecs

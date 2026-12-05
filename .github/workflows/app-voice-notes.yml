@@ -1,0 +1,46 @@
+# CI/CD for apps/voice-notes: verify (Java service and its React front end) and scan on every change,
+# then, from the default branch, publish the image to GHCR. The image is deployed where it runs
+# (Synology NAS, container platform), outside this repository.
+name: app-voice-notes
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/voice-notes/**
+      - .github/workflows/app-voice-notes.yml
+      - .github/workflows/reusable-java.yml
+      - .github/workflows/reusable-container.yml
+  pull_request:
+    paths:
+      - apps/voice-notes/**
+      - .github/workflows/app-voice-notes.yml
+      - .github/workflows/reusable-java.yml
+      - .github/workflows/reusable-container.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    uses: ./.github/workflows/reusable-java.yml
+    with:
+      app: voice-notes
+      node-dir: web
+
+  container:
+    needs: verify
+    uses: ./.github/workflows/reusable-container.yml
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    with:
+      app: voice-notes
+      push: ${{ github.ref == 'refs/heads/main' }}
