@@ -1,0 +1,6 @@
+# Recordings are binary; fixtures are kept byte for byte.
+src/test/resources/samples/** -text
+*.webm binary
+*.ogg binary
+*.m4a binary
+*.wav binary

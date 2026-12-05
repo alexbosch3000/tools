@@ -50,3 +50,9 @@ updates:
         update-types: ['version-update:semver-major']
       - dependency-name: maven
         update-types: ['version-update:semver-major']
+
+  - package-ecosystem: docker-compose
+    # Images run next to an app and pinned by digest in its docker-compose.yml (whisper.cpp for voice-notes).
+    directories: ['/apps/*']
+    schedule:
+      interval: weekly
