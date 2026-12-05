@@ -1,10 +1,33 @@
-// Settings: password, backup download and restore, sign-out.
+// Settings: effective configuration of the engines, backup download and restore, password, sign-out.
 import { useState } from 'react'
+import { useQuery } from '@tanstack/react-query'
 import { api, unwrap } from '../../api/client.ts'
 import { useAction } from '../../app/useAction.ts'
 import { signIn, useSession } from '../../app/useSession.ts'
 import { RestoreUpload } from '../../components/RestoreUpload.tsx'
-import { Button, Card, ErrorMessage, Field, PageHeader } from '../../components/ui.tsx'
+import { Badge, Button, Card, ErrorMessage, Field, Loading, PageHeader } from '../../components/ui.tsx'
+
+function Status() {
+  const status = useQuery({ queryKey: ['status'], queryFn: () => unwrap(api().GET('/api/status')) })
+  if (status.isPending) return <Loading lines={2} />
+  if (status.isError) return <ErrorMessage error={status.error} />
+  const { transcription, maxAudioSeconds, audioRetentionDays } = status.data
+  return (
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-2 text-sm">
+      <dt className="text-ink-3">Transcription</dt>
+      <dd>
+        {!transcription.configured ? <Badge>Non configurée</Badge> : transcription.available
+          ? <Badge className="bg-accent-soft text-accent">Disponible</Badge>
+          : <Badge className="bg-danger-soft text-danger">Injoignable : les notes attendent</Badge>}
+        <span className="ml-2 text-ink-2">Whisper {transcription.model}, sur le serveur</span>
+      </dd>
+      <dt className="text-ink-3">Durée maximale</dt>
+      <dd>{Math.round(maxAudioSeconds / 60)} min par enregistrement</dd>
+      <dt className="text-ink-3">Enregistrements</dt>
+      <dd>{audioRetentionDays === 0 ? 'effacés dès la transcription' : `conservés ${audioRetentionDays} jours après la transcription`}</dd>
+    </dl>
+  )
+}
 
 function PasswordForm() {
   const [form, setForm] = useState({ currentPassword: '', newPassword: '' })
@@ -56,6 +79,7 @@ export function SettingsPage() {
       <PageHeader title="Réglages" subtitle={`Connecté en tant que ${username}`}
         actions={<Button onClick={logout}>Déconnexion</Button>} />
       <div className="space-y-4">
+        <Card title="Fonctionnement"><Status /></Card>
         <Card title="Sauvegarde"><Backup /></Card>
         <Card title="Mot de passe"><PasswordForm /></Card>
       </div>

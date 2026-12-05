@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.webmvc.test.autoconfigure.AutoConfigureMockMvc;
@@ -32,7 +33,7 @@ import org.springframework.test.web.servlet.request.MockMultipartHttpServletRequ
 
 @SpringBootTest
 @AutoConfigureMockMvc
-@Import(FixedClockConfig.class)
+@Import({FixedClockConfig.class, FakeEngines.class})
 public abstract class IntegrationTest {
 
     /** Tuesday 3 November 2026, 10:00 in Paris. */
@@ -44,6 +45,14 @@ public abstract class IntegrationTest {
 
     @Autowired
     protected MockMvc mvc;
+
+    @Autowired
+    protected FakeEngines.FakeSpeechToText stt;
+
+    @BeforeEach
+    void resetEngines() {
+        stt.reset();
+    }
 
     /**
      * A fresh database file for the test context. Spring caches the context, so every test class
@@ -96,6 +105,24 @@ public abstract class IntegrationTest {
         return id(postJson(token, "/api/themes", """
                 {"name":"%s","description":"","keywords":[%s],"color":"#2563eb","archived":false}"""
                 .formatted(name, keywords.length == 0 ? "" : "\"" + list + "\"")));
+    }
+
+    /** Waits until the background processing has brought the note to the expected stage. */
+    protected void awaitStage(String token, String id, String stage) throws Exception {
+        awaitNote(token, id, "$.stage", stage);
+    }
+
+    /** Waits until a field of the note, read by a JSON path, has the expected value. */
+    protected void awaitNote(String token, String id, String path, Object expected) throws Exception {
+        Object current = null;
+        for (int i = 0; i < 250; i++) {
+            current = read(getJson(token, "/api/notes/" + id), path);
+            if (expected.equals(current)) {
+                return;
+            }
+            Thread.sleep(20);
+        }
+        throw new AssertionError("Note " + id + ": " + path + " stayed " + current + " instead of " + expected);
     }
 
     protected ResultActions send(String token, MockHttpServletRequestBuilder request, String json) throws Exception {

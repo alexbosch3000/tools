@@ -99,6 +99,12 @@ class NoteController {
         return notes.accept(id, acceptance.themeId(), acceptance.title(), acceptance.text());
     }
 
+    /** Hands a recording whose transcription failed back to the engine. */
+    @PostMapping("/api/notes/{id}/transcribe")
+    Note transcribe(@PathVariable String id) {
+        return notes.retryTranscription(id);
+    }
+
     @DeleteMapping("/api/notes/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     void delete(@PathVariable String id) {

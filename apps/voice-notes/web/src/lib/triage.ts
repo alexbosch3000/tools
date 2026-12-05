@@ -30,5 +30,8 @@ export function refreshInterval(notes: Note[] | undefined): number | false {
 
 /** What to show of a note in a list: its title, else the start of its text, else a placeholder. */
 export function noteLabel(note: Note): string {
-  return note.title ?? note.text?.slice(0, 80) ?? (note.stage === 'FAILED' ? 'Transcription impossible' : 'Transcription en cours…')
+  if (note.title) return note.title
+  if (note.text) return note.text.slice(0, 80)
+  if (note.stage === 'TRANSCRIBED') return 'Aucune parole reconnue'
+  return note.stage === 'FAILED' ? 'Transcription impossible' : 'Transcription en cours…'
 }

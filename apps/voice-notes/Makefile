@@ -17,11 +17,21 @@ SMOKE_PORT ?= 18080
 # /data holds the database (a volume in production).
 HARDENING := --read-only --tmpfs /tmp:exec --tmpfs /data:uid=10001,gid=10001 --cap-drop ALL --security-opt no-new-privileges
 
+# Local whisper.cpp server for `make run` and the transcription samples. The image is the one of
+# docker-compose.yml, pinned by digest; the command line mirrors the one there.
+WHISPER_IMAGE := ghcr.io/ggml-org/whisper.cpp:main@sha256:7f379c932430f3ef3eb6bd731e96ca6442b342d56f3a3ea62b0f083a1735fef5
+WHISPER_MODEL ?= small-q5_1
+WHISPER_THREADS ?= 2
+WHISPER_PORT ?= 8178
+VAD_MODEL := ggml-silero-v6.2.0.bin
+MODELS := models
+SAMPLES := src/test/resources/samples
+
 .DEFAULT_GOAL := help
-.PHONY: help install lint test audit build api run dev-web image image-run smoke ci clean
+.PHONY: help install lint test audit build api run dev-web image image-run smoke whisper-model whisper stt-fixtures test-stt ci clean
 
 help: ## List available targets
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-14s %s\n", $$1, $$2}'
 
 install: ## Install dependencies exactly as locked
 	$(NPM) ci --no-fund
@@ -67,6 +77,30 @@ smoke: ## Check the hardened image starts, migrates its database and answers on 
 	  curl -fsS http://127.0.0.1:$(SMOKE_PORT)/healthz && echo && exit 0; sleep 1; \
 	done; \
 	echo "readyz did not answer" >&2; docker logs $$cid >&2; exit 1
+
+whisper-model: ## Download the Whisper model (WHISPER_MODEL) and the Silero voice activity model into ./models
+	mkdir -p $(MODELS)
+	[ -s $(MODELS)/ggml-$(WHISPER_MODEL).bin ] || curl -fL --proto =https -o $(MODELS)/ggml-$(WHISPER_MODEL).bin \
+	  https://huggingface.co/ggerganov/whisper.cpp/resolve/main/ggml-$(WHISPER_MODEL).bin
+	[ -s $(MODELS)/$(VAD_MODEL) ] || curl -fL --proto =https -o $(MODELS)/$(VAD_MODEL) \
+	  https://huggingface.co/ggml-org/whisper-vad/resolve/main/$(VAD_MODEL)
+
+whisper: ## Start a local whisper.cpp server on http://localhost:8178, the default STT_URL (needs `make whisper-model`)
+	docker run --rm -p 127.0.0.1:$(WHISPER_PORT):8080 -v $(CURDIR)/$(MODELS):/models:ro \
+	  --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges --entrypoint sh $(WHISPER_IMAGE) \
+	  -c "exec whisper-server --host 0.0.0.0 --port 8080 -m /models/ggml-$(WHISPER_MODEL).bin -l fr \
+	      --convert --tmp-dir /tmp --vad --vad-model /models/$(VAD_MODEL) -t $(WHISPER_THREADS)"
+
+stt-fixtures: ## After adding recordings: record the answer of the local server (`make whisper`) for each sample
+	@for audio in $(SAMPLES)/*.webm $(SAMPLES)/*.ogg $(SAMPLES)/*.m4a $(SAMPLES)/*.wav; do \
+	  [ -e "$$audio" ] || continue; echo "$$audio"; \
+	  curl -fsS -F "file=@$$audio" -F response_format=json -F temperature=0 \
+	    http://127.0.0.1:$(WHISPER_PORT)/inference > "$${audio%.*}.json" || exit 1; \
+	done
+
+test-stt: ## Transcribe every sample, private ones included, with the local server and print the recall per file
+	VOICENOTES_STT_TESTS=1 STT_URL=http://127.0.0.1:$(WHISPER_PORT) \
+	  $(MVN) test -Dtest=SttAcceptanceTest -Dsurefire.failIfNoSpecifiedTests=false
 
 ci: install lint test audit build ## Run the same checks as CI
 

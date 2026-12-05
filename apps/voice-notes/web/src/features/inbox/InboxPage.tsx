@@ -22,6 +22,12 @@ function FileNote({ note, themes }: { note: Schemas['Note'], themes: Schemas['Th
   )
 }
 
+function Retry({ note }: { note: Schemas['Note'] }) {
+  const retry = useAction(() => unwrap(api().POST('/api/notes/{id}/transcribe', { params: { path: { id: note.id } } })),
+    { refresh: ['notes'], success: 'Transcription relancée.' })
+  return <Button disabled={retry.isPending} onClick={() => retry.mutate(undefined)}>Réessayer</Button>
+}
+
 export function InboxPage() {
   const notes = useNotes({ status: 'INBOX' })
   const themes = useThemes()
@@ -50,7 +56,9 @@ export function InboxPage() {
       {inbox.failed.length > 0 && (
         <section className="mt-8">
           <h2 className="mb-2 text-sm font-semibold uppercase tracking-wide text-ink-3">Transcription impossible</h2>
-          <ul className="space-y-3">{inbox.failed.map((note) => <NoteCard key={note.id} note={note} />)}</ul>
+          <ul className="space-y-3">
+            {inbox.failed.map((note) => <NoteCard key={note.id} note={note}><Retry note={note} /></NoteCard>)}
+          </ul>
         </section>
       )}
     </>

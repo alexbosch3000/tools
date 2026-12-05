@@ -1,6 +1,6 @@
 # voice-notes
 
-Quick notes for the phone: capture an idea in one or two taps, keep it, then sort it into themes. One service (Spring Boot, SQLite) serves both the API and the user interface. Design and rationale: [docs/architecture.md](docs/architecture.md).
+Quick notes for the phone: capture an idea in one or two taps, have it transcribed, then sort it into themes. One service (Spring Boot, SQLite) serves both the API and the user interface; a self-hosted [whisper.cpp](https://github.com/ggml-org/whisper.cpp) server next to it transcribes the recordings, so no audio leaves the server. Design and rationale: [docs/architecture.md](docs/architecture.md).
 
 | | |
 |---|---|
@@ -15,6 +15,7 @@ Quick notes for the phone: capture an idea in one or two taps, keep it, then sor
 | Area | What the owner can do |
 |---|---|
 | Capture | Recording or typed text, a theme known in advance (the note is filed at once), "do not send to the AI" flag |
+| Transcription | In the background, one recording at a time, by whisper.cpp in French with silences skipped; theme names bias the vocabulary. An unavailable engine leaves the note waiting: retried after 1, 5 and 15 minutes, 1 and 3 hours, then marked failed with a "Réessayer" button |
 | Inbox | Notes waiting to be filed, newest first, filed in one tap |
 | Themes | Lists with a description, keywords and a colour; order, archive, delete (the notes go back to the inbox) |
 | Note | Recording, transcript as produced (never overwritten), text kept, title, theme, archive, delete |
@@ -33,7 +34,22 @@ make api         # after an API change: rewrite the OpenAPI contract, regenerate
 make image       # build the container image voice-notes:local
 make image-run   # run the image on http://localhost:8080 with production hardening
 make smoke       # start the hardened image and check /readyz and /healthz
+make whisper-model  # download the Whisper model and the Silero voice activity model into ./models
+make whisper     # start a local whisper.cpp server on http://localhost:8178, the default STT_URL
+make stt-fixtures   # after adding recordings: record the engine's answer for each sample
+make test-stt    # transcribe every sample with the local engine and print the recall per file
 ```
+
+Without a transcription engine, `make run` works and recordings wait in the inbox until one answers.
+
+### Test samples
+
+Recordings in `src/test/resources/samples/` come with `<name>.expected.txt` (words the transcript must contain) and `<name>.json` (the engine's answer); see [its README](src/test/resources/samples/README.md). The committed recordings are synthetic speech without personal data. Personal recordings go to `samples/private/`, which git ignores.
+
+| Level | Runs in | What |
+|---|---|---|
+| 1 | `make ci` | Replays the committed answers (`<name>.json`, recorded by `make stt-fixtures`) through the client: deterministic, no engine needed. |
+| 2 | `make test-stt` | Transcribes every recording with the local engine (`make whisper`), including the git-ignored `samples/private/` folder. |
 
 The first visit asks for the owner's login and password. Do this before exposing the service: until then, anyone reaching it can create that account.
 
@@ -45,26 +61,32 @@ The first visit asks for the owner's login and password. Do this before exposing
 | `APP_TIME_ZONE` | `Europe/Paris` | Time zone of the owner, used by the scheduled jobs. |
 | `APP_AUDIO_RETENTION_DAYS` | `30` | Days a recording is kept once its note is transcribed; `0` deletes it once transcribed. Recordings still waiting for their transcript are always kept. |
 | `APP_MAX_AUDIO_SECONDS` | `300` | Longest recording the interface allows. The server refuses recordings above 10 MB. |
+| `STT_URL` | `http://localhost:8178` (`http://whisper:8080` in `docker-compose.yml`) | Base URL of the whisper.cpp server. Empty: recordings wait. |
+| `STT_TIMEOUT` | `120s` | Longest time one transcription may take; a slower one is retried later. |
+| `WHISPER_MODEL` | `small-q5_1` | Model the engine runs, as shown in the settings screen. In `docker-compose.yml`, also the model file the engine loads. |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | OTLP/HTTP endpoint of an OpenTelemetry collector, for example `http://collector:4318`. When set, the image attaches the OpenTelemetry Java agent, which exports traces, logs and metrics. |
 | `OTEL_JAVAAGENT_ENABLED` | `true` | `false` keeps the agent detached even when an endpoint is set. |
 | `OTEL_SERVICE_NAME`, `OTEL_RESOURCE_ATTRIBUTES`, `OTEL_EXPORTER_OTLP_HEADERS`, … | set by the image | Standard OpenTelemetry settings. The image sets `service.name=voice-notes`, `service.namespace=tools` and `service.version` to the image tag (`sha-<commit>`). |
 
-`docker-compose.yml` also reads `IMAGE_TAG`, `HOST_PORT` (default `8082`), `PUID`, `PGID`, `DATA_DIR` and `MEM_LIMIT`; see [`.env.example`](.env.example).
+`docker-compose.yml` also reads `IMAGE_TAG`, `HOST_PORT` (default `8082`), `PUID`, `PGID`, `DATA_DIR`, `MEM_LIMIT`, and for the engine `MODELS_DIR`, `WHISPER_THREADS` (2), `WHISPER_CPUS` (2) and `WHISPER_MEM_LIMIT` (`1g`); see [`.env.example`](.env.example).
 
 ## Deploy on a Synology NAS
 
-[`docker-compose.yml`](docker-compose.yml) runs the published image with a read-only filesystem, no capabilities and log rotation, and keeps the database in `DATA_DIR`. The microphone needs a secure context: reach the service over HTTPS through the NAS reverse proxy.
+[`docker-compose.yml`](docker-compose.yml) runs the published image and the whisper.cpp server, both with a read-only filesystem, no capabilities and log rotation, and keeps the database in `DATA_DIR`. The engine has no authentication: it publishes no port and shares an internal network (no route outside) with voice-notes only; its CPU, memory and threads are capped. The microphone needs a secure context: reach the service over HTTPS through the NAS reverse proxy.
 
 ## Operations
 
 | Endpoint | Purpose |
 |---|---|
 | `GET /healthz` | Liveness probe. |
-| `GET /readyz` | Readiness probe: database and free disk space in `APP_DATA_DIR` (50 MB at least). |
+| `GET /readyz` | Readiness probe: database and free disk space in `APP_DATA_DIR` (50 MB at least). It does not depend on the transcription engine: capture keeps working and notes wait. |
+| `GET /actuator/health` | Includes `stt`, the transcription engine, outside the readiness group. |
 | `GET /actuator/prometheus` | Prometheus metrics, including the business metrics below. |
 | `GET /actuator/info` | Version, build time and Java runtime. |
 | `POST /api/notes` | Captures a note, as `multipart/form-data`: `id` (UUID generated by the device), `capturedAt`, then `audio` (WebM, Ogg, MP4 or WAV, recognised from its first bytes, 10 MB at most) or `text`, and optionally `themeId` and `noAi`. `201` when created; the same `id` again answers `200` with the stored note and changes nothing, so an offline device can replay its uploads. |
 | `GET /api/notes/{id}/audio` | The recording, while it is kept; `404` afterwards. |
+| `POST /api/notes/{id}/transcribe` | Hands a recording whose transcription failed back to the engine. |
+| `GET /api/status` | Effective configuration shown in the settings screen: transcription engine configured and reachable, model, longest recording, retention. |
 | `POST /api/notes/{id}/accept` | Files the note in a theme, with the corrected title and text if given. |
 | `GET /api/admin/backup` | Consistent copy of the database (`VACUUM INTO`), taken while the service runs. |
 | `POST /api/admin/restore` | Replaces the whole database with the uploaded backup file (`application/octet-stream`, 200 MB at most). The file is checked first (integrity, schema not newer than the service, an owner), then Flyway upgrades an older backup. Every device is signed out afterwards. |
@@ -101,6 +123,8 @@ With `OTEL_EXPORTER_OTLP_ENDPOINT` set, the agent exports traces (HTTP requests,
 | `voicenotes.auth.logins{outcome}` | counter | Logins: `success`, `failure`, `throttled` |
 | `voicenotes.notes.captured{source}` | counter | Notes captured: `audio`, `text` |
 | `voicenotes.inbox.size` | gauge | Notes waiting in the inbox |
+| `voicenotes.transcription.duration` | timer | Time to transcribe one recording |
+| `voicenotes.transcription.failures{given_up}` | counter | Failed transcription attempts, and those after which the note was marked failed |
 
 ## Data
 
@@ -109,7 +133,7 @@ With `OTEL_EXPORTER_OTLP_ENDPOINT` set, the agent exports traces (HTTP requests,
 | `owner` | The single user: login, BCrypt password hash |
 | `auth_token` | Hashed access tokens, sliding 30-day expiry |
 | `theme` | Name, description, keywords, colour, position, archived |
-| `note` | Device-generated UUID, capture time, stage (`RECEIVED`, `TRANSCRIBED`, `FAILED`), status (`INBOX`, `FILED`, `ARCHIVED`), `no_ai`, transcript, text kept, title, theme |
+| `note` | Device-generated UUID, capture time, stage (`RECEIVED`, `TRANSCRIBED`, `FAILED`), status (`INBOX`, `FILED`, `ARCHIVED`), `no_ai`, transcript, text kept, title, theme, transcription attempts and next attempt |
 | `note_audio` | The recording, deleted after `APP_AUDIO_RETENTION_DAYS` |
 
 Schema changes are new Flyway migrations under `src/main/resources/db/migration`; never edit an applied one.
@@ -121,10 +145,13 @@ src/main/java/.../voicenotes/
 ├── auth/        # single-user setup, login, tokens and throttling, HTTP security
 ├── themes/      # themes CRUD
 ├── notes/       # idempotent capture, recording formats, listing, filing, recording retention
+├── transcription/  # whisper.cpp client and its health
+├── processing/  # background worker (one note at a time, retries) and the status endpoint
 ├── admin/       # backup and restore
 └── shared/      # settings, errors, SQL conversions, clock, telemetry, web and OpenAPI configuration
 src/main/resources/db/migration/   # Flyway SQL migrations
-src/test/java/                     # unit tests, HTTP flows, OpenApiContractTest
+src/test/java/                     # unit tests, HTTP flows, OpenApiContractTest, recording samples
+src/test/resources/samples/        # recordings, expected words and recorded engine answers
 web/src/
 ├── api/         # OpenAPI contract, typed client (schema.d.ts is generated, not committed)
 ├── app/         # session, routes, server-state cache, notifications

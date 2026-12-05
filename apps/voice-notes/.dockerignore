@@ -11,3 +11,5 @@ web/dist
 .env.*
 Dockerfile
 .dockerignore
+models
+src/test/resources/samples/private

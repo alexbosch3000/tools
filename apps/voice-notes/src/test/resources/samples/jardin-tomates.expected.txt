@@ -1,0 +1,5 @@
+# Words the transcript must contain, one per line.
+tomates
+potager
+haie
+samedi

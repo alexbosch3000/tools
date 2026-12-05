@@ -1,4 +1,4 @@
-# Runs voice-notes on a Docker host such as a Synology NAS (Container Manager).
+# Runs voice-notes and its transcription engine on a Docker host such as a Synology NAS (Container Manager).
 # Setup, update and rollback: docs/synology.md. Variables are read from .env, see .env.example.
 name: voice-notes
 
@@ -23,13 +23,55 @@ services:
     environment:
       APP_TIME_ZONE: ${APP_TIME_ZONE:-Europe/Paris}
       APP_AUDIO_RETENTION_DAYS: ${APP_AUDIO_RETENTION_DAYS:-30}
+      STT_URL: http://whisper:8080
+      WHISPER_MODEL: ${WHISPER_MODEL:-small-q5_1}
       # Attaches the OpenTelemetry agent when set (see the README for the other OTEL_* variables).
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     volumes:
       - ${DATA_DIR:-/volume1/docker/voice-notes/data}:/data
+    networks:
+      - default
+      - stt
     # Keep the NAS volume from filling up: Docker does not rotate container logs by default.
-    logging:
+    logging: &logging
       driver: json-file
       options:
         max-size: 10m
         max-file: "3"
+
+  # whisper.cpp server: transcribes one recording at a time, in French, skipping silences (Silero VAD).
+  # It has no authentication: no published port, and a network shared with voice-notes only.
+  whisper:
+    image: ghcr.io/ggml-org/whisper.cpp:main@sha256:7f379c932430f3ef3eb6bd731e96ca6442b342d56f3a3ea62b0f083a1735fef5
+    user: "${PUID:-1026}:${PGID:-100}"
+    restart: unless-stopped
+    entrypoint: ["sh", "-c"]
+    # --convert runs ffmpeg (in the image) on the WebM, Ogg and MP4 that browsers record; its files go to /tmp.
+    command:
+      - >-
+        exec whisper-server --host 0.0.0.0 --port 8080
+        -m /models/ggml-${WHISPER_MODEL:-small-q5_1}.bin -l fr
+        --convert --tmp-dir /tmp
+        --vad --vad-model /models/ggml-silero-v6.2.0.bin
+        -t ${WHISPER_THREADS:-2}
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    # Bounded so that a transcription never starves the NAS: threads, CPU share and memory.
+    cpus: ${WHISPER_CPUS:-2}
+    mem_limit: ${WHISPER_MEM_LIMIT:-1g}
+    pids_limit: 100
+    volumes:
+      - ${MODELS_DIR:-/volume1/docker/voice-notes/models}:/models:ro
+    networks:
+      - stt
+    logging: *logging
+
+networks:
+  # No route outside: the engine reaches nothing and only voice-notes reaches it.
+  stt:
+    internal: true

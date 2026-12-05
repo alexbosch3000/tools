@@ -17,7 +17,9 @@ export function NoteCard({ note, children }: { note: Schemas['Note'], children?:
       </div>
       {note.text && note.title && <p className="line-clamp-3 text-sm text-ink-2">{note.text}</p>}
       <div className="flex flex-wrap gap-1.5">
-        {note.stage === 'RECEIVED' && <Badge>Transcription en cours</Badge>}
+        {note.stage === 'RECEIVED' && <Badge>{note.nextAttemptAt
+          ? `Moteur indisponible, nouvel essai ${formatCapturedAt(note.nextAttemptAt)}`
+          : 'Transcription en cours'}</Badge>}
         {note.stage === 'FAILED' && <Badge className="bg-danger-soft text-danger">Échec de la transcription</Badge>}
         {note.noAi && <Badge>Privée</Badge>}
       </div>

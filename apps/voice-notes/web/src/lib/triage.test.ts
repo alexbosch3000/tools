@@ -5,7 +5,7 @@ import { noteLabel, refreshInterval, sortInbox } from './triage.ts'
 
 const note = (id: string, stage: Schemas['Stage'], capturedAt: string, title: string | null = null): Schemas['Note'] => ({
   id, source: 'AUDIO', capturedAt, stage, status: 'INBOX', noAi: false, rawText: null, text: null, title,
-  themeId: null, hasAudio: true, attempts: 0,
+  themeId: null, hasAudio: true, attempts: 0, nextAttemptAt: null,
 })
 
 describe('sortInbox', () => {
@@ -36,5 +36,6 @@ describe('noteLabel', () => {
     expect(noteLabel({ ...note('a', 'TRANSCRIBED', ''), text: 'acheter du pain' })).toBe('acheter du pain')
     expect(noteLabel(note('a', 'RECEIVED', ''))).toBe('Transcription en cours…')
     expect(noteLabel(note('a', 'FAILED', ''))).toBe('Transcription impossible')
+    expect(noteLabel({ ...note('a', 'TRANSCRIBED', ''), text: '' })).toBe('Aucune parole reconnue')
   })
 })

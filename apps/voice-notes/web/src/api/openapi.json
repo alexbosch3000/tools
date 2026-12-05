@@ -376,6 +376,32 @@
         "tags" : [ "note-controller" ]
       }
     },
+    "/api/notes/{id}/transcribe" : {
+      "post" : {
+        "operationId" : "transcribe",
+        "parameters" : [ {
+          "in" : "path",
+          "name" : "id",
+          "required" : true,
+          "schema" : {
+            "type" : "string"
+          }
+        } ],
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Note"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "note-controller" ]
+      }
+    },
     "/api/session" : {
       "get" : {
         "operationId" : "session",
@@ -461,6 +487,24 @@
           }
         },
         "tags" : [ "restore-controller" ]
+      }
+    },
+    "/api/status" : {
+      "get" : {
+        "operationId" : "status",
+        "responses" : {
+          "200" : {
+            "content" : {
+              "application/json" : {
+                "schema" : {
+                  "$ref" : "#/components/schemas/Status"
+                }
+              }
+            },
+            "description" : "OK"
+          }
+        },
+        "tags" : [ "status-controller" ]
       }
     },
     "/api/themes" : {
@@ -679,6 +723,10 @@
           "id" : {
             "type" : "string"
           },
+          "nextAttemptAt" : {
+            "type" : [ "string", "null" ],
+            "format" : "date-time"
+          },
           "noAi" : {
             "type" : "boolean"
           },
@@ -828,6 +876,23 @@
         "type" : "string",
         "enum" : [ "RECEIVED", "TRANSCRIBED", "FAILED" ]
       },
+      "Status" : {
+        "type" : "object",
+        "properties" : {
+          "audioRetentionDays" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "maxAudioSeconds" : {
+            "type" : "integer",
+            "format" : "int32"
+          },
+          "transcription" : {
+            "$ref" : "#/components/schemas/Transcription"
+          }
+        },
+        "required" : [ "audioRetentionDays", "maxAudioSeconds", "transcription" ]
+      },
       "Theme" : {
         "type" : "object",
         "properties" : {
@@ -912,6 +977,21 @@
           }
         },
         "required" : [ "archived", "color", "description", "keywords", "name" ]
+      },
+      "Transcription" : {
+        "type" : "object",
+        "properties" : {
+          "available" : {
+            "type" : "boolean"
+          },
+          "configured" : {
+            "type" : "boolean"
+          },
+          "model" : {
+            "type" : "string"
+          }
+        },
+        "required" : [ "available", "configured", "model" ]
       }
     },
     "securitySchemes" : {

@@ -1,6 +1,8 @@
 // Public API of the notes area: idempotent capture, listing, editing, filing and deletion of notes.
 package io.github.alexbosch3000.voicenotes.notes;
 
+import io.github.alexbosch3000.voicenotes.shared.AppProperties;
+import io.github.alexbosch3000.voicenotes.shared.ConflictException;
 import io.github.alexbosch3000.voicenotes.shared.InvalidRequestException;
 import io.github.alexbosch3000.voicenotes.shared.NotFoundException;
 import io.github.alexbosch3000.voicenotes.themes.ThemeService;
@@ -8,9 +10,11 @@ import io.opentelemetry.instrumentation.annotations.WithSpan;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.List;
+import java.util.Optional;
 import org.jspecify.annotations.Nullable;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -23,13 +27,22 @@ public class NoteService {
     private final NoteRepository repository;
     private final ThemeService themes;
     private final NoteMetrics metrics;
+    private final AppProperties properties;
+    private final ApplicationEventPublisher events;
     private final Clock clock;
 
-    NoteService(NoteRepository repository, ThemeService themes, NoteMetrics metrics, Clock clock) {
+    NoteService(NoteRepository repository, ThemeService themes, NoteMetrics metrics, AppProperties properties,
+            ApplicationEventPublisher events, Clock clock) {
         this.repository = repository;
         this.themes = themes;
         this.metrics = metrics;
+        this.properties = properties;
+        this.events = events;
         this.clock = clock;
+    }
+
+    /** A recording waiting for its transcript, as the transcription engine needs it. */
+    public record PendingAudio(String noteId, String contentType, byte[] bytes) {
     }
 
     /**
@@ -70,13 +83,14 @@ public class NoteService {
         Note note;
         if (capture.audio() != null) {
             note = new Note(capture.id(), NoteSource.AUDIO, capturedAt, Stage.RECEIVED, status, capture.noAi(),
-                    null, null, null, themeId, true, 0);
+                    null, null, null, themeId, true, 0, null);
             repository.insert(note, now);
             repository.insertAudio(capture.id(), capture.audio(), now);
+            events.publishEvent(new NoteCaptured(capture.id()));
         } else {
             String text = capture.text().strip();
             note = new Note(capture.id(), NoteSource.TEXT, capturedAt, Stage.TRANSCRIBED, status, capture.noAi(),
-                    text, text, NoteTitles.fromText(text), themeId, false, 0);
+                    text, text, NoteTitles.fromText(text), themeId, false, 0, null);
             repository.insert(note, now);
         }
         metrics.captured(note.source());
@@ -127,6 +141,45 @@ public class NoteService {
     public void delete(String id) {
         get(id);
         repository.delete(id);
+    }
+
+    /** Recordings whose transcription is due now. */
+    public List<String> dueForTranscription() {
+        return repository.findDue(clock.instant());
+    }
+
+    /** The recording of a note still waiting for its transcript; empty otherwise. */
+    public Optional<PendingAudio> pendingAudio(String id) {
+        return repository.findById(id).filter(note -> note.stage() == Stage.RECEIVED)
+                .flatMap(note -> repository.findAudio(id))
+                .map(audio -> new PendingAudio(id, audio.contentType(), audio.bytes()));
+    }
+
+    /** Stores the transcript, never to be overwritten, and the recording too unless retention is zero. */
+    @Transactional
+    public void transcribed(String id, String transcript) {
+        repository.recordTranscript(id, transcript, NoteTitles.fromText(transcript), clock.instant());
+        if (properties.audioRetentionDays() == 0) {
+            repository.deleteAudio(id);
+        }
+    }
+
+    /** Counts a failed transcription: retried at {@code next}, or given up when it is null. */
+    @Transactional
+    public void transcriptionFailed(String id, @Nullable Instant next) {
+        repository.recordFailure(id, next, clock.instant());
+    }
+
+    /** Hands a recording back for transcription, after the attempts were exhausted. */
+    @Transactional
+    public Note retryTranscription(String id) {
+        Note note = get(id);
+        if (note.stage() == Stage.TRANSCRIBED || !note.hasAudio()) {
+            throw new ConflictException("Cette note n'a pas d'enregistrement à transcrire.");
+        }
+        repository.resetForRetry(id, clock.instant());
+        events.publishEvent(new NoteCaptured(id));
+        return get(id);
     }
 
     NoteRepository.Audio audio(String id) {

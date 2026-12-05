@@ -8,6 +8,13 @@ app:
   # Longest recording the interface allows, in seconds.
   max-audio-seconds: ${APP_MAX_AUDIO_SECONDS:300}
 
+# Transcription by a whisper.cpp server, normally the "whisper" container of docker-compose.yml.
+stt:
+  # Empty: recordings wait. `make whisper` starts a local server on this default.
+  url: ${STT_URL:http://localhost:8178}
+  timeout: ${STT_TIMEOUT:120s}
+  model: ${WHISPER_MODEL:small-q5_1}
+
 spring:
   application:
     name: voice-notes

@@ -10,9 +10,10 @@ import org.jspecify.annotations.Nullable;
  * @param rawText  transcript as the engine produced it (or the typed text), never overwritten
  * @param text     version the owner keeps: the transcript, an accepted clarification or an edit
  * @param hasAudio whether the recording is still kept (see APP_AUDIO_RETENTION_DAYS)
- * @param attempts transcription attempts so far
+ * @param attempts      transcription attempts so far
+ * @param nextAttemptAt when the transcription is tried again after a failure
  */
 public record Note(String id, NoteSource source, Instant capturedAt, Stage stage, NoteStatus status, boolean noAi,
         @Nullable String rawText, @Nullable String text, @Nullable String title, @Nullable Long themeId,
-        boolean hasAudio, int attempts) {
+        boolean hasAudio, int attempts, @Nullable Instant nextAttemptAt) {
 }

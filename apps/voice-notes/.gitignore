@@ -1,2 +1,8 @@
 # Local database created by `make run`.
 data/
+
+# Whisper models downloaded by `make whisper-model`.
+models/
+
+# Personal recordings: never committed (see the README, "Test samples").
+src/test/resources/samples/private/

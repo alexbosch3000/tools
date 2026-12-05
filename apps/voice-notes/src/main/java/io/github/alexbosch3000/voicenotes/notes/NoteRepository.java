@@ -96,6 +96,42 @@ class NoteRepository {
                 .param(Db.text(limit)).update();
     }
 
+    /** Recordings waiting for their transcript whose next attempt is due, oldest first. */
+    List<String> findDue(Instant now) {
+        return jdbc.sql("""
+                SELECT id FROM note WHERE stage = 'RECEIVED' AND (next_attempt_at IS NULL OR next_attempt_at <= ?)
+                ORDER BY captured_at""")
+                .param(Db.text(now)).query(String.class).list();
+    }
+
+    void recordTranscript(String id, String text, @Nullable String title, Instant now) {
+        jdbc.sql("""
+                UPDATE note SET stage = 'TRANSCRIBED', raw_text = ?, text = ?, title = coalesce(title, ?),
+                                attempts = attempts + 1, next_attempt_at = NULL, updated_at = ?
+                WHERE id = ? AND stage = 'RECEIVED'""")
+                .params(text, text, title, Db.text(now), id).update();
+    }
+
+    /** Counts a failed attempt: retried at {@code next}, or given up when {@code next} is null. */
+    void recordFailure(String id, @Nullable Instant next, Instant now) {
+        jdbc.sql("""
+                UPDATE note SET stage = ?, attempts = attempts + 1, next_attempt_at = ?, updated_at = ?
+                WHERE id = ? AND stage = 'RECEIVED'""")
+                .params(next == null ? Stage.FAILED.name() : Stage.RECEIVED.name(), Db.text(next), Db.text(now), id)
+                .update();
+    }
+
+    void resetForRetry(String id, Instant now) {
+        jdbc.sql("""
+                UPDATE note SET stage = 'RECEIVED', attempts = 0, next_attempt_at = NULL, updated_at = ?
+                WHERE id = ?""")
+                .params(Db.text(now), id).update();
+    }
+
+    void deleteAudio(String noteId) {
+        jdbc.sql("DELETE FROM note_audio WHERE note_id = ?").param(noteId).update();
+    }
+
     int countInInbox() {
         return jdbc.sql("SELECT COUNT(*) FROM note WHERE status = 'INBOX'").query(Integer.class).single();
     }
@@ -106,6 +142,7 @@ class NoteRepository {
                 Objects.requireNonNull(Db.enumValue(rs, "stage", Stage.class)),
                 Objects.requireNonNull(Db.enumValue(rs, "status", NoteStatus.class)), rs.getBoolean("no_ai"),
                 rs.getString("raw_text"), rs.getString("text"), rs.getString("title"),
-                Db.nullableLong(rs, "theme_id"), rs.getBoolean("has_audio"), rs.getInt("attempts"));
+                Db.nullableLong(rs, "theme_id"), rs.getBoolean("has_audio"), rs.getInt("attempts"),
+                Db.instant(rs, "next_attempt_at"));
     }
 }
