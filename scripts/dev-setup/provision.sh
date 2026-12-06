@@ -1,0 +1,521 @@
+#!/usr/bin/env bash
+# Provisions an Ubuntu (WSL 2) workstation with every tool the apps of this repository need,
+# plus a Python and Ansible toolchain managed by uv.
+#
+# Idempotent: each step inspects the current state and changes only what differs, so the script
+# can be re-run at any time to repair a machine or to follow a toolchain bump in the pin files
+# (.java-version, .nvmrc) of the apps.
+#
+# Packages come only from Ubuntu and from the vendors' official APT repositories, whose signing
+# keys are checked against pinned fingerprints: updates then flow through plain `apt upgrade`.
+# Python is the exception: uv (a pinned, checksum-verified binary) installs its own interpreters
+# and isolated tools under $HOME, so nothing Python-related is installed system-wide.
+#
+# Run it as your regular user (not root); sudo is requested when needed.
+#   ./provision.sh [--repo-url URL] [--repo-dir DIR] [--no-ocr] [--no-ansible]
+#
+# Exit codes: 0 done, 1 error, 2 bad usage, 10 WSL must be restarted (systemd was just enabled),
+# then run the script again.
+
+set -Eeuo pipefail
+
+readonly EXIT_RESTART_WSL=10
+
+# Toolchain majors used when the repository cannot be read; the apps' pin files take precedence.
+readonly DEFAULT_JAVA_MAJOR=25
+readonly DEFAULT_NODE_MAJOR=26
+
+# Signing key fingerprints of the third-party APT repositories. A key that does not match stops
+# the script: it means a compromised download or a vendor key rotation to review by hand.
+readonly DOCKER_KEY_FPR=9DC858229FC7DD38854AE2D88D81803C0EBFCD88
+readonly ADOPTIUM_KEY_FPR=3B04D753C9050D9A5D343F39843C48A565F8F04B
+readonly NODESOURCE_KEY_FPR=6F71F525282841EEDAF851B42F59B5F99B1BE0B4
+readonly GH_KEY_FPR=2C6106201985B60E6C7AC87323F3D4EA75716059
+
+# uv release and the SHA-256 of its archive per architecture, from the release's .sha256 files.
+# To upgrade: change the version and both checksums, then run the script again.
+readonly UV_VERSION=0.13.13
+declare -rA UV_SHA256=(
+  [x86_64]=f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9
+  [aarch64]=0fde2c32458c8679c6abfd391a99a3c313527d777859ac2331aa9882bff0aa9e
+)
+# Default Python of the user, installed by uv. ansible-core 2.22 needs 3.13 or later.
+readonly PYTHON_VERSION=3.14
+
+REPO_URL=https://github.com/alexbosch3000/tools.git
+REPO_DIR="$HOME/src/tools"
+WITH_OCR=true
+WITH_ANSIBLE=true
+
+LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dev-setup"
+LOG_FILE="$LOG_DIR/provision.log"
+APT_SOURCES_CHANGED=false
+
+usage() {
+  sed -n '2,19s/^# \{0,1\}//p' "$0"
+}
+
+# One timestamped line per event, on the terminal and appended to the log file for later audit.
+log() {
+  local line
+  line="$(date -u +%Y-%m-%dT%H:%M:%SZ) [$1] $2"
+  printf '%s\n' "$line"
+  printf '%s\n' "$line" >>"$LOG_FILE"
+}
+info() { log INFO "$*"; }
+warn() { log WARN "$*"; }
+die() { log ERROR "$*"; exit 1; }
+
+on_error() {
+  log ERROR "command failed (line $1, exit $2): $3 - see $LOG_FILE"
+}
+
+parse_args() {
+  while (($#)); do
+    case "$1" in
+      --repo-url) REPO_URL=${2:?--repo-url needs a value}; shift 2 ;;
+      --repo-dir) REPO_DIR=${2:?--repo-dir needs a value}; shift 2 ;;
+      --no-ocr) WITH_OCR=false; shift ;;
+      --no-ansible) WITH_ANSIBLE=false; shift ;;
+      -h | --help) usage; exit 0 ;;
+      *) printf 'Unknown option: %s\n\n' "$1" >&2; usage >&2; exit 2 ;;
+    esac
+  done
+}
+
+is_wsl() {
+  [[ -n "${WSL_DISTRO_NAME:-}" ]] || grep -qi microsoft /proc/sys/kernel/osrelease 2>/dev/null
+}
+
+check_preconditions() {
+  [[ $EUID -ne 0 ]] || die "run as your regular user, not root: the tools are set up for that user"
+  command -v sudo >/dev/null || die "sudo is required"
+  # shellcheck source=/dev/null
+  . /etc/os-release
+  [[ "${ID:-}" == ubuntu ]] || die "Ubuntu is required (found ${ID:-unknown})"
+  CODENAME=$VERSION_CODENAME
+  ARCH=$(dpkg --print-architecture)
+  info "Ubuntu $VERSION_ID ($CODENAME, $ARCH), user $USER$(is_wsl && printf ', WSL %s' "${WSL_DISTRO_NAME:-}")"
+
+  sudo -v
+  # Keeps the sudo ticket alive during long downloads, and stops with this script.
+  (while kill -0 "$$" 2>/dev/null; do sudo -n true || exit 0; sleep 50; done) 2>/dev/null &
+}
+
+# Writes stdin to a root-owned file when its content differs. Returns 1 when nothing changed, so
+# callers can restart a service only when its configuration really moved.
+put_file() {
+  local dest=$1 mode=${2:-0644} tmp
+  tmp=$(mktemp)
+  cat >"$tmp"
+  if sudo cmp -s "$tmp" "$dest"; then
+    rm -f "$tmp"
+    return 1
+  fi
+  if sudo test -e "$dest" && ! sudo test -e "$dest.orig"; then
+    sudo cp -p "$dest" "$dest.orig"
+  fi
+  sudo install -D -m "$mode" "$tmp" "$dest"
+  rm -f "$tmp"
+  info "wrote $dest"
+}
+
+is_installed() {
+  dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null | grep -qx installed
+}
+
+apt_refresh_if_needed() {
+  # Refreshes the package lists when a source changed or when they are older than a day
+  # (apt-get update rebuilds pkgcache.bin, so its age is the age of the lists).
+  local cache=/var/cache/apt/pkgcache.bin
+  if $APT_SOURCES_CHANGED || [[ ! -e $cache ]] || [[ -n $(find "$cache" -mmin +1440) ]]; then
+    info "refreshing package lists"
+    sudo apt-get update -qq
+    APT_SOURCES_CHANGED=false
+  fi
+}
+
+apt_install() {
+  local missing=() pkg
+  for pkg in "$@"; do
+    is_installed "$pkg" || missing+=("$pkg")
+  done
+  ((${#missing[@]})) || return 0
+  apt_refresh_if_needed
+  info "installing ${missing[*]}"
+  # Recommended packages are skipped to keep the distribution small; whatever is needed is named.
+  sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${missing[@]}"
+}
+
+# Installs a repository signing key after checking its fingerprint against the pinned one.
+install_key() {
+  local name=$1 url=$2 fpr=$3 dest=/etc/apt/keyrings/$1.gpg work actual
+  work=$(mktemp -d)
+  if sudo test -s "$dest"; then
+    actual=$(GNUPGHOME=$work gpg --show-keys --with-colons "$dest" 2>/dev/null | awk -F: '$1 == "fpr" { print $10; exit }')
+    if [[ $actual == "$fpr" ]]; then
+      rm -rf "$work"
+      return 0
+    fi
+  fi
+  info "fetching the $name signing key"
+  curl -fsSL --proto '=https' --tlsv1.2 "$url" -o "$work/key"
+  actual=$(GNUPGHOME=$work gpg --show-keys --with-colons "$work/key" 2>/dev/null | awk -F: '$1 == "fpr" { print $10; exit }')
+  [[ $actual == "$fpr" ]] || { rm -rf "$work"; die "$name key fingerprint is '$actual', expected '$fpr'"; }
+  # APT reads binary keyrings everywhere; armored keys are converted once here.
+  if grep -q -- '-----BEGIN PGP' "$work/key"; then
+    GNUPGHOME=$work gpg --dearmor <"$work/key" >"$work/key.gpg"
+  else
+    cp "$work/key" "$work/key.gpg"
+  fi
+  sudo install -D -m 0644 "$work/key.gpg" "$dest"
+  rm -rf "$work"
+  APT_SOURCES_CHANGED=true
+}
+
+# Declares an APT repository in the deb822 format, bound to its own key only.
+add_repo() {
+  local name=$1 uri=$2 suite=$3 component=$4
+  if put_file "/etc/apt/sources.list.d/$name.sources" <<EOF
+Types: deb
+URIs: $uri
+Suites: $suite
+Components: $component
+Architectures: $ARCH
+Signed-By: /etc/apt/keyrings/$name.gpg
+EOF
+  then APT_SOURCES_CHANGED=true; fi
+}
+
+configure_wsl() {
+  is_wsl || return 0
+  # systemd runs Docker and the automatic security updates. The Windows PATH is not appended:
+  # Linux commands then never resolve to Windows binaries, and lookups stay fast. Files on the
+  # Windows drives get real Linux permissions (metadata) instead of world-writable defaults.
+  put_file /etc/wsl.conf <<EOF || true
+[boot]
+systemd=true
+
+[user]
+default=$USER
+
+[interop]
+enabled=true
+appendWindowsPath=false
+
+[automount]
+options="metadata,umask=022,fmask=011"
+EOF
+  if [[ $(ps -p 1 -o comm=) != systemd ]]; then
+    warn "systemd is not running yet: from Windows run 'wsl --terminate ${WSL_DISTRO_NAME:-<distro>}', then this script again"
+    exit "$EXIT_RESTART_WSL"
+  fi
+}
+
+tune_system() {
+  # Ansible refuses to run without a UTF-8 locale, and minimal WSL images may define none.
+  # C.UTF-8 is built into glibc: nothing to generate. A locale already chosen is kept.
+  if ! grep -qs '^LANG=' /etc/default/locale; then
+    sudo update-locale LANG=C.UTF-8
+    info "default locale set to C.UTF-8"
+  fi
+  export LANG=${LANG:-C.UTF-8}
+
+  # VS Code, Vite and the Java tooling watch many files at once; the default of 128 inotify
+  # instances runs out with a few projects open ("System limit for number of file watchers").
+  if put_file /etc/sysctl.d/60-file-watchers.conf <<'EOF'
+fs.inotify.max_user_watches=524288
+fs.inotify.max_user_instances=1024
+EOF
+  then sudo sysctl --quiet --load=/etc/sysctl.d/60-file-watchers.conf; fi
+}
+
+install_base() {
+  apt_install ca-certificates curl gnupg git make unzip locales unattended-upgrades
+  # Security updates only, applied daily by the stock Ubuntu policy.
+  put_file /etc/apt/apt.conf.d/20auto-upgrades <<'EOF' || true
+APT::Periodic::Update-Package-Lists "1";
+APT::Periodic::Unattended-Upgrade "1";
+EOF
+}
+
+install_github_cli() {
+  install_key github-cli https://cli.github.com/packages/githubcli-archive-keyring.gpg "$GH_KEY_FPR"
+  add_repo github-cli https://cli.github.com/packages stable main
+  apt_install gh
+}
+
+configure_git() {
+  # Defaults only: a value the user already set is never overwritten.
+  local key value
+  while read -r key value; do
+    git config --global --get "$key" >/dev/null || git config --global "$key" "$value"
+  done <<'EOF'
+init.defaultBranch main
+core.autocrlf input
+fetch.prune true
+pull.ff only
+EOF
+  if [[ -t 0 ]]; then
+    git config --global --get user.name >/dev/null || { read -rp "Git user.name: " value && git config --global user.name "$value"; }
+    git config --global --get user.email >/dev/null || { read -rp "Git user.email: " value && git config --global user.email "$value"; }
+  fi
+  git config --global --get user.email >/dev/null || warn "git user.name/user.email are not set"
+}
+
+login_github() {
+  if gh auth status --hostname github.com >/dev/null 2>&1; then
+    info "GitHub CLI already authenticated"
+  elif [[ -t 0 ]]; then
+    info "signing in to GitHub (device code flow: open the printed URL in your Windows browser)"
+    gh auth login --hostname github.com --git-protocol https --web || warn "GitHub sign-in skipped; run 'gh auth login' later"
+  else
+    warn "not a terminal: GitHub sign-in skipped; run 'gh auth login' later"
+  fi
+  # Git then uses the GitHub CLI token over HTTPS: no SSH key or password to manage.
+  if gh auth status --hostname github.com >/dev/null 2>&1; then
+    gh auth setup-git --hostname github.com
+  fi
+}
+
+clone_repo() {
+  if [[ -d "$REPO_DIR/.git" ]]; then
+    info "repository present in $REPO_DIR (left untouched)"
+    return 0
+  fi
+  info "cloning $REPO_URL into $REPO_DIR"
+  mkdir -p "$(dirname "$REPO_DIR")"
+  git clone "$REPO_URL" "$REPO_DIR" || warn "clone failed; toolchain versions fall back to the defaults"
+}
+
+# Prints the distinct major versions found in the apps' pin files ("25", "v26.1.0", "26" -> 25 26).
+pinned_majors() {
+  [[ -d "$REPO_DIR/apps" ]] || return 0
+  find "$REPO_DIR/apps" -maxdepth 3 -name "$1" -not -path '*/node_modules/*' -exec awk 1 {} + 2>/dev/null |
+    tr -d ' \r' | sed -n 's/^v\{0,1\}\([0-9][0-9]*\).*/\1/p' | sort -un
+}
+
+install_java() {
+  local majors=() major pkgs=()
+  mapfile -t majors < <(pinned_majors .java-version)
+  ((${#majors[@]})) || majors=("$DEFAULT_JAVA_MAJOR")
+  # Temurin is the distribution CI uses (actions/setup-java). Maven itself comes from each app's
+  # committed wrapper (mvnw), so no system Maven is installed.
+  install_key adoptium https://packages.adoptium.net/artifactory/api/gpg/key/public "$ADOPTIUM_KEY_FPR"
+  add_repo adoptium https://packages.adoptium.net/artifactory/deb "$CODENAME" main
+  for major in "${majors[@]}"; do pkgs+=("temurin-$major-jdk"); done
+  apt_install "${pkgs[@]}"
+  info "JDK pinned by the apps: ${majors[*]}"
+}
+
+install_node() {
+  local majors=() major current
+  mapfile -t majors < <(pinned_majors .nvmrc)
+  ((${#majors[@]})) || majors=("$DEFAULT_NODE_MAJOR")
+  major=${majors[-1]}
+  ((${#majors[@]} == 1)) || warn "several Node.js majors pinned (${majors[*]}); installing the newest, $major"
+  install_key nodesource https://deb.nodesource.com/gpgkey/nodesource-repo.gpg.key "$NODESOURCE_KEY_FPR"
+  add_repo nodesource "https://deb.nodesource.com/node_$major.x" nodistro main
+  # Prefers NodeSource over the older nodejs package of the Ubuntu archive.
+  put_file /etc/apt/preferences.d/nodesource <<'EOF' || true
+Package: nodejs
+Pin: origin deb.nodesource.com
+Pin-Priority: 600
+EOF
+  current=$(node --version 2>/dev/null | sed -n 's/^v\([0-9]*\).*/\1/p')
+  if [[ $current != "$major" ]]; then
+    apt_refresh_if_needed
+    info "installing Node.js $major (found: ${current:-none})"
+    sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends nodejs
+  fi
+}
+
+install_docker() {
+  # Docker Engine from Docker's repository, inside the distribution: no Docker Desktop licence,
+  # no extra VM, the same engine as CI.
+  install_key docker https://download.docker.com/linux/ubuntu/gpg "$DOCKER_KEY_FPR"
+  add_repo docker https://download.docker.com/linux/ubuntu "$CODENAME" stable
+  apt_install docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin
+
+  # Rotated, compressed container logs so that a long-running stack does not fill the disk.
+  if put_file /etc/docker/daemon.json <<'EOF'
+{
+  "log-driver": "local",
+  "live-restore": true
+}
+EOF
+  then sudo systemctl restart docker; fi
+  sudo systemctl enable --now containerd docker >/dev/null 2>&1
+
+  # Docker group membership grants root inside this distribution only, not on Windows. It takes
+  # effect at the next login.
+  if ! id -nG "$USER" | tr ' ' '\n' | grep -qx docker; then
+    sudo usermod -aG docker "$USER"
+    info "added $USER to the docker group (effective after 'wsl --terminate')"
+  fi
+  sudo docker info --format '{{.ServerVersion}}' >/dev/null
+}
+
+install_uv() {
+  local target bin_dir=$HOME/.local/bin work current config=$HOME/.config/uv/uv.toml
+  case "$ARCH" in
+    amd64) target=x86_64 ;;
+    arm64) target=aarch64 ;;
+    *) die "uv: unsupported architecture $ARCH" ;;
+  esac
+  mkdir -p "$bin_dir"
+  export PATH="$bin_dir:$PATH"
+  current=$(uv --version 2>/dev/null | cut -d' ' -f2) || true
+  if [[ $current != "$UV_VERSION" ]]; then
+    # The release archive is checked against the pinned checksum, never piped to a shell.
+    info "installing uv $UV_VERSION (found: ${current:-none})"
+    work=$(mktemp -d)
+    curl -fsSL --proto '=https' --tlsv1.2 -o "$work/uv.tar.gz" \
+      "https://github.com/astral-sh/uv/releases/download/$UV_VERSION/uv-$target-unknown-linux-gnu.tar.gz"
+    echo "${UV_SHA256[$target]}  $work/uv.tar.gz" | sha256sum --check --status ||
+      { rm -rf "$work"; die "uv archive checksum mismatch"; }
+    tar -xzf "$work/uv.tar.gz" -C "$work" --strip-components=1
+    install -m 0755 "$work/uv" "$work/uvx" "$bin_dir/"
+    rm -rf "$work"
+  fi
+
+  # uv leaves the system Python to Ubuntu's own tools and uses only interpreters it installed
+  # itself, so every project and tool gets the same, reproducible Python.
+  if [[ ! -e $config ]]; then
+    mkdir -p "$(dirname "$config")"
+    printf '%s\n' '# Use only Python interpreters installed by uv, never the system one.' \
+      'python-preference = "only-managed"' >"$config"
+    info "wrote $config"
+  elif ! grep -q '^python-preference' "$config"; then
+    warn "$config has no python-preference: uv may pick the system Python"
+  fi
+}
+
+install_python() {
+  # --default also provides `python` and `python3` in ~/.local/bin, ahead of /usr/bin in PATH.
+  # A project picks its own version through .python-version or pyproject.toml; uv fetches it.
+  uv python install --quiet --default "$PYTHON_VERSION"
+}
+
+install_ansible() {
+  $WITH_ANSIBLE || return 0
+  # Ansible Development Tools is the bundle the Red Hat Ansible extension of VS Code expects:
+  # ansible-core, ansible-lint, ansible-navigator, molecule, ansible-creator, ansible-builder.
+  # uv puts it in one isolated virtual environment and links its commands into ~/.local/bin;
+  # `uv tool upgrade --all` upgrades it.
+  if ! uv tool list 2>/dev/null | grep -q '^ansible-dev-tools '; then
+    info "installing Ansible Development Tools with uv"
+    uv tool install --quiet --python "$PYTHON_VERSION" ansible-dev-tools \
+      --with-executables-from ansible-core,ansible-lint,ansible-navigator,ansible-builder,ansible-creator,molecule
+  fi
+  configure_vscode_ansible
+}
+
+# Points the Ansible extension, when VS Code runs in this distribution, at the interpreter of the
+# tools' virtual environment. The default `python3` on PATH has no ansible module, which the
+# extension reports as Ansible not found or as failed validation.
+configure_vscode_ansible() {
+  local settings=$HOME/.vscode-server/data/Machine/settings.json interpreter
+  interpreter="$(uv tool dir)/ansible-dev-tools/bin/python"
+  mkdir -p "$(dirname "$settings")"
+  # The system Python only edits this JSON file; it never runs project code. A value already
+  # set is kept.
+  /usr/bin/python3 -I - "$settings" "$interpreter" <<'PY' ||
+import json
+import os
+import sys
+
+path, interpreter = sys.argv[1:]
+settings = {}
+if os.path.exists(path):
+    with open(path, encoding="utf-8") as handle:
+        settings = json.load(handle)
+key = "ansible.python.interpreterPath"
+if key not in settings:
+    settings[key] = interpreter
+    with open(path, "w", encoding="utf-8") as handle:
+        json.dump(settings, handle, indent=2)
+        handle.write("\n")
+    print("set " + key + " in " + path)
+PY
+    warn "could not update $settings (comments in the JSON?): set ansible.python.interpreterPath to $interpreter"
+}
+
+# Makes `code .` work in the distribution although the Windows PATH is not appended: only the
+# VS Code launcher is linked into ~/.local/bin.
+link_vscode_cli() {
+  is_wsl || return 0
+  local cmd=/mnt/c/Windows/System32/cmd.exe link=$HOME/.local/bin/code local_app_data dir
+  [[ -x $cmd ]] || return 0
+  local_app_data=$(cd /mnt/c && "$cmd" /c 'echo %LOCALAPPDATA%' 2>/dev/null | tr -d '\r') || true
+  for dir in ${local_app_data:+"$(wslpath -u "$local_app_data")/Programs/Microsoft VS Code/bin"} \
+    "/mnt/c/Program Files/Microsoft VS Code/bin"; do
+    [[ -x "$dir/code" ]] || continue
+    if [[ $(readlink "$link" 2>/dev/null) != "$dir/code" ]]; then
+      ln -sfn "$dir/code" "$link"
+      info "linked $link to the VS Code installed on Windows"
+    fi
+    return 0
+  done
+  warn "VS Code not found on Windows: 'code' is not available in the distribution"
+}
+
+install_ocr() {
+  # family-hub reads photos with Tesseract during `make run` and `make test-ocr`; `make ci` does not need it.
+  $WITH_OCR || return 0
+  apt_install tesseract-ocr tesseract-ocr-fra
+}
+
+summary() {
+  info "installed versions:"
+  {
+    printf '  %-10s %s\n' git "$(git --version | cut -d' ' -f3)"
+    printf '  %-10s %s\n' make "$(make --version | head -1 | cut -d' ' -f3)"
+    printf '  %-10s %s\n' java "$(java -version 2>&1 | head -1)"
+    printf '  %-10s %s\n' node "$(node --version)"
+    printf '  %-10s %s\n' npm "$(npm --version)"
+    printf '  %-10s %s\n' docker "$(sudo docker version --format '{{.Server.Version}}')"
+    printf '  %-10s %s\n' compose "$(docker compose version --short)"
+    printf '  %-10s %s\n' gh "$(gh --version | head -1 | cut -d' ' -f3)"
+    printf '  %-10s %s\n' uv "$(uv --version | cut -d' ' -f2)"
+    printf '  %-10s %s\n' python "$(python --version | cut -d' ' -f2) ($(command -v python))"
+    if $WITH_ANSIBLE; then
+      printf '  %-10s %s\n' ansible "$(ansible --version | head -1)"
+      printf '  %-10s %s\n' ansible-lint "$(ansible-lint --version 2>/dev/null | head -1)"
+    fi
+    if $WITH_OCR; then printf '  %-10s %s\n' tesseract "$(tesseract --version 2>&1 | head -1)"; fi
+  } | tee -a "$LOG_FILE"
+  cat <<EOF
+
+Next steps:
+  1. From Windows: wsl --terminate ${WSL_DISTRO_NAME:-<distro>}   (applies the docker group and wsl.conf)
+  2. cd $REPO_DIR/apps/my-todo-list && make ci
+EOF
+}
+
+main() {
+  parse_args "$@"
+  mkdir -p "$LOG_DIR"
+  trap 'on_error $LINENO $? "$BASH_COMMAND"' ERR
+  info "provisioning started"
+  check_preconditions
+  configure_wsl
+  install_base
+  tune_system
+  install_github_cli
+  configure_git
+  login_github
+  clone_repo
+  install_java
+  install_node
+  install_docker
+  install_ocr
+  install_uv
+  install_python
+  install_ansible
+  link_vscode_cli
+  summary
+  info "provisioning finished"
+}
+
+main "$@"
