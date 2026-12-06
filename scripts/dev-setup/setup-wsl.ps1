@@ -145,7 +145,7 @@ function Set-WslConfig {
         }
     }
     if ($lines -match '^\s*sparseVhd\s*=\s*true') {
-        Write-Warning "$path enables sparseVhd, which WSL reports as unsafe; consider removing it."
+        Write-Warning "$path enables sparseVhd: every new distribution gets a sparse disk, which can corrupt files. Remove the line (the development distribution is switched back to a regular disk anyway)."
     }
 
     if ($changed) {
@@ -153,6 +153,18 @@ function Set-WslConfig {
         Write-Step "updated $path (applies after 'wsl --shutdown', which stops every distribution)"
     } else {
         Write-Step "$path already configured"
+    }
+}
+
+function Disable-SparseDisk {
+    # A distribution created while .wslconfig sets sparseVhd=true keeps a sparse disk even after the
+    # setting is removed. Sparse disks have produced zero-filled files (Maven artifacts read as NUL
+    # bytes), so the development distribution is always switched back to a regular disk. The
+    # distribution must be stopped for that; running the command again is harmless.
+    & wsl.exe --terminate $Distro *> $null
+    & wsl.exe --manage $Distro --set-sparse false
+    if ($LASTEXITCODE -ne 0) {
+        Write-Warning "Could not turn off the sparse disk of $Distro (exit code $LASTEXITCODE)."
     }
 }
 
@@ -220,6 +232,7 @@ Invoke-Wsl --update
 Invoke-Wsl --set-default-version 2
 Set-WslConfig
 Install-Distribution
+Disable-SparseDisk
 $linuxUser = Resolve-LinuxUser
 Invoke-Provision $linuxUser
 

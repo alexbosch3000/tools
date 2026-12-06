@@ -49,7 +49,9 @@ Ubuntu LTS, set up by two idempotent scripts in [`scripts/dev-setup/`](../script
 | `autoMemoryReclaim=dropcache` | `%USERPROFILE%\.wslconfig` | Memory held by the Linux page cache goes back to Windows when the VM is idle. |
 | `networkingMode=mirrored` (`-MirroredNetworking`) | `%USERPROFILE%\.wslconfig` | Opt-in, Windows 11 22H2+: shares the Windows network interfaces, the fix for most VPN issues. |
 
-`sparseVhd` is deliberately not enabled: WSL reports sparse virtual disks as unsafe. Settings
+`sparseVhd` is deliberately not enabled: WSL reports sparse virtual disks as unsafe, and they have
+produced zero-filled files. `setup-wsl.ps1` also turns a sparse disk of the development
+distribution back into a regular one (`wsl --manage <distro> --set-sparse false`). Settings
 already present in `.wslconfig` are never overwritten. A Linux file that already exists is saved
 once as `<file>.orig` before being replaced.
 
@@ -142,5 +144,6 @@ Ansible collections go with the playbooks: `ansible-galaxy collection install -r
 | `apt`: "Release file is not valid yet", TLS errors after the laptop slept | The VM clock drifted: `sudo hwclock -s`, or `wsl --shutdown`. |
 | Containers stop when every terminal is closed | WSL stops an idle VM; keep a WSL terminal or VS Code window open while a stack runs. |
 | DNS or network fails on a VPN | Run `setup-wsl.ps1 -MirroredNetworking`, then `wsl --shutdown`. |
+| Maven "Non-parseable POM ... \u0", `ClassNotFoundException` from a plugin, corrupted archives | Files zero-filled on a sparse disk: run `setup-wsl.ps1` again (it turns the disk back into a regular one), then `rm -rf ~/.m2/repository ~/.m2/wrapper` and `uv cache clean && uv tool install --reinstall ansible-dev-tools`. |
 | `code` not found in WSL | VS Code was installed after provisioning: run `provision.sh` again. |
 | Virtual disk keeps its size after deleting files | `wsl --shutdown`, then compact the distribution's `ext4.vhdx` with `diskpart` (`select vdisk file=...`, `compact vdisk`). |
