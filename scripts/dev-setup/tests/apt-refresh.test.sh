@@ -2,7 +2,7 @@
 # Checks when provision.sh refreshes the APT package lists, with APT and sudo stubbed out: no root, no network.
 # Usage: bash scripts/dev-setup/tests/apt-refresh.test.sh
 # The stubs are called by the functions sourced from provision.sh, which shellcheck cannot follow.
-# shellcheck disable=SC2317,SC2034
+# shellcheck disable=SC2317,SC2329,SC2034
 set -Eeuo pipefail
 script=${1:-"$(dirname "${BASH_SOURCE[0]}")/../provision.sh"}
 work=$(mktemp -d)

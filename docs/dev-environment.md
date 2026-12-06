@@ -7,9 +7,9 @@ Ubuntu LTS, set up by two idempotent scripts in [`scripts/dev-setup/`](../script
 
 | Tool | Why | Source |
 |---|---|---|
-| `git`, `make`, `curl`, `unzip` | Clone, the `Makefile` interface, the Maven Wrapper download | Ubuntu |
-| Temurin JDK (version of `.java-version`, 25 today) | `dupscan`, `family-hub`, `voice-notes`; same distribution as CI | Adoptium APT repository |
-| Maven | Not installed: each Java app ships its wrapper, `mvnw`, which fetches its pinned Maven | - |
+| `git`, `make`, `curl`, `zip`, `unzip` | Clone, the `Makefile` interface, the Maven Wrapper and SDKMAN downloads | Ubuntu |
+| Temurin JDK (version of `.java-version`, 25 today) | `dupscan`, `family-hub`, `voice-notes`; same distribution as CI | [SDKMAN](https://sdkman.io) |
+| Maven | Ad hoc commands only: each Java app builds with its wrapper, `mvnw`, which fetches the Maven version it pins | SDKMAN |
 | Node.js and npm (version of `.nvmrc`, 26 today) | `my-todo-list` and the `web/` interfaces | NodeSource APT repository |
 | Docker Engine, Buildx, Compose | `make image`, `smoke`, `image-run`, `observe`, `whisper` | Docker APT repository |
 | GitHub CLI (`gh`) | Sign-in, Git credentials over HTTPS, pull requests | GitHub APT repository |
@@ -24,10 +24,14 @@ Ubuntu LTS, set up by two idempotent scripts in [`scripts/dev-setup/`](../script
   CI runners, with five years of security updates.
 - **Docker Engine inside the distribution**, not Docker Desktop: no licence, no second VM, the same
   engine as CI.
-- **APT only**: every tool comes from Ubuntu or from its vendor's official repository. Each signing
-  key is checked against a fingerprint pinned in `provision.sh`, and each repository is bound to its
-  own key. `sudo apt upgrade` updates everything; security updates are applied daily by
-  `unattended-upgrades`.
+- **APT for system packages**: every package comes from Ubuntu or from its vendor's official
+  repository. Each signing key is checked against a fingerprint pinned in `provision.sh`, and each
+  repository is bound to its own key. `sudo apt upgrade` updates them; security updates are applied
+  daily by `unattended-upgrades`.
+- **Java through SDKMAN**: the version manager most used by the JVM community installs the JDKs
+  and Maven under `~/.sdkman`, several versions side by side, switched with `sdk use` or
+  `sdk default`. Its installer has no published checksum: it is downloaded over HTTPS and run from
+  a file. A machine provisioned with the former Adoptium APT JDK has it removed on the next run.
 - **Toolchains follow the pin files**: `provision.sh` reads the `.java-version` and `.nvmrc` files of
   the cloned repository. Running it again after a bump installs the new version.
 - **Python through uv only**: uv is the one tool that installs Python interpreters, project
@@ -127,6 +131,22 @@ uv tool install pre-commit            # permanent tool, in its own environment
 a project, `uv pip install` in a virtual environment, or `uv tool install` for a command.
 Ansible collections go with the playbooks: `ansible-galaxy collection install -r requirements.yml`.
 
+## Java with SDKMAN
+
+`provision.sh` installs, for each major of the `.java-version` files, the newest Temurin build
+SDKMAN offers, makes the highest one the default, and adds Maven. `JAVA_HOME` and the `PATH` point
+to SDKMAN's current versions in every process (`~/.config/dev-setup/env.sh`), so `make`, VS Code
+and its Java extensions see the same JDK as your terminal.
+
+```bash
+sdk current                           # versions in use
+sdk list java | grep -- -tem          # Temurin builds available
+sdk install java 21.0.9-tem           # another JDK, side by side
+sdk use java 21.0.9-tem               # this terminal only
+sdk upgrade                           # newer Maven (and any other candidate)
+sdk install gradle                    # other candidates: gradle, kotlin, jbang, springboot, quarkus, visualvm...
+```
+
 ## Shell and tools
 
 zsh becomes the default shell, with suggestions from history (accept with the right arrow),
@@ -171,7 +191,9 @@ Some more worth a look, left out because they depend on your platforms: `mise us
 |---|---|
 | Update every tool | `sudo apt update && sudo apt upgrade` |
 | Update the command-line tools | `mise upgrade` |
-| Check the setup scripts after changing them | `shellcheck -x scripts/dev-setup/*.sh scripts/dev-setup/tests/*.sh`, then `bash scripts/dev-setup/tests/apt-refresh.test.sh` |
+| Update the JDK to the newest Temurin build | `scripts/dev-setup/provision.sh` again, then `sdk uninstall java <old build>` |
+| Update SDKMAN and Maven | `sdk selfupdate && sdk upgrade maven` |
+| Check the setup scripts after changing them | `shellcheck -x scripts/dev-setup/*.sh scripts/dev-setup/tests/*.sh`, then `for t in scripts/dev-setup/tests/*.test.sh; do bash "$t"; done` |
 | Update Python tools (Ansible...) and interpreters | `uv tool upgrade --all && uv python upgrade` |
 | Update uv | Bump `UV_VERSION` and its checksums in `provision.sh`, run it again |
 | Follow a toolchain bump, repair a machine | `scripts/dev-setup/provision.sh` again |

@@ -8,8 +8,9 @@
 #
 # Packages come only from Ubuntu and from the vendors' official APT repositories, whose signing
 # keys are checked against pinned fingerprints: updates then flow through plain `apt upgrade`.
-# Python is the exception: uv (a pinned, checksum-verified binary) installs its own interpreters
-# and isolated tools under $HOME, so nothing Python-related is installed system-wide. Extras (zsh
+# Two toolchains are managed under $HOME instead: Java and Maven by SDKMAN, the de facto JVM
+# version manager, and Python by uv (a pinned, checksum-verified binary), which installs its own
+# interpreters and isolated tools, so nothing Python-related is installed system-wide. Extras (zsh
 # and DevOps command-line tools from mise, listed in dotfiles/) can be skipped with --no-extras.
 #
 # Run it as your regular user (not root); sudo is requested when needed.
@@ -29,7 +30,6 @@ readonly DEFAULT_NODE_MAJOR=26
 # Signing key fingerprints of the third-party APT repositories. A key that does not match stops
 # the script: it means a compromised download or a vendor key rotation to review by hand.
 readonly DOCKER_KEY_FPR=9DC858229FC7DD38854AE2D88D81803C0EBFCD88
-readonly ADOPTIUM_KEY_FPR=3B04D753C9050D9A5D343F39843C48A565F8F04B
 readonly NODESOURCE_KEY_FPR=6F71F525282841EEDAF851B42F59B5F99B1BE0B4
 readonly GH_KEY_FPR=2C6106201985B60E6C7AC87323F3D4EA75716059
 readonly MISE_KEY_FPR=24853EC9F655CE80B48E6C3A8B81C9D17413A06D
@@ -45,6 +45,8 @@ declare -rA UV_SHA256=(
   [x86_64]=f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9
   [aarch64]=0fde2c32458c8679c6abfd391a99a3c313527d777859ac2331aa9882bff0aa9e
 )
+# SDKMAN home, the location its installer and its documentation use.
+readonly SDKMAN_DIR=$HOME/.sdkman
 # Default Python of the user, installed by uv. ansible-core 2.22 needs 3.13 or later.
 readonly PYTHON_VERSION=3.14
 
@@ -129,7 +131,7 @@ put_file() {
 }
 
 is_installed() {
-  dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null | grep -qx installed
+  [[ $(dpkg-query -W -f='${db:Status-Status}' "$1" 2>/dev/null) == installed ]]
 }
 
 apt_refresh_if_needed() {
@@ -317,17 +319,91 @@ pinned_majors() {
     tr -d ' \r' | sed -n 's/^v\{0,1\}\([0-9][0-9]*\).*/\1/p' | sort -un
 }
 
+# Runs an SDKMAN command. sdkman-init.sh is not written for strict mode, so it is sourced in a
+# child bash without -e and -u; prompts are answered automatically and the exit code is sdk's.
+sdk_run() {
+  SDKMAN_DIR=$SDKMAN_DIR bash -c \
+    'set +eu; source "$SDKMAN_DIR/bin/sdkman-init.sh"; sdkman_auto_answer=true; sdk "$@"' sdk "$@"
+}
+
+# Keeps, from the SDKMAN Java identifiers on stdin, the Temurin builds of major $1, oldest first.
+temurin_ids() {
+  grep -E "^$1([.+][^-]*)?-tem\$" | sort -V || true
+}
+
+install_sdkman() {
+  local work
+  apt_install zip unzip # SDKMAN unpacks its candidates with them
+  [[ -s $SDKMAN_DIR/bin/sdkman-init.sh ]] && return 0
+  info "installing SDKMAN"
+  # SDKMAN publishes no checksum for its installer: it is fetched over verified HTTPS and run
+  # from a file, never piped. rcupdate=false leaves the shell startup files to install_shell_env.
+  work=$(mktemp -d)
+  curl -fsSL --proto '=https' --tlsv1.2 -o "$work/install.sh" "https://get.sdkman.io?rcupdate=false"
+  SDKMAN_DIR=$SDKMAN_DIR bash "$work/install.sh" >>"$LOG_FILE"
+  rm -rf "$work"
+}
+
+# Earlier versions of this script installed Temurin from the Adoptium APT repository. That JDK
+# and its repository are removed, so that `java` and JAVA_HOME have a single source: SDKMAN.
+remove_apt_jdk() {
+  local pkgs=()
+  mapfile -t pkgs < <(dpkg-query -W -f '${db:Status-Abbrev} ${Package}\n' 'temurin-*' 2>/dev/null |
+    awk '$1 == "ii" { print $2 }' || true)
+  if ((${#pkgs[@]})); then
+    info "removing the APT JDK ${pkgs[*]}, replaced by SDKMAN"
+    sudo DEBIAN_FRONTEND=noninteractive apt-get purge -y -qq "${pkgs[@]}"
+  fi
+  if [[ -e /etc/apt/sources.list.d/adoptium.sources ]]; then
+    sudo rm -f /etc/apt/sources.list.d/adoptium.sources /etc/apt/keyrings/adoptium.gpg
+    APT_STALE=true
+  fi
+}
+
 install_java() {
-  local majors=() major pkgs=()
+  local majors=() major available installed id default current platform
   mapfile -t majors < <(pinned_majors .java-version)
   ((${#majors[@]})) || majors=("$DEFAULT_JAVA_MAJOR")
-  # Temurin is the distribution CI uses (actions/setup-java). Maven itself comes from each app's
-  # committed wrapper (mvnw), so no system Maven is installed.
-  install_key adoptium https://packages.adoptium.net/artifactory/api/gpg/key/public "$ADOPTIUM_KEY_FPR"
-  add_repo adoptium https://packages.adoptium.net/artifactory/deb "$CODENAME" main
-  for major in "${majors[@]}"; do pkgs+=("temurin-$major-jdk"); done
-  apt_install "${pkgs[@]}"
-  info "JDK pinned by the apps: ${majors[*]}"
+  install_sdkman
+  remove_apt_jdk
+
+  # Temurin is the distribution CI uses (actions/setup-java). For each pinned major, the newest
+  # Temurin build SDKMAN offers is installed; older builds stay until `sdk uninstall`.
+  case "$ARCH" in
+    amd64) platform=linuxx64 ;;
+    arm64) platform=linuxarm64 ;;
+    *) die "SDKMAN: unsupported architecture $ARCH" ;;
+  esac
+  available=$(curl -fsSL --proto '=https' --tlsv1.2 \
+    "https://api.sdkman.io/2/candidates/java/$platform/versions/all" | tr ',' '\n') || available=""
+  for major in "${majors[@]}"; do
+    id=$(temurin_ids "$major" <<<"$available" | tail -1)
+    installed=$(find "$SDKMAN_DIR/candidates/java" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' \
+      2>/dev/null | temurin_ids "$major" | tail -1) || true
+    if [[ -z $id ]]; then
+      [[ -n $installed ]] || die "no Temurin $major build found in SDKMAN"
+      warn "could not list the Temurin builds; keeping Java $installed"
+    elif [[ $id != "$installed" && ! -d $SDKMAN_DIR/candidates/java/$id ]]; then
+      info "installing Java $id"
+      sdk_run install java "$id" >>"$LOG_FILE"
+    fi
+  done
+
+  # The highest pinned major is the default JDK, in its newest installed build.
+  default=$(find "$SDKMAN_DIR/candidates/java" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' |
+    temurin_ids "${majors[-1]}" | tail -1)
+  current=$(basename "$(readlink "$SDKMAN_DIR/candidates/java/current" 2>/dev/null)" 2>/dev/null) || true
+  [[ $current == "$default" ]] || sdk_run default java "$default" >>"$LOG_FILE"
+  info "JDK pinned by the apps: ${majors[*]}, default $default"
+
+  # Maven for ad hoc commands (archetypes, one-off plugins). The apps' builds keep using their
+  # wrapper, mvnw, which pins the Maven version CI uses. `sdk upgrade maven` updates it.
+  if [[ ! -d $SDKMAN_DIR/candidates/maven/current ]]; then
+    info "installing Maven"
+    sdk_run install maven >>"$LOG_FILE"
+  fi
+  export JAVA_HOME=$SDKMAN_DIR/candidates/java/current
+  export PATH="$JAVA_HOME/bin:$SDKMAN_DIR/candidates/maven/current/bin:$PATH"
 }
 
 install_node() {
@@ -377,7 +453,7 @@ EOF
 
   # Docker group membership grants root inside this distribution only, not on Windows. It takes
   # effect at the next login.
-  if ! id -nG "$USER" | tr ' ' '\n' | grep -qx docker; then
+  if [[ " $(id -nG "$USER") " != *" docker "* ]]; then
     sudo usermod -aG docker "$USER"
     info "added $USER to the docker group (effective after 'wsl --terminate')"
   fi
@@ -572,18 +648,24 @@ gh gh completion -s zsh
 EOF
 }
 
+# Managed files are overwritten on every run; ~/.profile, ~/.bashrc, ~/.zshenv and ~/.zshrc only
+# get the line that loads them and otherwise stay the user's.
+install_shell_env() {
+  put_user_file "$DOTFILES/shell-env.sh" "$HOME/.config/dev-setup/env.sh"
+  # shellcheck disable=SC2016 # $HOME is expanded by the shell that reads the file
+  prepend_line '. "$HOME/.config/dev-setup/env.sh"' "$HOME/.profile"
+  # The `sdk` command is a shell function, defined by sdkman-init.sh in interactive shells.
+  # shellcheck disable=SC2016
+  prepend_line '[ -s "$HOME/.sdkman/bin/sdkman-init.sh" ] && . "$HOME/.sdkman/bin/sdkman-init.sh"' "$HOME/.bashrc"
+}
+
 install_shell() {
   $WITH_EXTRAS || return 0
   apt_install zsh zsh-autosuggestions zsh-syntax-highlighting
 
-  # Managed files are overwritten on every run; ~/.zshrc, ~/.profile and ~/.zshenv only get
-  # the line that loads them and otherwise stay the user's.
-  put_user_file "$DOTFILES/shell-env.sh" "$HOME/.config/dev-setup/env.sh"
   put_user_file "$DOTFILES/zshrc" "$HOME/.config/dev-setup/zshrc"
   [[ -e "$HOME/.config/starship.toml" ]] || put_user_file "$DOTFILES/starship.toml" "$HOME/.config/starship.toml"
   # shellcheck disable=SC2016 # $HOME is expanded by the shell that reads the file
-  prepend_line '. "$HOME/.config/dev-setup/env.sh"' "$HOME/.profile"
-  # shellcheck disable=SC2016
   prepend_line '. "$HOME/.config/dev-setup/env.sh"' "$HOME/.zshenv"
   # shellcheck disable=SC2016
   prepend_line 'source "$HOME/.config/dev-setup/zshrc"  # managed by dev-setup; your settings go below' "$HOME/.zshrc"
@@ -607,7 +689,8 @@ summary() {
   {
     printf '  %-10s %s\n' git "$(git --version | cut -d' ' -f3)"
     printf '  %-10s %s\n' make "$(make --version | head -1 | cut -d' ' -f3)"
-    printf '  %-10s %s\n' java "$(java -version 2>&1 | head -1)"
+    printf '  %-10s %s\n' java "$(java -version 2>&1 | head -1) ($JAVA_HOME)"
+    printf '  %-10s %s\n' maven "$(mvn --version | head -1)"
     printf '  %-10s %s\n' node "$(node --version)"
     printf '  %-10s %s\n' npm "$(npm --version)"
     printf '  %-10s %s\n' docker "$(sudo docker version --format '{{.Server.Version}}')"
@@ -646,6 +729,7 @@ main() {
   configure_git
   login_github
   clone_repo
+  install_shell_env
   install_java
   install_node
   install_docker

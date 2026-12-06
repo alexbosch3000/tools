@@ -20,8 +20,10 @@ zstyle ':completion:*' menu select
 zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
 zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
 
-# Tools: mise selects per-directory versions, the others hook into the prompt and key bindings.
+# Tools: mise selects per-directory versions, SDKMAN defines the `sdk` command, the others
+# hook into the prompt and key bindings.
 (( $+commands[mise] )) && eval "$(mise activate zsh)"
+[[ -s $SDKMAN_DIR/bin/sdkman-init.sh ]] && source "$SDKMAN_DIR/bin/sdkman-init.sh"
 (( $+commands[direnv] )) && eval "$(direnv hook zsh)"
 (( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
 (( $+commands[fzf] )) && source <(fzf --zsh)
