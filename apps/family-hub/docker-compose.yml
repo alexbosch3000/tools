@@ -1,5 +1,6 @@
 # Runs family-hub on a Docker host such as a Synology NAS (Container Manager).
-# Setup, update and rollback: docs/synology.md. Variables are read from .env, see .env.example.
+# Setup: docs/installation.md of this app; update and rollback: docs/deployment.md at the repository root.
+# Variables are read from .env, see .env.example.
 name: family-hub
 
 services:

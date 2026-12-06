@@ -10,13 +10,6 @@ You will get an acknowledgement within 7 days.
 
 Only the latest commit on `main`, and the images built from it, receive fixes.
 
-## Automated controls
+## How the repository is secured
 
-| Control | Tool |
-|---|---|
-| Static analysis (code and workflows) | CodeQL |
-| Vulnerable dependencies in pull requests | Dependency review |
-| Dependency and base image updates | Dependabot |
-| Known vulnerabilities in dependencies | `make audit` in each app |
-| Container image vulnerabilities | Grype, in the image build |
-| Build provenance | GitHub artifact attestations |
+The controls that run on every change, the hardening of the images and the security model of each app are described in [docs/quality/security.md](docs/quality/security.md).

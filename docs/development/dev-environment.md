@@ -1,7 +1,7 @@
 # Development environment
 
 A workstation that can build, test and run every app of this repository: Windows with WSL 2 and
-Ubuntu LTS, set up by two idempotent scripts in [`scripts/dev-setup/`](../scripts/dev-setup).
+Ubuntu LTS, set up by two idempotent scripts in [`scripts/dev-setup/`](../../scripts/dev-setup).
 
 ## What the apps need
 
@@ -158,7 +158,7 @@ Appearance) and in VS Code (`terminal.integrated.fontFamily`) so its symbols ren
 
 The command-line tools come from [mise](https://mise.jdx.dev), which downloads each one from its
 project's release and verifies its checksum (about 1.2 GB in all). The list, with one line on each
-tool, is [`dotfiles/mise-tools.toml`](../scripts/dev-setup/dotfiles/mise-tools.toml):
+tool, is [`dotfiles/mise-tools.toml`](../../scripts/dev-setup/dotfiles/mise-tools.toml):
 
 | Area | Tools |
 |---|---|

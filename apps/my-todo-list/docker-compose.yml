@@ -1,5 +1,6 @@
 # Runs my-todo-list on a Docker host such as a Synology NAS (Container Manager).
-# Setup, update and rollback: docs/synology.md. Variables are read from .env, see .env.example.
+# Setup: the Installation section of the app README; update and rollback: docs/deployment.md at the repository root.
+# Variables are read from .env, see .env.example.
 name: my-todo-list
 
 services:

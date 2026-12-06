@@ -173,7 +173,7 @@ Still unverified, because the build environment could not reach the hosts involv
 | The whisper.cpp image has `whisper-server` on its `PATH`, and an entrypoint that `sh -c` can replace | `docker-compose.yml`, `make whisper` | `make whisper` |
 | `--tmp-dir /tmp` is where `--convert` writes, so the read-only root filesystem is enough | `docker-compose.yml` | Transcribe a WebM through `make whisper` |
 | `GET /health` answers 200 once the model is loaded; `POST /inference` reads `prompt`; the `json` answer has a `text` field | `WhisperCppClient` | `make whisper` then `make stt-fixtures` |
-| `ggml-small-q5_1.bin` and `ggml-silero-v6.2.0.bin` can be downloaded under these names from Hugging Face | `make whisper-model`, `docs/synology.md` | `make whisper-model` |
+| `ggml-small-q5_1.bin` and `ggml-silero-v6.2.0.bin` can be downloaded under these names from Hugging Face | `make whisper-model`, `docs/installation.md` | `make whisper-model` |
 | Real engine output for the samples | `src/test/resources/samples/*.json` were written by hand from the synthesized text | `make stt-fixtures`, then commit the result |
 | A real Claude call: structured output accepted by `claude-haiku-5-5` with `effort: low` | `ClaudeNoteAssistant`, tested against a local stand-in of the API | `AI_ENABLED=true` with the owner's key, then "Clarifier avec l'IA" |
 | Dependency audit by OSS Index | `make audit` | CI, where OSS Index is reachable |

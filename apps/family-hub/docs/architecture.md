@@ -232,17 +232,7 @@ erDiagram
 
 ## 7. Runtime
 
-| Concern | Implementation |
-|---|---|
-| Port | `8080`, UI at `/`, API under `/api` |
-| Health | `/healthz` (liveness), `/readyz` (readiness: database and free disk space) |
-| Metrics | `/actuator/prometheus`, and OTLP when an endpoint is set; business metrics under `familyhub.*` |
-| Traces | OpenTelemetry Java agent shipped in the image, attached by the entrypoint when `OTEL_EXPORTER_OTLP_ENDPOINT` is set; `service.version` is the image tag |
-| Logs | ECS JSON on stdout with trace ids; also exported over OTLP with their key-value attributes |
-| Dashboards and alerts | `observability/`: Grafana dashboard and Prometheus alert rules, run locally with `make observe` |
-| Data | `APP_DATA_DIR/family-hub.db`, a mounted volume; `/tmp` must allow `exec` for the SQLite native library |
-| Backup | `GET /api/admin/backup` returns a consistent copy (`VACUUM INTO`) while the service runs; a file copy of `DATA_DIR` needs the service stopped |
-| Shutdown | Graceful, 30 seconds |
+The service follows the repository's [runtime contract](../../../docs/development/app-contract.md#runtime-contract): port `8080` (UI at `/`, API under `/api`), `/healthz` and `/readyz`, `/actuator/prometheus` and OTLP through the OpenTelemetry agent, ECS JSON logs, graceful shutdown. Its endpoints, metrics, dashboard, alert rules and backups are described in [operations.md](operations.md).
 
 ## 8. Testing strategy
 
