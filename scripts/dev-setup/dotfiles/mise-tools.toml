@@ -1,0 +1,59 @@
+# Command-line tools installed by mise for the user, copied to ~/.config/mise/conf.d/ by provision.sh.
+#
+# Every tool comes from its project's GitHub release through the aqua registry, which verifies
+# the download checksum (and its signature or provenance when the project publishes one).
+# `mise upgrade` updates them; `mise ls` lists them; add yours in ~/.config/mise/config.toml,
+# which this file never overwrites.
+
+[tools]
+# Shell: prompt, navigation, search, viewers
+starship = "latest"   # prompt showing git, Kubernetes context, toolchain versions
+fzf = "latest"        # fuzzy finder: Ctrl-R history, Ctrl-T files, Alt-C directories
+zoxide = "latest"     # `z <part of a path>` jumps to a visited directory
+eza = "latest"        # ls with git status and tree view
+bat = "latest"        # cat with syntax highlighting, also the man page viewer
+ripgrep = "latest"    # rg: fast recursive search that honours .gitignore
+fd = "latest"         # find with sane defaults
+jq = "latest"         # JSON processor
+yq = "latest"         # YAML, TOML and XML processor with jq syntax
+delta = "latest"      # side-by-side, highlighted git diffs
+direnv = "latest"     # per-directory environment from .envrc
+tealdeer = "latest"   # tldr: practical examples of a command
+glow = "latest"       # renders Markdown (READMEs) in the terminal
+dust = "latest"       # disk usage as a tree
+btop = "latest"       # resource monitor
+xh = "latest"         # HTTP client, friendlier than curl for APIs
+
+# Git and containers
+lazygit = "latest"    # terminal UI for git
+lazydocker = "latest" # terminal UI for containers, images, logs
+dive = "latest"       # explores image layers to shrink images
+hadolint = "latest"   # Dockerfile linter
+
+# Kubernetes
+kubectl = "latest"
+kubectx = "latest"    # switch cluster context
+kubens = "latest"     # switch namespace
+k9s = "latest"        # terminal UI for clusters
+helm = "latest"
+kustomize = "latest"
+stern = "latest"      # tails logs of many pods at once
+kind = "latest"       # local Kubernetes clusters in Docker
+kubeconform = "latest" # validates manifests against the Kubernetes schemas
+
+# Infrastructure as code
+opentofu = "latest"   # tofu: open-source Terraform
+tflint = "latest"
+
+# Security and supply chain
+syft = "latest"       # SBOM of an image or directory
+grype = "latest"      # vulnerability scanner, the one CI runs on images
+gitleaks = "latest"   # finds secrets in a repository or its history
+actionlint = "latest" # GitHub Actions workflow linter
+shellcheck = "latest" # shell script linter
+sops = "latest"       # encrypted secrets in YAML, JSON or .env files
+age = "latest"        # simple file encryption, the usual sops key backend
+
+# Architecture and performance
+d2 = "latest"         # diagrams as code, rendered to SVG or PNG
+k6 = "latest"         # load testing scripted in JavaScript

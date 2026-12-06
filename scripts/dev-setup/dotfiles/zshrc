@@ -1,0 +1,61 @@
+# Interactive zsh setup, copied to ~/.config/dev-setup/zshrc and overwritten by provision.sh.
+#
+# ~/.zshrc sources this file and stays yours: put personal settings and aliases there, after
+# the line that sources this one, so they win.
+
+# History shared between terminals, without duplicates; a command starting with a space is
+# not recorded (handy for secrets).
+HISTFILE=$HOME/.zsh_history
+HISTSIZE=100000
+SAVEHIST=100000
+setopt SHARE_HISTORY HIST_IGNORE_ALL_DUPS HIST_IGNORE_SPACE HIST_REDUCE_BLANKS EXTENDED_HISTORY
+setopt AUTO_CD AUTO_PUSHD PUSHD_IGNORE_DUPS INTERACTIVE_COMMENTS NO_BEEP
+bindkey -e
+
+# Completion: generated completions of the tools first, case-insensitive matching, menu.
+fpath=("$HOME/.local/share/zsh/completions" $fpath)
+autoload -Uz compinit
+compinit -d "${XDG_CACHE_HOME:-$HOME/.cache}/zcompdump"
+zstyle ':completion:*' menu select
+zstyle ':completion:*' matcher-list 'm:{a-zA-Z}={A-Za-z}'
+zstyle ':completion:*' list-colors "${(s.:.)LS_COLORS}"
+
+# Tools: mise selects per-directory versions, the others hook into the prompt and key bindings.
+(( $+commands[mise] )) && eval "$(mise activate zsh)"
+(( $+commands[direnv] )) && eval "$(direnv hook zsh)"
+(( $+commands[zoxide] )) && eval "$(zoxide init zsh)"
+(( $+commands[fzf] )) && source <(fzf --zsh)
+(( $+commands[starship] )) && eval "$(starship init zsh)"
+
+# fzf lists files with fd, so .gitignore is honoured, and previews them with bat.
+if (( $+commands[fd] )); then
+  export FZF_DEFAULT_COMMAND='fd --type f --hidden --exclude .git'
+  export FZF_CTRL_T_COMMAND=$FZF_DEFAULT_COMMAND
+  export FZF_ALT_C_COMMAND='fd --type d --hidden --exclude .git'
+fi
+(( $+commands[bat] )) && export FZF_CTRL_T_OPTS="--preview 'bat --color=always --style=numbers --line-range=:200 {}'"
+
+# Aliases: short names for frequent tools; the originals stay reachable (\ls, command ls).
+if (( $+commands[eza] )); then
+  alias ls='eza --group-directories-first'
+  alias ll='eza -l --git --group-directories-first --time-style=long-iso'
+  alias la='ll -a'
+  alias lt='eza --tree --level=2 --git-ignore'
+fi
+alias k='kubectl'
+alias kx='kubectx'
+alias kn='kubens'
+alias tf='tofu'
+alias lg='lazygit'
+alias lzd='lazydocker'
+alias dc='docker compose'
+alias gs='git status -sb'
+alias ..='cd ..'
+alias ...='cd ../..'
+
+# Suggestions from history (accept with the right arrow), then syntax highlighting, which must
+# be loaded last.
+[[ -r /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh ]] &&
+  source /usr/share/zsh-autosuggestions/zsh-autosuggestions.zsh
+[[ -r /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh ]] &&
+  source /usr/share/zsh-syntax-highlighting/zsh-syntax-highlighting.zsh

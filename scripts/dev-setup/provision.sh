@@ -9,10 +9,11 @@
 # Packages come only from Ubuntu and from the vendors' official APT repositories, whose signing
 # keys are checked against pinned fingerprints: updates then flow through plain `apt upgrade`.
 # Python is the exception: uv (a pinned, checksum-verified binary) installs its own interpreters
-# and isolated tools under $HOME, so nothing Python-related is installed system-wide.
+# and isolated tools under $HOME, so nothing Python-related is installed system-wide. Extras (zsh
+# and DevOps command-line tools from mise, listed in dotfiles/) can be skipped with --no-extras.
 #
 # Run it as your regular user (not root); sudo is requested when needed.
-#   ./provision.sh [--repo-url URL] [--repo-dir DIR] [--no-ocr] [--no-ansible]
+#   ./provision.sh [--repo-url URL] [--repo-dir DIR] [--no-ocr] [--no-ansible] [--no-extras]
 #
 # Exit codes: 0 done, 1 error, 2 bad usage, 10 WSL must be restarted (systemd was just enabled),
 # then run the script again.
@@ -31,6 +32,11 @@ readonly DOCKER_KEY_FPR=9DC858229FC7DD38854AE2D88D81803C0EBFCD88
 readonly ADOPTIUM_KEY_FPR=3B04D753C9050D9A5D343F39843C48A565F8F04B
 readonly NODESOURCE_KEY_FPR=6F71F525282841EEDAF851B42F59B5F99B1BE0B4
 readonly GH_KEY_FPR=2C6106201985B60E6C7AC87323F3D4EA75716059
+readonly MISE_KEY_FPR=24853EC9F655CE80B48E6C3A8B81C9D17413A06D
+
+# Files copied into the home directory: the tool list and the shell configuration.
+DOTFILES="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/dotfiles"
+readonly DOTFILES
 
 # uv release and the SHA-256 of its archive per architecture, from the release's .sha256 files.
 # To upgrade: change the version and both checksums, then run the script again.
@@ -46,13 +52,14 @@ REPO_URL=https://github.com/alexbosch3000/tools.git
 REPO_DIR="$HOME/src/tools"
 WITH_OCR=true
 WITH_ANSIBLE=true
+WITH_EXTRAS=true
 
 LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dev-setup"
 LOG_FILE="$LOG_DIR/provision.log"
 APT_REFRESHED=false
 
 usage() {
-  sed -n '2,19s/^# \{0,1\}//p' "$0"
+  sed -n '2,20s/^# \{0,1\}//p' "$0"
 }
 
 # One timestamped line per event, on the terminal and appended to the log file for later audit.
@@ -77,6 +84,7 @@ parse_args() {
       --repo-dir) REPO_DIR=${2:?--repo-dir needs a value}; shift 2 ;;
       --no-ocr) WITH_OCR=false; shift ;;
       --no-ansible) WITH_ANSIBLE=false; shift ;;
+      --no-extras) WITH_EXTRAS=false; shift ;;
       -h | --help) usage; exit 0 ;;
       *) printf 'Unknown option: %s\n\n' "$1" >&2; usage >&2; exit 2 ;;
     esac
@@ -250,12 +258,18 @@ install_github_cli() {
   apt_install gh
 }
 
-configure_git() {
-  # Defaults only: a value the user already set is never overwritten.
+# Sets the "key value" lines read on stdin as global Git settings, except the keys the user
+# already set: their values always win.
+set_git_defaults() {
   local key value
   while read -r key value; do
     git config --global --get "$key" >/dev/null || git config --global "$key" "$value"
-  done <<'EOF'
+  done
+}
+
+configure_git() {
+  local value
+  set_git_defaults <<'EOF'
 init.defaultBranch main
 core.autocrlf input
 fetch.prune true
@@ -472,6 +486,113 @@ link_vscode_cli() {
   warn "VS Code not found on Windows: 'code' is not available in the distribution"
 }
 
+# Copies a file of dotfiles/ into the home directory when its content differs.
+put_user_file() {
+  local src=$1 dest=$2
+  cmp -s "$src" "$dest" && return 0
+  mkdir -p "$(dirname "$dest")"
+  install -m 0644 "$src" "$dest"
+  info "wrote $dest"
+}
+
+# Puts a line at the top of a user file unless the file already has it, so that whatever the
+# user wrote below still overrides it.
+prepend_line() {
+  local line=$1 file=$2 tmp
+  grep -qxF "$line" "$file" 2>/dev/null && return 0
+  tmp=$(mktemp)
+  { printf '%s\n' "$line"; cat "$file" 2>/dev/null || true; } >"$tmp"
+  install -m 0644 "$tmp" "$file"
+  rm -f "$tmp"
+  info "added to $file: $line"
+}
+
+install_devops_tools() {
+  $WITH_EXTRAS || return 0
+  # mise installs the command-line tools listed in dotfiles/mise-tools.toml under $HOME, each
+  # from its project's release with a verified checksum; mise itself comes from its APT
+  # repository. kcat (Kafka client) is packaged by Ubuntu.
+  install_key mise https://mise.jdx.dev/gpg-key.pub "$MISE_KEY_FPR"
+  add_repo mise https://mise.jdx.dev/deb stable main
+  apt_install mise kcat
+  put_user_file "$DOTFILES/mise-tools.toml" "$HOME/.config/mise/conf.d/dev-setup.toml"
+  export PATH="$HOME/.local/share/mise/shims:$PATH"
+
+  info "installing the command-line tools with mise (about 1.2 GB on the first run)"
+  # Anonymous GitHub API calls are limited to 60 an hour, too few for this list: the GitHub CLI
+  # token, when signed in, is passed to this command only. Run from $HOME so that a project's
+  # own mise configuration does not interfere.
+  (cd "$HOME" && GITHUB_TOKEN=$(gh auth token 2>/dev/null || true) mise install --yes --quiet)
+  mise reshim
+
+  # Hooks runner for repositories that use pre-commit, isolated like every Python tool.
+  if ! uv tool list 2>/dev/null | grep '^pre-commit ' >/dev/null; then
+    uv tool install --quiet --python "$PYTHON_VERSION" pre-commit
+  fi
+
+  # Readable diffs in the terminal; values the user set are kept.
+  set_git_defaults <<'EOF'
+core.pager delta
+interactive.diffFilter delta --color-only
+delta.navigate true
+merge.conflictStyle zdiff3
+EOF
+
+  # Offline pages for tldr, downloaded once.
+  [[ -d "${XDG_CACHE_HOME:-$HOME/.cache}/tealdeer" ]] || tldr --update >/dev/null 2>&1 ||
+    warn "tldr pages not downloaded; run 'tldr --update' later"
+  generate_completions
+}
+
+# Writes zsh completion files once at provisioning time: generating them in .zshrc would slow
+# down every new terminal. Run the script again after adding a tool.
+generate_completions() {
+  local dir=$HOME/.local/share/zsh/completions name cmd
+  mkdir -p "$dir"
+  while read -r name cmd; do
+    command -v "${cmd%% *}" >/dev/null || continue
+    # shellcheck disable=SC2086 # the command line is split into words on purpose
+    if $cmd >"$dir/_$name.tmp" 2>/dev/null && [[ -s "$dir/_$name.tmp" ]]; then
+      mv "$dir/_$name.tmp" "$dir/_$name"
+    else
+      rm -f "$dir/_$name.tmp"
+    fi
+  done <<'EOF'
+kubectl kubectl completion zsh
+helm helm completion zsh
+kind kind completion zsh
+k9s k9s completion zsh
+kustomize kustomize completion zsh
+stern stern --completion zsh
+uv uv generate-shell-completion zsh
+gh gh completion -s zsh
+EOF
+}
+
+install_shell() {
+  $WITH_EXTRAS || return 0
+  apt_install zsh zsh-autosuggestions zsh-syntax-highlighting
+
+  # Managed files are overwritten on every run; ~/.zshrc, ~/.profile and ~/.zshenv only get
+  # the line that loads them and otherwise stay the user's.
+  put_user_file "$DOTFILES/shell-env.sh" "$HOME/.config/dev-setup/env.sh"
+  put_user_file "$DOTFILES/zshrc" "$HOME/.config/dev-setup/zshrc"
+  [[ -e "$HOME/.config/starship.toml" ]] || put_user_file "$DOTFILES/starship.toml" "$HOME/.config/starship.toml"
+  # shellcheck disable=SC2016 # $HOME is expanded by the shell that reads the file
+  prepend_line '. "$HOME/.config/dev-setup/env.sh"' "$HOME/.profile"
+  # shellcheck disable=SC2016
+  prepend_line '. "$HOME/.config/dev-setup/env.sh"' "$HOME/.zshenv"
+  # shellcheck disable=SC2016
+  prepend_line 'source "$HOME/.config/dev-setup/zshrc"  # managed by dev-setup; your settings go below' "$HOME/.zshrc"
+
+  local zsh_path
+  zsh_path=$(command -v zsh)
+  if [[ $(getent passwd "$USER" | cut -d: -f7) != "$zsh_path" ]]; then
+    sudo usermod --shell "$zsh_path" "$USER"
+    info "default shell set to zsh (new terminals)"
+  fi
+}
+
 install_ocr() {
   # family-hub reads photos with Tesseract during `make run` and `make test-ocr`; `make ci` does not need it.
   $WITH_OCR || return 0
@@ -496,6 +617,10 @@ summary() {
       printf '  %-10s %s\n' ansible-lint "$(NO_COLOR=1 ansible-lint --version 2>/dev/null | head -1)"
     fi
     if $WITH_OCR; then printf '  %-10s %s\n' tesseract "$(tesseract --version 2>&1 | head -1)"; fi
+    if $WITH_EXTRAS; then
+      printf '  %-10s %s\n' zsh "$(zsh --version | cut -d' ' -f2)"
+      printf '  %-10s %s\n' mise "$(mise --version | cut -d' ' -f1), tools: $(cd "$HOME" && mise ls --current 2>/dev/null | awk '{ print $1 }' | paste -sd' ')"
+    fi
   } | tee -a "$LOG_FILE"
   cat <<EOF
 
@@ -526,6 +651,8 @@ main() {
   install_python
   install_ansible
   link_vscode_cli
+  install_devops_tools
+  install_shell
   summary
   info "provisioning finished"
 }

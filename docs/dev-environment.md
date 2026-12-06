@@ -16,6 +16,7 @@ Ubuntu LTS, set up by two idempotent scripts in [`scripts/dev-setup/`](../script
 | Tesseract with French data (optional) | `family-hub`: `make run` reading photos, `make test-ocr` | Ubuntu |
 | uv, Python (3.14 by default) | Python projects and tools, isolated per project or per tool | uv release, checksum pinned in `provision.sh` |
 | Ansible Development Tools (optional) | `ansible`, `ansible-lint`, `ansible-navigator`, `molecule`... for the VS Code Ansible extension | PyPI, through `uv tool` |
+| zsh and DevOps tools (optional, see [Shell and tools](#shell-and-tools)) | Prompt, navigation, Kubernetes, IaC, security scanners, diagrams | Ubuntu, and mise (APT repository) for the command-line tools |
 
 ## Choices
 
@@ -71,11 +72,11 @@ powershell -ExecutionPolicy Bypass -File .\scripts\dev-setup\setup-wsl.ps1
 | 1 | Enables WSL if needed. This first run needs an elevated prompt and a reboot; run the script again afterwards. |
 | 2 | Updates WSL, adds the missing settings to `%USERPROFILE%\.wslconfig`. |
 | 3 | Installs the distribution and creates your Linux user; you choose its `sudo` password. |
-| 4 | Runs `provision.sh`: packages, system settings, Git defaults, GitHub sign-in (device code shown in the terminal), clone into `~/src/tools`, toolchains, Docker, uv, Python, Ansible tools, `code` link. |
+| 4 | Runs `provision.sh`: packages, system settings, Git defaults, GitHub sign-in (device code shown in the terminal), clone into `~/src/tools`, toolchains, Docker, uv, Python, Ansible tools, `code` link, then zsh and the DevOps tools. The Nerd Font is installed on Windows with winget. |
 | 5 | Restarts the distribution so that `wsl.conf` and the `docker` group take effect. |
 
 Options: `-Distro Ubuntu-24.04`, `-UserName <name>`, `-RepoUrl <url>`, `-NoOcr`, `-NoAnsible`,
-`-MirroredNetworking`.
+`-NoExtras`, `-MirroredNetworking`.
 
 When `.wslconfig` changed, run `wsl --shutdown` once: it stops every distribution, so the script
 leaves that to you.
@@ -126,11 +127,50 @@ uv tool install pre-commit            # permanent tool, in its own environment
 a project, `uv pip install` in a virtual environment, or `uv tool install` for a command.
 Ansible collections go with the playbooks: `ansible-galaxy collection install -r requirements.yml`.
 
+## Shell and tools
+
+zsh becomes the default shell, with suggestions from history (accept with the right arrow),
+syntax highlighting, shared history and a [Starship](https://starship.rs) prompt showing the git
+state, the Kubernetes context (in red for a context named `*prod*`), toolchain versions and the
+duration of slow commands. Select **JetBrainsMono Nerd Font** in Windows Terminal (profile >
+Appearance) and in VS Code (`terminal.integrated.fontFamily`) so its symbols render.
+
+The command-line tools come from [mise](https://mise.jdx.dev), which downloads each one from its
+project's release and verifies its checksum (about 1.2 GB in all). The list, with one line on each
+tool, is [`dotfiles/mise-tools.toml`](../scripts/dev-setup/dotfiles/mise-tools.toml):
+
+| Area | Tools |
+|---|---|
+| Shell | `fzf`, `zoxide`, `eza`, `bat`, `rg`, `fd`, `jq`, `yq`, `delta`, `direnv`, `tldr`, `glow`, `dust`, `btop`, `xh` |
+| Git and containers | `lazygit`, `lazydocker`, `dive`, `hadolint`, `pre-commit` |
+| Kubernetes | `kubectl`, `kubectx`, `kubens`, `k9s`, `helm`, `kustomize`, `stern`, `kind`, `kubeconform` |
+| Infrastructure as code | `tofu` (OpenTofu), `tflint` |
+| Security and supply chain | `syft`, `grype` (the scanner CI runs), `gitleaks`, `actionlint`, `shellcheck`, `sops`, `age` |
+| Architecture, performance, messaging | `d2`, `k6`, `kcat` (Kafka) |
+
+| Keys and aliases | Effect |
+|---|---|
+| `Ctrl-R` / `Ctrl-T` / `Alt-C` | Fuzzy search in history / files (with preview) / directories |
+| `z <part of a path>` | Jump to a directory visited before |
+| `ll`, `la`, `lt` | Listing with git status, hidden files, tree |
+| `k`, `kx`, `kn`, `tf`, `lg`, `lzd`, `dc`, `gs` | `kubectl`, `kubectx`, `kubens`, `tofu`, `lazygit`, `lazydocker`, `docker compose`, `git status` |
+
+Your own settings go in `~/.zshrc`, below its first line, and your own tools in
+`~/.config/mise/config.toml` (`mise use -g <tool>`). The files provisioned under
+`~/.config/dev-setup/` and `~/.config/mise/conf.d/` are overwritten on every run;
+`~/.config/starship.toml` is written once, then left to you. Git shows diffs through `delta`
+unless you set another `core.pager`.
+
+Some more worth a look, left out because they depend on your platforms: `mise use -g aws-cli`,
+`gcloud`, `argocd`, `terragrunt`, `helmfile`, `trivy` or `cosign`. The Azure CLI is not in mise:
+`uv tool install azure-cli`.
+
 ## Maintenance
 
 | Task | Command |
 |---|---|
 | Update every tool | `sudo apt update && sudo apt upgrade` |
+| Update the command-line tools | `mise upgrade` |
 | Update Python tools (Ansible...) and interpreters | `uv tool upgrade --all && uv python upgrade` |
 | Update uv | Bump `UV_VERSION` and its checksums in `provision.sh`, run it again |
 | Follow a toolchain bump, repair a machine | `scripts/dev-setup/provision.sh` again |

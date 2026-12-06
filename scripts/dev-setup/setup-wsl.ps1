@@ -28,6 +28,9 @@
 .PARAMETER NoAnsible
     Skips Ansible Development Tools (Python and uv are still installed).
 
+.PARAMETER NoExtras
+    Skips zsh, the DevOps command-line tools (mise) and the Nerd Font for the prompt.
+
 .PARAMETER MirroredNetworking
     Shares the Windows network interfaces with WSL (Windows 11 22H2+), the fix for most VPN issues.
 
@@ -43,6 +46,7 @@ param(
     [string]$RepoUrl = 'https://github.com/alexbosch3000/tools.git',
     [switch]$NoOcr,
     [switch]$NoAnsible,
+    [switch]$NoExtras,
     [switch]$MirroredNetworking
 )
 
@@ -156,6 +160,25 @@ function Set-WslConfig {
     }
 }
 
+function Install-NerdFont {
+    # The prompt (Starship) draws git, Kubernetes and language symbols from a Nerd Font, which must
+    # be installed on Windows, where the terminal renders the text. winget ships with Windows 11.
+    if ($NoExtras) { return }
+    $id = 'DEVCOM.JetBrainsMonoNerdFont'
+    if (-not (Get-Command winget.exe -ErrorAction SilentlyContinue)) {
+        Write-Warning "winget is not available: install a Nerd Font by hand (https://www.nerdfonts.com)."
+        return
+    }
+    & winget.exe list --id $id --exact --accept-source-agreements *> $null
+    if ($LASTEXITCODE -eq 0) {
+        Write-Step 'JetBrainsMono Nerd Font already installed'
+        return
+    }
+    Write-Step 'installing JetBrainsMono Nerd Font'
+    & winget.exe install --id $id --exact --silent --accept-source-agreements --accept-package-agreements
+    if ($LASTEXITCODE -ne 0) { Write-Warning "winget could not install $id (exit code $LASTEXITCODE)." }
+}
+
 function Disable-SparseDisk {
     # A distribution created while .wslconfig sets sparseVhd=true keeps a sparse disk even after the
     # setting is removed. Sparse disks have produced zero-filled files (Maven artifacts read as NUL
@@ -210,6 +233,7 @@ function Invoke-Provision([string]$User) {
     $provisionArgs = @('--repo-url', $RepoUrl)
     if ($NoOcr) { $provisionArgs += '--no-ocr' }
     if ($NoAnsible) { $provisionArgs += '--no-ansible' }
+    if ($NoExtras) { $provisionArgs += '--no-extras' }
 
     for ($attempt = 1; $attempt -le 2; $attempt++) {
         Write-Step "running provision.sh in $Distro as $User"
@@ -231,6 +255,7 @@ Write-Step 'updating WSL'
 Invoke-Wsl --update
 Invoke-Wsl --set-default-version 2
 Set-WslConfig
+Install-NerdFont
 Install-Distribution
 Disable-SparseDisk
 $linuxUser = Resolve-LinuxUser
@@ -244,4 +269,6 @@ Write-Host @"
 Open the distribution:   wsl -d $Distro
 Check an app:            cd ~/src/tools/apps/my-todo-list && make ci
 Edit with VS Code:       install the 'WSL' extension, then: code --remote wsl+$Distro /home/$linuxUser/src/tools
+Terminal font:           select 'JetBrainsMono Nerd Font' in Windows Terminal (profile > Appearance)
+                         and in VS Code (terminal.integrated.fontFamily) for the prompt symbols
 "@
