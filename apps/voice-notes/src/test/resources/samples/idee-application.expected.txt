@@ -1,0 +1,6 @@
+# Words the transcript must contain, one per line.
+# theme: Idées
+idée
+application
+notes vocales
+thème

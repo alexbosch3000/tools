@@ -1,0 +1,6 @@
+# Words the transcript must contain, one per line.
+# theme: Jardin
+tomates
+potager
+haie
+samedi
