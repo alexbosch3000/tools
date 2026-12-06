@@ -45,8 +45,9 @@ declare -rA UV_SHA256=(
   [x86_64]=f5721ccf97321af0b405ca7d615a830a332848e3dfb293bcd93e95c829ab37a9
   [aarch64]=0fde2c32458c8679c6abfd391a99a3c313527d777859ac2331aa9882bff0aa9e
 )
-# SDKMAN home, the location its installer and its documentation use.
-readonly SDKMAN_DIR=$HOME/.sdkman
+# SDKMAN home, the location its installer and its documentation use. Exported for its installer
+# and for sdkman-init.sh: bash refuses a VAR=value prefix on a readonly variable.
+declare -rx SDKMAN_DIR=$HOME/.sdkman
 # Default Python of the user, installed by uv. ansible-core 2.22 needs 3.13 or later.
 readonly PYTHON_VERSION=3.14
 
@@ -322,8 +323,7 @@ pinned_majors() {
 # Runs an SDKMAN command. sdkman-init.sh is not written for strict mode, so it is sourced in a
 # child bash without -e and -u; prompts are answered automatically and the exit code is sdk's.
 sdk_run() {
-  SDKMAN_DIR=$SDKMAN_DIR bash -c \
-    'set +eu; source "$SDKMAN_DIR/bin/sdkman-init.sh"; sdkman_auto_answer=true; sdk "$@"' sdk "$@"
+  bash -c 'set +eu; source "$SDKMAN_DIR/bin/sdkman-init.sh"; sdkman_auto_answer=true; sdk "$@"' sdk "$@"
 }
 
 # Keeps, from the SDKMAN Java identifiers on stdin, the Temurin builds of major $1, oldest first.
@@ -340,7 +340,7 @@ install_sdkman() {
   # from a file, never piped. rcupdate=false leaves the shell startup files to install_shell_env.
   work=$(mktemp -d)
   curl -fsSL --proto '=https' --tlsv1.2 -o "$work/install.sh" "https://get.sdkman.io?rcupdate=false"
-  SDKMAN_DIR=$SDKMAN_DIR bash "$work/install.sh" >>"$LOG_FILE"
+  bash "$work/install.sh" >>"$LOG_FILE"
   rm -rf "$work"
 }
 
