@@ -49,7 +49,7 @@ WITH_ANSIBLE=true
 
 LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dev-setup"
 LOG_FILE="$LOG_DIR/provision.log"
-APT_SOURCES_CHANGED=false
+APT_REFRESHED=false
 
 usage() {
   sed -n '2,19s/^# \{0,1\}//p' "$0"
@@ -125,14 +125,13 @@ is_installed() {
 }
 
 apt_refresh_if_needed() {
-  # Refreshes the package lists when a source changed or when they are older than a day
-  # (apt-get update rebuilds pkgcache.bin, so its age is the age of the lists).
-  local cache=/var/cache/apt/pkgcache.bin
-  if $APT_SOURCES_CHANGED || [[ ! -e $cache ]] || [[ -n $(find "$cache" -mmin +1440) ]]; then
-    info "refreshing package lists"
-    sudo apt-get update -qq
-    APT_SOURCES_CHANGED=false
-  fi
+  # Refreshes the package lists once per run, before the first install. Deciding from file
+  # dates instead would miss a repository declared by a run that stopped before its refresh,
+  # and APT would then silently pick the Ubuntu package over the vendor's.
+  $APT_REFRESHED && return 0
+  info "refreshing package lists"
+  sudo apt-get update -qq
+  APT_REFRESHED=true
 }
 
 apt_install() {
@@ -178,13 +177,12 @@ install_key() {
   fi
   sudo install -D -m 0644 "$work/key.gpg" "$dest"
   rm -rf "$work"
-  APT_SOURCES_CHANGED=true
 }
 
 # Declares an APT repository in the deb822 format, bound to its own key only.
 add_repo() {
   local name=$1 uri=$2 suite=$3 component=$4
-  if put_file "/etc/apt/sources.list.d/$name.sources" <<EOF
+  put_file "/etc/apt/sources.list.d/$name.sources" <<EOF || true
 Types: deb
 URIs: $uri
 Suites: $suite
@@ -192,7 +190,6 @@ Components: $component
 Architectures: $ARCH
 Signed-By: /etc/apt/keyrings/$name.gpg
 EOF
-  then APT_SOURCES_CHANGED=true; fi
 }
 
 configure_wsl() {
@@ -336,6 +333,11 @@ EOF
     apt_refresh_if_needed
     info "installing Node.js $major (found: ${current:-none})"
     sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends nodejs
+    # The Ubuntu archive also ships a nodejs package, older and without npm: fail loudly
+    # rather than leave the apps with the wrong toolchain.
+    current=$(node --version 2>/dev/null | sed -n 's/^v\([0-9]*\).*/\1/p') || true
+    [[ $current == "$major" ]] ||
+      die "Node.js ${current:-none} installed instead of $major: check 'apt-cache policy nodejs'"
   fi
 }
 
@@ -491,7 +493,7 @@ summary() {
     printf '  %-10s %s\n' python "$(python --version | cut -d' ' -f2) ($(command -v python))"
     if $WITH_ANSIBLE; then
       printf '  %-10s %s\n' ansible "$(ansible --version | head -1)"
-      printf '  %-10s %s\n' ansible-lint "$(ansible-lint --version 2>/dev/null | head -1)"
+      printf '  %-10s %s\n' ansible-lint "$(NO_COLOR=1 ansible-lint --version 2>/dev/null | head -1)"
     fi
     if $WITH_OCR; then printf '  %-10s %s\n' tesseract "$(tesseract --version 2>&1 | head -1)"; fi
   } | tee -a "$LOG_FILE"
