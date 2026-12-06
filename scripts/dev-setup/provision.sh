@@ -147,12 +147,20 @@ apt_install() {
   sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq --no-install-recommends "${missing[@]}"
 }
 
+# Prints the primary fingerprint of a key file, or nothing when gpg cannot read it: under
+# pipefail a failing gpg would abort the script, while the caller handles an unreadable key.
+# awk reads to the end instead of exiting early, so gpg never gets SIGPIPE.
+key_fingerprint() {
+  { GNUPGHOME=$1 gpg --show-keys --with-colons "$2" 2>/dev/null || true; } |
+    awk -F: '$1 == "fpr" && !found { print $10; found = 1 }'
+}
+
 # Installs a repository signing key after checking its fingerprint against the pinned one.
 install_key() {
   local name=$1 url=$2 fpr=$3 dest=/etc/apt/keyrings/$1.gpg work actual
   work=$(mktemp -d)
   if sudo test -s "$dest"; then
-    actual=$(GNUPGHOME=$work gpg --show-keys --with-colons "$dest" 2>/dev/null | awk -F: '$1 == "fpr" { print $10; exit }')
+    actual=$(key_fingerprint "$work" "$dest")
     if [[ $actual == "$fpr" ]]; then
       rm -rf "$work"
       return 0
@@ -160,7 +168,7 @@ install_key() {
   fi
   info "fetching the $name signing key"
   curl -fsSL --proto '=https' --tlsv1.2 "$url" -o "$work/key"
-  actual=$(GNUPGHOME=$work gpg --show-keys --with-colons "$work/key" 2>/dev/null | awk -F: '$1 == "fpr" { print $10; exit }')
+  actual=$(key_fingerprint "$work" "$work/key")
   [[ $actual == "$fpr" ]] || { rm -rf "$work"; die "$name key fingerprint is '$actual', expected '$fpr'"; }
   # APT reads binary keyrings everywhere; armored keys are converted once here.
   if grep -q -- '-----BEGIN PGP' "$work/key"; then
@@ -322,7 +330,8 @@ Package: nodejs
 Pin: origin deb.nodesource.com
 Pin-Priority: 600
 EOF
-  current=$(node --version 2>/dev/null | sed -n 's/^v\([0-9]*\).*/\1/p')
+  # Node.js is absent on a first run: an empty version, not an error.
+  current=$(node --version 2>/dev/null | sed -n 's/^v\([0-9]*\).*/\1/p') || true
   if [[ $current != "$major" ]]; then
     apt_refresh_if_needed
     info "installing Node.js $major (found: ${current:-none})"
@@ -403,7 +412,8 @@ install_ansible() {
   # ansible-core, ansible-lint, ansible-navigator, molecule, ansible-creator, ansible-builder.
   # uv puts it in one isolated virtual environment and links its commands into ~/.local/bin;
   # `uv tool upgrade --all` upgrades it.
-  if ! uv tool list 2>/dev/null | grep -q '^ansible-dev-tools '; then
+  # grep reads the whole list (no -q): an early exit would make uv fail with SIGPIPE under pipefail.
+  if ! uv tool list 2>/dev/null | grep '^ansible-dev-tools ' >/dev/null; then
     info "installing Ansible Development Tools with uv"
     uv tool install --quiet --python "$PYTHON_VERSION" ansible-dev-tools \
       --with-executables-from ansible-core,ansible-lint,ansible-navigator,ansible-builder,ansible-creator,molecule
