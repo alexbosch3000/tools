@@ -171,6 +171,7 @@ Some more worth a look, left out because they depend on your platforms: `mise us
 |---|---|
 | Update every tool | `sudo apt update && sudo apt upgrade` |
 | Update the command-line tools | `mise upgrade` |
+| Check the setup scripts after changing them | `shellcheck -x scripts/dev-setup/*.sh scripts/dev-setup/tests/*.sh`, then `bash scripts/dev-setup/tests/apt-refresh.test.sh` |
 | Update Python tools (Ansible...) and interpreters | `uv tool upgrade --all && uv python upgrade` |
 | Update uv | Bump `UV_VERSION` and its checksums in `provision.sh`, run it again |
 | Follow a toolchain bump, repair a machine | `scripts/dev-setup/provision.sh` again |

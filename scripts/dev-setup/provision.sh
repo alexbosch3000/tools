@@ -56,7 +56,7 @@ WITH_EXTRAS=true
 
 LOG_DIR="${XDG_STATE_HOME:-$HOME/.local/state}/dev-setup"
 LOG_FILE="$LOG_DIR/provision.log"
-APT_REFRESHED=false
+APT_STALE=true
 
 usage() {
   sed -n '2,20s/^# \{0,1\}//p' "$0"
@@ -133,13 +133,14 @@ is_installed() {
 }
 
 apt_refresh_if_needed() {
-  # Refreshes the package lists once per run, before the first install. Deciding from file
-  # dates instead would miss a repository declared by a run that stopped before its refresh,
-  # and APT would then silently pick the Ubuntu package over the vendor's.
-  $APT_REFRESHED && return 0
+  # Refreshes the package lists before the first install of a run, and again after a repository
+  # or key changed. File dates are not used: they would miss a repository declared by a run that
+  # stopped before its refresh, and APT would then silently pick the Ubuntu package over the
+  # vendor's, or not find the vendor's package at all.
+  $APT_STALE || return 0
   info "refreshing package lists"
   sudo apt-get update -qq
-  APT_REFRESHED=true
+  APT_STALE=false
 }
 
 apt_install() {
@@ -184,13 +185,14 @@ install_key() {
     cp "$work/key" "$work/key.gpg"
   fi
   sudo install -D -m 0644 "$work/key.gpg" "$dest"
+  APT_STALE=true
   rm -rf "$work"
 }
 
 # Declares an APT repository in the deb822 format, bound to its own key only.
 add_repo() {
   local name=$1 uri=$2 suite=$3 component=$4
-  put_file "/etc/apt/sources.list.d/$name.sources" <<EOF || true
+  if put_file "/etc/apt/sources.list.d/$name.sources" <<EOF
 Types: deb
 URIs: $uri
 Suites: $suite
@@ -198,6 +200,7 @@ Components: $component
 Architectures: $ARCH
 Signed-By: /etc/apt/keyrings/$name.gpg
 EOF
+  then APT_STALE=true; fi
 }
 
 configure_wsl() {
