@@ -1,0 +1,108 @@
+# sky-chart
+
+Calculate, visualise in 3D and understand a natal chart (astral chart) for any date between 1 January 1900 and 31 December 2030. Static single-page application: every computation runs in the browser, no backend, no data sent anywhere. The interface is in French.
+
+| | |
+|---|---|
+| Stack | Node.js 26, TypeScript, React 19, Vite, Three.js, Astronomy Engine, Vitest, ESLint |
+| Runtime | NGINX (unprivileged) serving static files on port `8080` |
+| Image | `ghcr.io/alexbosch3000/tools/sky-chart` |
+| CI/CD | [`.github/workflows/app-sky-chart.yml`](../../.github/workflows/app-sky-chart.yml) |
+
+## Usage
+
+```bash
+make install     # npm ci
+make run         # dev server on http://localhost:5173
+make ci          # lint (tsc + ESLint), test, audit, build: same checks as CI
+make image       # build the container image sky-chart:local
+make image-run   # serve the image on http://localhost:8080
+make smoke       # start the hardened image and check /healthz
+```
+
+## Features
+
+| View | What it shows |
+|---|---|
+| Explorer en 3D | The celestial sphere around the Earth, built in six steps (bodies, ecliptic and zodiac, horizon and angles, houses, aspects, free view) with explanations computed from the chart. Camera presets: overview, facing the ecliptic, from the birth place; sky-fixed or horizon-fixed frame. |
+| Carte du ciel | Chart wheel, positions (sign, house, speed, altitude, dignity), angles and cusps, aspect grid. Bi-wheel in transit mode. |
+| Système solaire | Heliocentric view with geocentric lines of sight: retrograde motion as a perspective effect. |
+| Analyse | Sun, Moon, Ascendant and its ruler; balance of elements and modes; hemispheres; Moon phase; figures (grand trine, T-square, grand cross, yod) and stelliums; dignities; tightest aspects; house rulers; planet-by-planet keywords. |
+| Évolution | Sensitivity of the Ascendant, Midheaven, Moon and houses to the birth time; planetary longitudes over time with retrograde loops; dated events (ingresses, stations, angle changes, house ingresses and exact transits). |
+| Apprendre | A-to-Z course linked to the views, glossary, precision and limits. |
+
+The time bar moves the displayed moment by steps (minute to year), plays it forward or backward at 1 min/s to 1 year/s, or jumps to a date. Two modes: *Thème recalculé* recomputes the whole chart for the moment at the birth place (the houses turn once a day); *Transits* keeps the natal chart and moves the current planets around it. Keyboard: `Space` play/pause, `←`/`→` one step, `Home` back to birth.
+
+Birth input: place search over GeoNames (cities over 15,000 inhabitants worldwide, over 1,000 in French-speaking countries) or coordinates (`48.85, 2.35`, `48°51'N 2°21'E`); time zone detected from the coordinates, historical IANA offsets with daylight-saving gaps and overlaps reported, manual UTC offset or local mean time when the database is wrong for the period.
+
+Settings: house system (Placidus, Koch, Porphyry, Regiomontanus, Campanus, equal, whole sign), true or mean node, displayed bodies and points (planets, node, Lilith, Part of Fortune), aspects and orb tolerance, wheel orientation, 3D layers and latitude exaggeration.
+
+## Configuration
+
+| Variable | Scope | Default | Description |
+|---|---|---|---|
+| `BASE_PATH` | build time (`make build BASE_PATH=/tools/`) | `/` | Public path the app is served from, for a deployment under a sub-path. |
+| `IMAGE_TAG` | `docker-compose.yml` | `latest` | Image tag to run; use a `sha-<commit>` tag to pin a version. |
+| `HOST_PORT` | `docker-compose.yml` | `8083` | Port published on the Docker host. |
+
+## Deploy on a Synology NAS
+
+[`docker-compose.yml`](docker-compose.yml) runs the published image with the same hardening as `make image-run` (read-only filesystem, no capabilities, log rotation). Copy it with [`.env.example`](.env.example) renamed to `.env` to the NAS and follow [docs/synology.md](../../docs/synology.md). The app then answers on `http://<nas>:8083`.
+
+## Operations
+
+| Endpoint | Purpose |
+|---|---|
+| `GET /healthz` | Liveness and readiness probe, returns `{"status":"UP"}`. Not logged. |
+| `GET /*` | Application; unknown paths fall back to `index.html`. |
+
+- Access logs: one JSON object per request on stdout; errors on stderr.
+- The container runs as UID `101` and works with a read-only root filesystem when `/tmp` is writable (`emptyDir` on Kubernetes).
+- Security headers (CSP without inline scripts, `nosniff`, referrer and permissions policies) are defined in [`nginx/security-headers.conf`](nginx/security-headers.conf). Text assets are served gzip-compressed.
+- Fingerprinted files under `/assets/` are cached for one year; `index.html` is always revalidated, so a new deployment is picked up on the next page load.
+- First load: about 300 kB compressed for the application; the list of places (about 530 kB compressed) and the time-zone lookup (about 30 kB) load only when the birth form needs them. The 3D views need WebGL; without it they show a notice and the other views keep working.
+
+## Data
+
+- The current chart, the saved charts and the settings live in the browser under the `localStorage` key `sky-chart:v1`, validated on every read. Clearing site data deletes them; they are not shared across browsers or devices.
+- *Partager* copies a link carrying the birth data in the URL fragment (`#t=...`, base64url JSON). Browsers never send the fragment to the server, but whoever receives the link reads the birth data: share it knowingly. The fragment is removed from the address bar once read.
+
+## Accuracy
+
+| Quantity | Source | Checked against the Swiss Ephemeris |
+|---|---|---|
+| Sun, Moon, planets (apparent geocentric, true ecliptic of date) | [Astronomy Engine](https://github.com/cosinekitty/astronomy) (VSOP87, Brown lunar theory, Pluto by numerical integration) | within 0.02° |
+| True node (osculating), mean node, mean Lilith (mean apogee projected on the ecliptic) | Lunar state vector; Meeus, *Astronomical Algorithms* | within 0.05°, 0.01°, 0.05° |
+| Ascendant, Midheaven, cusps of every house system | Formulas of the Swiss Ephemeris, ported | within 0.01° |
+
+The reference values in [`src/astro/fixtures/swisseph.json`](src/astro/fixtures/swisseph.json) cover 1905 to 2029 and both hemispheres, including a place inside the Arctic Circle. They were produced with pyswisseph 2.10.3.2 by [`scripts/swisseph-fixtures.py`](scripts/swisseph-fixtures.py), an offline tool that CI does not run.
+
+Limits:
+
+- Tropical zodiac and geocentric positions only; no sidereal zodiac, no asteroids or Chiron.
+- Placidus and Koch are undefined inside the polar circles: Porphyry is used and the interface says so.
+- Legal time comes from the browser's IANA database. Before 1970 it can be incomplete for some countries (for example Alsace-Moselle 1900-1918, wartime offsets): check the UT instant shown in the birth form and use a manual offset when needed.
+- In 3D, latitudes are exaggerated by default (setting), the Moon's distance and planet sizes are not to scale, and the far star field is decorative; the 40 bright stars are placed from their J2000 coordinates, precessed to the date.
+- Astrology is a symbolic tradition without demonstrated predictive power; the texts are traditional keywords, not personalised interpretations.
+
+## Third-party data
+
+| Data | Licence |
+|---|---|
+| Places: [GeoNames](https://www.geonames.org) via `all-the-cities`, embedded at build time | CC BY 4.0, credited in the page footer |
+| Time zone boundaries: `@photostructure/tz-lookup` (timezone-boundary-builder) | CC0 / ODbL data, MIT code |
+| Land outlines: [Natural Earth](https://www.naturalearthdata.com) via `world-atlas` | Public domain |
+
+## Layout
+
+```
+src/
+├── astro/        # pure computation: ephemeris, houses, time zones, aspects, analysis, timeline; *.test.ts
+├── state/        # birth input, persistence, time travel
+├── content/      # French texts: meanings, lessons, glossary
+├── wheel/        # chart wheel geometry
+├── three/        # Three.js scenes: celestial sphere, solar system
+└── components/   # React views and dialogs
+scripts/          # Vite plugin embedding the list of places; Swiss Ephemeris fixture generator
+nginx/            # runtime web server configuration
+```

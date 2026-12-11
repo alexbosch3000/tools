@@ -1,0 +1,44 @@
+# CI/CD for apps/sky-chart: verify and scan on every change, then publish the
+# image to GHCR from the default branch.
+name: app-sky-chart
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - apps/sky-chart/**
+      - .github/workflows/app-sky-chart.yml
+      - .github/workflows/reusable-node.yml
+      - .github/workflows/reusable-container.yml
+  pull_request:
+    paths:
+      - apps/sky-chart/**
+      - .github/workflows/app-sky-chart.yml
+      - .github/workflows/reusable-node.yml
+      - .github/workflows/reusable-container.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  verify:
+    uses: ./.github/workflows/reusable-node.yml
+    with:
+      app: sky-chart
+
+  container:
+    needs: verify
+    uses: ./.github/workflows/reusable-container.yml
+    permissions:
+      contents: read
+      packages: write
+      id-token: write
+      attestations: write
+    with:
+      app: sky-chart
+      push: ${{ github.ref == 'refs/heads/main' }}

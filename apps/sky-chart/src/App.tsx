@@ -1,0 +1,240 @@
+// Application shell: birth data, preferences, time travel, navigation between views and dialogs.
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { computeChart, transitAspects } from './astro/chart'
+import { offsetAt as zoneOffsetAt } from './astro/time'
+import type { ViewId } from './content/lessons'
+import { formatLocal } from './format'
+import { decodeShare, EXAMPLE_BIRTH, encodeShare, resolveBirth, type BirthInput } from './state/birth'
+import { loadState, saveState, type Preferences, type SavedChart } from './state/storage'
+import { shiftTime, SPEEDS, type StepUnit } from './state/timeTravel'
+import { useTimeTravel } from './state/useTimeTravel'
+import { AnalysisView } from './components/AnalysisView'
+import { BirthDialog } from './components/BirthDialog'
+import { ChartView } from './components/ChartView'
+import { EvolutionView } from './components/EvolutionView'
+import { ExplorerView } from './components/ExplorerView'
+import { LearnView } from './components/LearnView'
+import { SavedDialog } from './components/SavedDialog'
+import { SettingsDialog } from './components/SettingsDialog'
+import { SolarView } from './components/SolarView'
+import { TimeBar, type Mode } from './components/TimeBar'
+
+const TABS: readonly { id: ViewId; label: string; hint: string }[] = [
+  { id: 'explorer', label: 'Explorer en 3D', hint: 'Construire le thème pas à pas sur la sphère céleste' },
+  { id: 'chart', label: 'Carte du ciel', hint: 'Roue, positions, maisons et aspects' },
+  { id: 'solar', label: 'Système solaire', hint: 'Vue héliocentrique et rétrogradations' },
+  { id: 'analysis', label: 'Analyse', hint: 'Synthèse : trio, équilibres, figures, maîtrises' },
+  { id: 'evolution', label: 'Évolution', hint: 'Sensibilité à l’heure, éphémérides, événements' },
+  { id: 'learn', label: 'Apprendre', hint: 'Cours de A à Z et glossaire' },
+]
+
+type Dialog = 'birth' | 'settings' | 'saved' | null
+
+/** Reads a birth shared through the URL fragment once, then removes it from the address bar. */
+function initialState() {
+  const stored = loadState()
+  const match = /^#t=([A-Za-z0-9_-]+)$/.exec(window.location.hash)
+  const shared = match ? decodeShare(match[1]) : null
+  if (match) history.replaceState(null, '', window.location.pathname + window.location.search)
+  const birth = shared ?? stored.current
+  return { stored, birth: birth ?? EXAMPLE_BIRTH, isExample: !birth }
+}
+
+/** Keys already meaningful to the focused element: text fields and sliders use arrows, buttons use Space. */
+const handledByTarget = (target: EventTarget | null, key: string) =>
+  target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)
+    || (key === ' ' && target.tagName === 'BUTTON'))
+
+export function App() {
+  const [initial] = useState(initialState)
+  const [birth, setBirth] = useState<BirthInput>(initial.birth)
+  const [isExample, setIsExample] = useState(initial.isExample)
+  const [saved, setSaved] = useState<SavedChart[]>(initial.stored.saved)
+  const [prefs, setPrefs] = useState<Preferences>(initial.stored.preferences)
+  const [view, setView] = useState<ViewId>('explorer')
+  const [step, setStep] = useState(6)
+  const [mode, setMode] = useState<Mode>('recast')
+  const [selected, setSelected] = useState<string | null>(null)
+  const [dialog, setDialog] = useState<Dialog>(initial.isExample ? 'birth' : null)
+  const [unit, setUnit] = useState<StepUnit>('hour')
+  const [toast, setToast] = useState<string | null>(null)
+
+  const resolved = useMemo(() => resolveBirth(birth) ?? resolveBirth(EXAMPLE_BIRTH)!, [birth])
+  const birthMs = resolved.utcMs
+  const travel = useTimeTravel(birthMs)
+  const currentMs = birthMs + travel.offsetMs
+  const place = useMemo(() => ({ lat: birth.lat, lon: birth.lon }), [birth.lat, birth.lon])
+  const settings = prefs.chart
+
+  const natal = useMemo(() => computeChart(birthMs, place, settings), [birthMs, place, settings])
+  const moving = useMemo(
+    () => (travel.offsetMs === 0 ? natal : computeChart(currentMs, place, settings, mode === 'transit' ? natal.houses : undefined)),
+    [natal, currentMs, place, settings, mode, travel.offsetMs],
+  )
+  const transitMode = mode === 'transit' && travel.offsetMs !== 0
+  const wheelChart = transitMode ? natal : moving
+  const transit = transitMode ? moving : null
+  const crossAspects = useMemo(() => (transit ? transitAspects(transit, natal, settings) : []), [transit, natal, settings])
+
+  const offsetAt = useCallback((utcMs: number) => zoneOffsetAt(utcMs, birth.zone, birth.lon), [birth.zone, birth.lon])
+  // During playback the costly evolution charts follow the time in coarse steps (half a second of simulated time).
+  const quantum = SPEEDS[travel.speedIndex].msPerSecond / 2
+  const evolutionMs = travel.playing ? Math.round(currentMs / quantum) * quantum : currentMs
+
+  useEffect(() => {
+    saveState({ current: isExample ? null : birth, saved, preferences: prefs })
+  }, [birth, isExample, saved, prefs])
+
+  useEffect(() => {
+    if (!toast) return undefined
+    const timer = window.setTimeout(() => setToast(null), 2500)
+    return () => window.clearTimeout(timer)
+  }, [toast])
+
+  const { setOffset, setPlaying, playing } = travel
+  useEffect(() => {
+    const onKey = (e: KeyboardEvent) => {
+      if (dialog || e.altKey || e.ctrlKey || e.metaKey || handledByTarget(e.target, e.key)) return
+      if (e.key === ' ') setPlaying(!playing)
+      else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+        setPlaying(false)
+        setOffset(shiftTime(currentMs, unit, e.key === 'ArrowRight' ? 1 : -1) - birthMs)
+      } else if (e.key === 'Home') {
+        setPlaying(false)
+        setOffset(0)
+      } else return
+      e.preventDefault()
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [dialog, playing, setPlaying, setOffset, currentMs, birthMs, unit])
+
+  const openBirth = (next: BirthInput) => {
+    setBirth(next)
+    setIsExample(false)
+    setSelected(null)
+    setPlaying(false)
+    setOffset(0)
+    setDialog(null)
+  }
+  const showExample = () => {
+    setBirth(EXAMPLE_BIRTH)
+    setIsExample(true)
+    setPlaying(false)
+    setOffset(0)
+    setDialog(null)
+  }
+  const navigate = (next: ViewId, nextStep?: number) => {
+    setView(next)
+    if (nextStep) setStep(nextStep)
+    window.scrollTo({ top: 0 })
+  }
+  const share = () => {
+    const url = `${window.location.origin}${window.location.pathname}#t=${encodeShare(birth)}`
+    navigator.clipboard?.writeText(url).then(
+      () => setToast('Lien copié : il contient les données de naissance.'),
+      () => setToast('Copie impossible : autorisez l’accès au presse-papiers.'),
+    )
+  }
+  const saveCurrent = () => setSaved((list) => [...list, { id: crypto.randomUUID(), birth }])
+  const select = (id: string | null) => setSelected((current) => (id === current ? null : id))
+
+  const bodies = prefs.bodies
+  const aspects = wheelChart.aspects
+  const birthLocal = formatLocal(birthMs, resolved.offsetMinutes)
+
+  return (
+    <div className="app">
+      <header className="header">
+        <div className="header__brand">
+          <svg viewBox="0 0 32 32" aria-hidden="true" className="header__logo"><use href="#logo" /></svg>
+          <h1>Carte du ciel</h1>
+        </div>
+        <button type="button" className="header__birth" onClick={() => setDialog('birth')} title="Modifier les données de naissance">
+          <strong>{isExample ? 'Exemple' : birth.name || 'Thème'}</strong>
+          <span>{birth.timeUnknown ? `${birth.date} (heure inconnue)` : birthLocal} · {birth.placeLabel}</span>
+        </button>
+        <div className="header__actions">
+          <button type="button" className="button button--primary" onClick={() => setDialog('birth')}>Nouveau thème</button>
+          <button type="button" className="button" onClick={() => setDialog('saved')}>Enregistrés{saved.length ? ` (${saved.length})` : ''}</button>
+          <button type="button" className="button" onClick={share}>Partager</button>
+          <button type="button" className="button" onClick={() => setDialog('settings')}>Réglages</button>
+        </div>
+      </header>
+
+      <nav className="tabs" aria-label="Vues">
+        {TABS.map((tab) => (
+          <button key={tab.id} type="button" className="tabs__tab" aria-current={view === tab.id ? 'page' : undefined} title={tab.hint} onClick={() => navigate(tab.id)}>
+            {tab.label}
+          </button>
+        ))}
+      </nav>
+
+      {isExample && view !== 'learn' && (
+        <p className="notice notice--banner">
+          Thème d’exemple (Paris, 1er janvier 2000 à midi).{' '}
+          <button type="button" className="link-button" onClick={() => setDialog('birth')}>Saisir une naissance</button>
+        </p>
+      )}
+
+      <main className="main">
+        {view === 'explorer' && (
+          <ExplorerView
+            chart={moving} wheelChart={wheelChart} transit={transit} aspects={aspects} crossAspects={crossAspects}
+            bodies={bodies} layers={prefs.layers} latitudeScale={prefs.latitudeScale} orientation={prefs.wheelOrientation}
+            timeUnknown={birth.timeUnknown} step={step} onStep={setStep} selected={selected} onSelect={select}
+          />
+        )}
+        {view === 'chart' && (
+          <ChartView
+            wheelChart={wheelChart} transit={transit} aspects={aspects} crossAspects={crossAspects} bodies={bodies}
+            orientation={prefs.wheelOrientation} timeUnknown={birth.timeUnknown} selected={selected} onSelect={select}
+          />
+        )}
+        {view === 'solar' && <SolarView chart={moving} bodies={bodies} selected={selected} />}
+        {view === 'analysis' && (
+          <AnalysisView chart={wheelChart} timeUnknown={birth.timeUnknown} onSelect={(id) => { setSelected(id); navigate('chart') }} />
+        )}
+        {view === 'evolution' && (
+          <EvolutionView
+            natal={natal} birthMs={birthMs} currentMs={evolutionMs} place={place} settings={settings} bodies={bodies}
+            mode={mode} offsetAt={offsetAt} onJump={(utcMs) => { setPlaying(false); setOffset(utcMs - birthMs) }}
+          />
+        )}
+        {view === 'learn' && <LearnView onNavigate={navigate} />}
+      </main>
+
+      {view !== 'learn' && (
+        <TimeBar
+          birthMs={birthMs} currentMs={currentMs} travel={travel} mode={mode} onMode={setMode}
+          zone={birth.zone} longitude={birth.lon} offsetAt={offsetAt} unit={unit} onUnit={setUnit}
+        />
+      )}
+
+      <footer className="footer">
+        <span>Éphémérides : Astronomy Engine · Lieux : GeoNames (CC BY 4.0) · Fonds de carte : Natural Earth</span>
+        <span>Calculs effectués dans le navigateur, aucune donnée transmise.</span>
+      </footer>
+
+      {dialog === 'birth' && (
+        <BirthDialog open initial={birth} onSubmit={openBirth} onClose={() => setDialog(null)} onExample={showExample} />
+      )}
+      {dialog === 'settings' && <SettingsDialog prefs={prefs} onChange={setPrefs} onClose={() => setDialog(null)} />}
+      {dialog === 'saved' && (
+        <SavedDialog
+          saved={saved} current={birth} onOpen={openBirth} onSave={saveCurrent}
+          onDelete={(id) => setSaved((list) => list.filter((s) => s.id !== id))} onClose={() => setDialog(null)}
+        />
+      )}
+      {toast && <div className="toast" role="status">{toast}</div>}
+      <svg width="0" height="0" className="sr-only" aria-hidden="true">
+        <symbol id="logo" viewBox="0 0 32 32">
+          <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" strokeWidth="2" />
+          <circle cx="16" cy="16" r="7" fill="none" stroke="currentColor" strokeWidth="1.2" opacity="0.6" />
+          <path d="M3 16h26M16 3v26" stroke="currentColor" strokeWidth="1" opacity="0.5" />
+          <circle cx="25" cy="10" r="2.4" fill="currentColor" />
+        </symbol>
+      </svg>
+    </div>
+  )
+}

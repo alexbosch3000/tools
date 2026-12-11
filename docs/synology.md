@@ -31,6 +31,10 @@ To reach it over HTTPS, add a rule in Control Panel → Login Portal → Advance
 
 Tasks are stored in each browser's `localStorage`: they are not shared between devices, nor with the GitHub Pages version of the app.
 
+## sky-chart
+
+It answers on `http://<nas>:8083` (`HOST_PORT`), with `GET /healthz` for Container Manager. Like my-todo-list it is a static site: put an HTTPS reverse proxy rule in front of it rather than forwarding the port on the router. Charts and settings stay in each browser's `localStorage`.
+
 ## family-hub
 
 It answers on `http://<nas>:8081` (`HOST_PORT`). The database lives in `DATA_DIR`, which must exist and belong to the account in `PUID:PGID` before the first start:
