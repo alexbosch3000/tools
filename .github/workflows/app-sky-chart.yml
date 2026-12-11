@@ -1,5 +1,5 @@
-# CI/CD for apps/sky-chart: verify and scan on every change, then publish the
-# image to GHCR from the default branch.
+# CI/CD for apps/sky-chart: verify and scan on every change, then, from the default branch,
+# publish the image to GHCR and the site to GitHub Pages.
 name: app-sky-chart
 
 on:
@@ -10,12 +10,14 @@ on:
       - .github/workflows/app-sky-chart.yml
       - .github/workflows/reusable-node.yml
       - .github/workflows/reusable-container.yml
+      - .github/workflows/reusable-pages.yml
   pull_request:
     paths:
       - apps/sky-chart/**
       - .github/workflows/app-sky-chart.yml
       - .github/workflows/reusable-node.yml
       - .github/workflows/reusable-container.yml
+      - .github/workflows/reusable-pages.yml
   workflow_dispatch:
 
 permissions:
@@ -30,6 +32,7 @@ jobs:
     uses: ./.github/workflows/reusable-node.yml
     with:
       app: sky-chart
+      pages: true
 
   container:
     needs: verify
@@ -42,3 +45,13 @@ jobs:
     with:
       app: sky-chart
       push: ${{ github.ref == 'refs/heads/main' }}
+
+  # GitHub Pages owner: move this job and `pages: true` to another app's workflow to hand Pages over.
+  pages:
+    if: github.ref == 'refs/heads/main'
+    needs: [verify, container]
+    uses: ./.github/workflows/reusable-pages.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
