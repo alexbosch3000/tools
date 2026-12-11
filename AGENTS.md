@@ -11,7 +11,9 @@ A monorepo of independent applications. Each app lives in `apps/<app>/`, has its
 ├── apps/<app>/              # one independent application per directory
 ├── docs/
 │   ├── app-contract.md      # what every app must provide (read before creating or changing an app)
-│   └── ci-cd.md             # pipelines, images, deployment, repository settings
+│   ├── ci-cd.md             # pipelines, images, deployment, repository settings
+│   └── dev-environment.md   # workstation setup
+├── scripts/dev-setup/       # idempotent workstation setup: WSL (PowerShell), then Ubuntu (bash)
 ├── .github/
 │   ├── workflows/
 │   │   ├── app-<app>.yml    # one entry-point workflow per app

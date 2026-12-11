@@ -1,0 +1,28 @@
+# Starship prompt, copied to ~/.config/starship.toml only when absent: edit it freely (https://starship.rs/config/).
+# The symbols need a Nerd Font in the terminal; setup-wsl.ps1 installs JetBrainsMono Nerd Font.
+
+# Slow commands (git in a large repository, a remote cluster) must not freeze the prompt.
+command_timeout = 1000
+add_newline = true
+
+[directory]
+truncation_length = 4
+truncate_to_repo = true
+
+[cmd_duration]
+min_time = 3_000
+
+# Off by default in Starship: shown here because acting on the wrong cluster is costly. The
+# production contexts stand out in red.
+[kubernetes]
+disabled = false
+format = '[$symbol$context( \($namespace\))]($style) '
+contexts = [
+  { context_pattern = ".*prod.*", style = "bold red" },
+]
+
+[docker_context]
+only_with_files = true
+
+[status]
+disabled = false

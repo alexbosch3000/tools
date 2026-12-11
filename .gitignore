@@ -15,6 +15,7 @@ coverage/
 .idea/
 .vscode/*
 !.vscode/extensions.json
+.cache/
 *.swp
 .DS_Store
 
