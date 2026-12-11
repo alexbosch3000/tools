@@ -1,0 +1,119 @@
+// "Learn" course: reading a chart from A to Z, each lesson linked to the view that illustrates it.
+import type { Layers } from '../state/storage'
+
+export type ViewId = 'explorer' | 'chart' | 'solar' | 'analysis' | 'evolution' | 'learn'
+
+export interface Lesson {
+  title: string
+  paragraphs: string[]
+  /** View that illustrates the lesson, with the construction step to show in the explorer. */
+  view: ViewId
+  step?: number
+}
+
+export const LESSONS: readonly Lesson[] = [
+  {
+    title: '1. Le ciel vu depuis la Terre',
+    paragraphs: [
+      'Un thème astral est une photographie du ciel à un instant et en un lieu précis. Les astres sont à des distances très différentes, mais on ne retient que leur direction : on les projette sur une sphère imaginaire centrée sur la Terre, la sphère céleste.',
+      'La Terre tourne sur elle-même en un jour sidéral (23 h 56 min) : vu du sol, tout le ciel semble tourner d’Est en Ouest. En parallèle, chaque planète avance lentement sur sa propre orbite.',
+    ],
+    view: 'explorer', step: 1,
+  },
+  {
+    title: '2. Écliptique et zodiaque',
+    paragraphs: [
+      'L’écliptique est le chemin annuel apparent du Soleil. Les planètes tournant à peu près dans le même plan, elles restent près de ce cercle. On repère un astre par sa longitude écliptique, de 0° à 360°, comptée depuis le point vernal (équinoxe de mars).',
+      'Le zodiaque tropical découpe l’écliptique en 12 signes de 30°. Il est attaché aux saisons, pas aux étoiles : à cause de la précession des équinoxes, le signe du Bélier est aujourd’hui en grande partie devant la constellation des Poissons.',
+      'Le thème ne garde que la longitude : la latitude des astres est mise de côté. Dans la vue 3D, l’option « latitudes amplifiées » montre cet écart, puis le trait pointillé indique la projection sur l’écliptique.',
+    ],
+    view: 'explorer', step: 2,
+  },
+  {
+    title: '3. Planètes et points calculés',
+    paragraphs: [
+      'Les luminaires (Soleil, Lune) et les planètes personnelles (Mercure, Vénus, Mars) changent vite de signe : ils décrivent l’individu. Jupiter et Saturne (planètes sociales) restent 1 à 2,5 ans par signe ; Uranus, Neptune et Pluton (transpersonnelles) plusieurs années, et marquent des générations.',
+      'Les nœuds lunaires, Lilith et la Part de Fortune ne sont pas des corps célestes mais des points géométriques : intersections et apogée de l’orbite lunaire, ou combinaison de l’Ascendant, du Soleil et de la Lune.',
+    ],
+    view: 'explorer', step: 2,
+  },
+  {
+    title: '4. Horizon, Ascendant et Milieu du Ciel',
+    paragraphs: [
+      'L’horizon du lieu coupe l’écliptique en deux points : l’Ascendant, qui se lève à l’Est, et le Descendant, qui se couche à l’Ouest. Le méridien la coupe au Milieu du Ciel (MC) et au Fond du Ciel (FC).',
+      'Ces quatre angles dépendent de l’heure et du lieu exacts. L’Ascendant parcourt tout le zodiaque en un jour : il change de signe toutes les deux heures environ, plus ou moins vite selon le signe et la latitude. Quelques minutes d’erreur sur l’heure suffisent parfois à changer de signe Ascendant : l’onglet Évolution le montre.',
+    ],
+    view: 'explorer', step: 3,
+  },
+  {
+    title: '5. Les maisons',
+    paragraphs: [
+      'Les maisons découpent le ciel local en 12 secteurs, à partir des angles. La maison I commence à l’Ascendant et les maisons se suivent sous l’horizon (I à VI) puis au-dessus (VII à XII). Une planète en maison X était haute dans le ciel, une planète en maison IV sous les pieds.',
+      'Il existe plusieurs méthodes de domification. Placidus (la plus répandue) partage le temps que met chaque degré à aller de l’horizon au méridien ; Porphyre partage simplement chaque quadrant en trois ; les maisons égales comptent 30° depuis l’Ascendant. Au-delà des cercles polaires, Placidus et Koch ne sont pas définis.',
+    ],
+    view: 'explorer', step: 4,
+  },
+  {
+    title: '6. Les aspects',
+    paragraphs: [
+      'Un aspect est un angle remarquable entre deux astres le long de l’écliptique : conjonction (0°), sextile (60°), carré (90°), trigone (120°), opposition (180°), et des aspects mineurs. On tolère un écart, l’orbe, plus large pour le Soleil et la Lune.',
+      'Un aspect est appliquant quand l’astre le plus rapide se rapproche de l’angle exact, séparant quand il s’en éloigne. Certaines figures combinent plusieurs aspects : grand trigone, carré en T, grand carré, Yod.',
+    ],
+    view: 'explorer', step: 5,
+  },
+  {
+    title: '7. Dignités et maîtrises',
+    paragraphs: [
+      'Chaque signe a un maître : Mars pour le Bélier, Vénus pour le Taureau… Une planète dans un signe qu’elle gouverne est en domicile ; dans le signe opposé, en exil. La tradition ajoute l’exaltation et la chute.',
+      'Le maître du signe de l’Ascendant, ou maître d’Ascendant, et sa position (signe, maison) sont souvent lus comme un fil conducteur du thème. Les maîtres de chaque maison relient les domaines de vie entre eux.',
+    ],
+    view: 'analysis',
+  },
+  {
+    title: '8. Le temps qui passe',
+    paragraphs: [
+      'En faisant avancer le temps, le thème recalculé montre la rotation de la Terre (les maisons défilent en un jour) et le mouvement propre des planètes (la Lune change de signe tous les 2,5 jours, le Soleil tous les mois).',
+      'Le mode transits garde les maisons et planètes de naissance fixes et fait circuler les planètes du jour autour : c’est la lecture prévisionnelle classique.',
+      'Les rétrogradations sont un effet de perspective : vue d’une Terre qui la dépasse, une planète extérieure semble reculer pendant quelques semaines. La vue Système solaire permet de le voir.',
+    ],
+    view: 'evolution',
+  },
+  {
+    title: '9. Lire un thème, de A à Z',
+    paragraphs: [
+      'Commencer par la vue d’ensemble : répartition dans les éléments et les modes, hémisphères dominants, phase de la Lune. Puis le trio de base : Soleil, Lune, Ascendant (signe et maison), et le maître d’Ascendant.',
+      'Viennent ensuite les planètes une à une (signe, maison, aspects), en commençant par les aspects les plus serrés et les figures. Enfin, relier les maisons par leurs maîtres. L’onglet Analyse suit cet ordre.',
+    ],
+    view: 'analysis',
+  },
+]
+
+export const CONSTRUCTION_STEPS: readonly { title: string; short: string }[] = [
+  { title: 'Les astres sur la sphère céleste', short: 'Astres' },
+  { title: 'L’écliptique et le zodiaque', short: 'Zodiaque' },
+  { title: 'L’horizon et les angles', short: 'Angles' },
+  { title: 'Les maisons', short: 'Maisons' },
+  { title: 'Les aspects', short: 'Aspects' },
+  { title: 'Vue libre', short: 'Libre' },
+]
+
+/** Layers of the first step: Earth, stars and celestial equator only. */
+const BASE_LAYERS: Layers = {
+  stars: true, earth: true, equator: true, ecliptic: false, projections: false,
+  horizon: false, meridian: false, houses: false, aspects: false,
+}
+
+/** Layers shown at each construction step; the last step uses the user's own layers. */
+export function layersForStep(step: number, own: Layers): Layers {
+  if (step >= CONSTRUCTION_STEPS.length) return own
+  return {
+    ...BASE_LAYERS,
+    ecliptic: step >= 2,
+    projections: step >= 2,
+    equator: step <= 2,
+    horizon: step >= 3,
+    meridian: step >= 3,
+    houses: step >= 4,
+    aspects: step >= 5,
+  }
+}

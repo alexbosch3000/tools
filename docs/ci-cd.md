@@ -48,7 +48,7 @@ flowchart LR
 
 | Target | When to use | Notes |
 |---|---|---|
-| GitHub Pages | One static site per repository | Pages hosts a single site: only one app owns it at a time, currently `family-hub`. See [Hand over GitHub Pages](#hand-over-github-pages). |
+| GitHub Pages | One static site per repository | Pages hosts a single site: only one app owns it at a time, currently `sky-chart`. See [Hand over GitHub Pages](#hand-over-github-pages). |
 | Synology NAS (Container Manager) | Private use at home | Each app's `docker-compose.yml` runs the GHCR image; see [synology.md](synology.md). The NAS pulls, nothing is pushed to it. |
 | Container platform (Kubernetes, Azure Container Apps, ...) | Every other app | Pull the image from GHCR by digest. Declarative deployment (for example an ArgoCD-managed manifest repository) is kept outside this repository. |
 
@@ -58,7 +58,7 @@ Pages is served at `https://<owner>.github.io/<repo>/`. The app that owns it bui
 
 To give Pages to another app, in a single pull request:
 
-1. In the current owner's workflow (`app-family-hub.yml`), remove `pages: true` from the `verify` job, delete the `pages` job and the `reusable-pages.yml` trigger paths.
+1. In the current owner's workflow (`app-sky-chart.yml`), remove `pages: true` from the `verify` job, delete the `pages` job and the `reusable-pages.yml` trigger paths.
 2. In the new owner's workflow, add `pages: true` to its `verify` job, copy the `pages` job and add `reusable-pages.yml` to its trigger paths.
 3. Update the Deployment column of the root `README.md` and the owner named in [Deployment targets](#deployment-targets).
 
