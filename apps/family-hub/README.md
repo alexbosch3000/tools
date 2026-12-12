@@ -1,6 +1,6 @@
 # family-hub
 
-Family organizer shared by every member of the household: planning at minute precision, to-do lists, shopping lists by shop and aisle (food, DIY, garden, clothing), recipes, family budget with approvals, and a dashboard. One service (Spring Boot, SQLite) serves both the API and the user interface; the same interface is also published on GitHub Pages and connects to that service. Design and rationale: [docs/architecture.md](docs/architecture.md).
+Family organizer shared by every member of the household: planning at minute precision, to-do lists, shopping lists by shop and aisle (food, DIY, garden, clothing), recipes, family budget with approvals, and a dashboard. One service (Spring Boot, SQLite) serves both the API and the user interface; the same interface can also be published on GitHub Pages and connect to that service. Design and rationale: [docs/architecture.md](docs/architecture.md).
 
 | | |
 |---|---|
@@ -8,7 +8,6 @@ Family organizer shared by every member of the household: planning at minute pre
 | Stack | Java 25, Spring Boot 4.1 (Web MVC, Security, JDBC, Actuator), Spring Modulith, Flyway, SQLite, JSpecify, springdoc; TypeScript, React 19, TanStack Query and Router, Vite, Tailwind CSS 4 |
 | Runtime | Temurin JRE, non-root UID `10001`, database in `/data` |
 | Image | `ghcr.io/alexbosch3000/tools/family-hub` |
-| Live UI | https://alexbosch3000.github.io/tools/ (asks for the address of your server) |
 | CI/CD | [`.github/workflows/app-family-hub.yml`](../../.github/workflows/app-family-hub.yml) |
 
 ## Features
@@ -72,7 +71,7 @@ The first visit asks for the first parent's name, login and password. Do this be
 |---|---|---|
 | `APP_DATA_DIR` | `./data` (`/data` in the image) | Directory of the SQLite database `family-hub.db`. Must be writable. |
 | `APP_TIME_ZONE` | `Europe/Paris` | Time zone of the family. Planning times are wall-clock times in this zone. |
-| `APP_ALLOWED_ORIGINS` | empty | Origins allowed to call the API from a browser (CORS), comma-separated, for example `https://alexbosch3000.github.io` to use the interface published on GitHub Pages. Empty: only the interface served by the service itself. |
+| `APP_ALLOWED_ORIGINS` | empty | Origins allowed to call the API from a browser (CORS), comma-separated, for example `https://alexbosch3000.github.io` when the interface is published on GitHub Pages. Empty: only the interface served by the service itself. |
 | `APP_OCR_COMMAND` | `tesseract` | Tesseract executable used to read photos and scanned PDFs. |
 | `APP_OCR_LANGUAGE` | `fra` | Tesseract language data. |
 | `APP_OCR_TIMEOUT` | `90s` | Longest time one page may take; a slower read answers `503`. |
@@ -84,7 +83,7 @@ The first visit asks for the first parent's name, login and password. Do this be
 
 ### Interface on GitHub Pages
 
-The `app-family-hub` workflow publishes the interface on GitHub Pages (`make pages`). At first use it asks for the address of the family's server and keeps it in the browser, with the access token. The server must:
+The repository's GitHub Pages site belongs to one app at a time, currently `sky-chart`, so the interface is not published there; use the one served by the service. To take Pages back, follow [Hand over GitHub Pages](../../docs/ci-cd.md#hand-over-github-pages): the `app-family-hub` workflow then publishes the interface built by `make pages`. At first use it asks for the address of the family's server and keeps it in the browser, with the access token. The server must:
 
 - be reached over HTTPS (an HTTPS page cannot call an HTTP server), for example through the NAS reverse proxy;
 - list `https://alexbosch3000.github.io` in `APP_ALLOWED_ORIGINS`.

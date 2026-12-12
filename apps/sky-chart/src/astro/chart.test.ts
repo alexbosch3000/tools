@@ -1,0 +1,111 @@
+// Checks chart assembly, aspects, patterns and synthesis on known configurations.
+import { describe, expect, it } from 'vitest'
+import { computeChart, DEFAULT_SETTINGS, isAboveHorizon, partOfFortune } from './chart'
+import { findAspects, findPatterns, type AspectPoint } from './aspects'
+import { balance, dignityOf, hemispheres, houseRulers, moonPhase, stelliums } from './analysis'
+import { PLANET_IDS } from './zodiac'
+
+const PARIS = { lat: 48.8566, lon: 2.3522 }
+const MILLENNIUM = Date.parse('2000-01-01T12:00:00Z')
+
+describe('computeChart', () => {
+  const chart = computeChart(MILLENNIUM, PARIS, DEFAULT_SETTINGS)
+
+  it('places the Sun in Capricorn in house 9, just before the Midheaven, at noon', () => {
+    expect(chart.points.sun.sign).toBe(9)
+    expect(chart.points.sun.house).toBe(9)
+    expect(chart.points.sun.altitude).toBeGreaterThan(15)
+    expect(chart.isDay).toBe(true)
+  })
+
+  it('places the Moon in Scorpio', () => {
+    expect(chart.points.moon.sign).toBe(7)
+  })
+
+  it('marks no planet as retrograde except the ones moving backwards', () => {
+    for (const id of PLANET_IDS) expect(chart.points[id].retrograde).toBe(chart.points[id].speed < 0)
+  })
+
+  it('keeps every aspect within its orb', () => {
+    for (const a of chart.aspects) expect(a.orb).toBeLessThanOrEqual(a.maxOrb)
+  })
+
+  it('reads transits against given houses', () => {
+    const later = computeChart(MILLENNIUM + 3 * 3600000, PARIS, DEFAULT_SETTINGS, chart.houses)
+    expect(later.houses.cusps).toEqual(chart.houses.cusps)
+  })
+
+  it('summarises the chart', () => {
+    const b = balance(chart)
+    expect(b.elements.reduce((n, e) => n + e.members.length, 0)).toBe(12)
+    expect(b.modalities.reduce((n, e) => n + e.members.length, 0)).toBe(12)
+    const h = hemispheres(chart)
+    expect(h.above.length + h.below.length).toBe(10)
+    expect(houseRulers(chart)).toHaveLength(12)
+    expect(moonPhase(chart).waxing).toBe(false)
+  })
+})
+
+describe('aspects', () => {
+  const p = (id: string, lon: number, speed = 1): AspectPoint => ({ id, lon, speed, kind: 'planet' })
+  const options = { aspects: ['conjunction', 'opposition', 'trine', 'square', 'sextile', 'quincunx'] as const, orbFactor: 1 }
+
+  it('detects an applying square across 0 Aries', () => {
+    const [a] = findAspects([p('a', 355, 1), p('b', 87, 0)], options)
+    expect(a.type).toBe('square')
+    expect(a.orb).toBeCloseTo(2)
+    expect(a.applying).toBe(true)
+  })
+
+  it('tells applying from separating trines', () => {
+    const [a] = findAspects([p('a', 10, 1), p('b', 133, 0)], options)
+    expect(a.type).toBe('trine')
+    expect(a.applying).toBe(true)
+    const [b] = findAspects([p('a', 16, 1), p('b', 133, 0)], options)
+    expect(b.applying).toBe(false)
+  })
+
+  it('ignores pairs outside the orb', () => {
+    expect(findAspects([p('a', 0), p('b', 100)], options)).toHaveLength(0)
+  })
+
+  it('finds a grand trine, a T-square, a grand cross and a yod', () => {
+    const trine = findAspects([p('a', 0), p('b', 120), p('c', 240)], options)
+    expect(findPatterns(['a', 'b', 'c'], trine).map((x) => x.type)).toEqual(['grandTrine'])
+
+    const tSquare = findAspects([p('a', 0), p('b', 180), p('c', 90)], options)
+    expect(findPatterns(['a', 'b', 'c'], tSquare)).toEqual([{ type: 'tSquare', points: ['c', 'a', 'b'] }])
+
+    const cross = findAspects([p('a', 0), p('b', 90), p('c', 180), p('d', 270)], options)
+    expect(findPatterns(['a', 'b', 'c', 'd'], cross).map((x) => x.type)).toEqual(['grandCross'])
+
+    const yod = findAspects([p('a', 0), p('b', 60), p('c', 210)], options)
+    expect(findPatterns(['a', 'b', 'c'], yod)).toEqual([{ type: 'yod', points: ['c', 'a', 'b'] }])
+  })
+})
+
+describe('dignities and points', () => {
+  it('classifies essential dignities', () => {
+    expect(dignityOf('mars', 0)).toBe('domicile')
+    expect(dignityOf('mars', 7)).toBe('domicile')
+    expect(dignityOf('sun', 0)).toBe('exaltation')
+    expect(dignityOf('venus', 0)).toBe('exile')
+    expect(dignityOf('saturn', 0)).toBe('fall')
+    expect(dignityOf('jupiter', 4)).toBeNull()
+  })
+
+  it('computes the Part of Fortune by day and by night', () => {
+    expect(partOfFortune(10, 100, 130, true)).toBe(40)
+    expect(partOfFortune(10, 100, 130, false)).toBe(340)
+  })
+
+  it('tells whether a longitude is above the horizon', () => {
+    expect(isAboveHorizon(280, 10)).toBe(true)
+    expect(isAboveHorizon(100, 10)).toBe(false)
+  })
+
+  it('finds stelliums', () => {
+    const chart = computeChart(Date.parse('1962-02-04T12:00:00Z'), PARIS, DEFAULT_SETTINGS)
+    expect(stelliums(chart).some((s) => s.by === 'sign' && s.index === 10 && s.members.length >= 5)).toBe(true)
+  })
+})

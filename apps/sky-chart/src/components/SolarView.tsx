@@ -1,0 +1,82 @@
+// React wrapper of the heliocentric 3D view, with the explanation of apparent retrograde motion.
+import { useEffect, useRef, useState } from 'react'
+import type { Chart } from '../astro/chart'
+import { BODIES, PLANET_IDS, type BodyId, type PlanetId } from '../astro/zodiac'
+import { isWebGLAvailable } from '../three/SkyScene'
+import { SolarScene, type SolarPreset } from '../three/SolarScene'
+
+interface Props {
+  chart: Chart
+  bodies: readonly BodyId[]
+  selected: string | null
+}
+
+export function SolarView({ chart, bodies, selected }: Props) {
+  const containerRef = useRef<HTMLDivElement>(null)
+  const sceneRef = useRef<SolarScene | null>(null)
+  const [supported] = useState(isWebGLAvailable)
+  const [preset, setPreset] = useState<SolarPreset>('inner')
+
+  useEffect(() => {
+    if (!supported || !containerRef.current) return undefined
+    const scene = new SolarScene(containerRef.current)
+    sceneRef.current = scene
+    return () => {
+      scene.dispose()
+      sceneRef.current = null
+    }
+  }, [supported])
+
+  useEffect(() => {
+    sceneRef.current?.update({
+      utcMs: chart.utcMs,
+      sunLongitude: chart.points.sun.lon,
+      bodies: PLANET_IDS.filter((id) => bodies.includes(id)).map((id: PlanetId) => ({
+        id, color: BODIES[id].color, glyph: BODIES[id].glyph, retrograde: chart.points[id].retrograde,
+      })),
+      selected,
+    })
+  }, [chart, bodies, selected, preset])
+
+  const choose = (next: SolarPreset) => {
+    setPreset(next)
+    sceneRef.current?.setPreset(next)
+  }
+
+  const retrograde = PLANET_IDS.filter((id) => chart.points[id].retrograde)
+  return (
+    <div className="solar">
+      {supported ? (
+        <div className="scene">
+          <div ref={containerRef} className="scene__canvas" role="img" aria-label="Système solaire en 3D, vu de dessus" />
+          <div className="scene__toolbar" role="toolbar" aria-label="Échelle">
+            <div className="segmented" role="group">
+              <button type="button" aria-pressed={preset === 'inner'} onClick={() => choose('inner')}>Planètes intérieures</button>
+              <button type="button" aria-pressed={preset === 'outer'} onClick={() => choose('outer')}>Système complet</button>
+            </div>
+          </div>
+          <p className="scene__hint">Distances et orbites à l’échelle ; tailles des planètes et distance Terre-Lune exagérées.</p>
+        </div>
+      ) : (
+        <div className="scene scene--fallback" role="note"><p>La vue 3D nécessite WebGL.</p></div>
+      )}
+      <aside className="panel solar__explain">
+        <h3>Lire cette vue</h3>
+        <p>
+          Les traits partent de la Terre vers chaque astre et se prolongent jusqu’au zodiaque, centré sur la Terre :
+          c’est ainsi qu’on obtient la position géocentrique utilisée par le thème.
+        </p>
+        <p>
+          Faites avancer le temps : quand la Terre, plus rapide, dépasse une planète extérieure (ou qu’une planète
+          intérieure la dépasse), la ligne de visée recule sur le zodiaque. C’est la <strong>rétrogradation</strong>,
+          un effet de perspective. Les lignes pointillées signalent les planètes rétrogrades.
+        </p>
+        <p className="muted">
+          {retrograde.length
+            ? `Rétrogrades à cet instant : ${retrograde.map((id) => BODIES[id].name).join(', ')}.`
+            : 'Aucune planète rétrograde à cet instant.'}
+        </p>
+      </aside>
+    </div>
+  )
+}

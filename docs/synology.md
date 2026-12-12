@@ -31,6 +31,10 @@ To reach it over HTTPS, add a rule in Control Panel → Login Portal → Advance
 
 Tasks are stored in each browser's `localStorage`: they are not shared between devices, nor with the GitHub Pages version of the app.
 
+## sky-chart
+
+It answers on `http://<nas>:8083` (`HOST_PORT`), with `GET /healthz` for Container Manager. Like my-todo-list it is a static site: put an HTTPS reverse proxy rule in front of it rather than forwarding the port on the router. The same site is published on GitHub Pages (`https://alexbosch3000.github.io/tools/`). Charts and settings stay in each browser's `localStorage`, separately for the NAS and for GitHub Pages.
+
 ## family-hub
 
 It answers on `http://<nas>:8081` (`HOST_PORT`). The database lives in `DATA_DIR`, which must exist and belong to the account in `PUID:PGID` before the first start:
@@ -44,7 +48,7 @@ cd /volume1/docker/family-hub && sudo docker compose up -d
 
 Open the app once from the local network and create the first parent account before publishing it: until then, the first visitor would create it. To reach it from outside, add a reverse proxy rule (Control Panel → Login Portal → Advanced → Reverse Proxy) from `https://<hostname>:443` to `http://localhost:8081`, with a certificate for `<hostname>` (Control Panel → Security → Certificate, Let's Encrypt). Never forward port 8081 on the router.
 
-The interface is also published on GitHub Pages (`https://alexbosch3000.github.io/tools/`). It asks once for the server address, `https://<hostname>`, and keeps it in the browser. This requires the HTTPS reverse proxy above, because an HTTPS page cannot call an HTTP server, and `APP_ALLOWED_ORIGINS=https://alexbosch3000.github.io` in `.env` (the default of `.env.example`). Leave `APP_ALLOWED_ORIGINS` empty to use only the interface served by the NAS.
+Use the interface served by the NAS: GitHub Pages (`https://alexbosch3000.github.io/tools/`) now publishes sky-chart. Keep `APP_ALLOWED_ORIGINS` empty (the default of `.env.example`): that origin is shared by every GitHub Pages site of the account and no longer serves family-hub. If family-hub takes Pages back ([Hand over GitHub Pages](ci-cd.md#hand-over-github-pages)), its Pages interface asks once for the server address, `https://<hostname>`, which requires the HTTPS reverse proxy above and `APP_ALLOWED_ORIGINS=https://alexbosch3000.github.io`.
 
 Observability: set `OTEL_EXPORTER_OTLP_ENDPOINT` in `.env` to an OpenTelemetry collector (for example `http://<collector>:4318`) to export traces, logs and metrics; Prometheus can also scrape `/actuator/prometheus`.
 

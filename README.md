@@ -7,8 +7,9 @@ A monorepo of small, independent applications. Each app is built, tested, packag
 | App | Kind | Description | Stack | Deployment |
 |---|---|---|---|---|
 | [dupscan](apps/dupscan) | Command-line tool | Finds duplicate pictures, byte-identical and visually near-identical, and reports them to Excel and CSV | Java 25, Maven, picocli | `ghcr.io/alexbosch3000/tools/dupscan` |
-| [family-hub](apps/family-hub) | Service | Family organizer: planning, to-dos, shopping lists (food, DIY, garden, clothing), recipes, budget with approvals, dashboard | Java 25, Spring Boot, SQLite, TypeScript, React | [GitHub Pages](https://alexbosch3000.github.io/tools/) (UI, connects to a self-hosted server), `ghcr.io/alexbosch3000/tools/family-hub` |
+| [family-hub](apps/family-hub) | Service | Family organizer: planning, to-dos, shopping lists (food, DIY, garden, clothing), recipes, budget with approvals, dashboard | Java 25, Spring Boot, SQLite, TypeScript, React | `ghcr.io/alexbosch3000/tools/family-hub` |
 | [my-todo-list](apps/my-todo-list) | User interface | Task manager with list and calendar views | React, Vite, NGINX | `ghcr.io/alexbosch3000/tools/my-todo-list` |
+| [sky-chart](apps/sky-chart) | User interface | Natal chart from 1900 to 2030: calculation, 3D celestial sphere and solar system, time travel through houses and signs, analysis and course | TypeScript, React, Three.js, Astronomy Engine, Vite, NGINX | [GitHub Pages](https://alexbosch3000.github.io/tools/), `ghcr.io/alexbosch3000/tools/sky-chart` |
 | [voice-notes](apps/voice-notes) | Service | Quick voice notes for the phone: record offline in one tap, transcribed by a self-hosted whisper.cpp, sorted into themes; optional Claude clarification | Java 25, Spring Boot, SQLite, whisper.cpp, TypeScript, React | `ghcr.io/alexbosch3000/tools/voice-notes` |
 
 Apps are independent and deliberately heterogeneous: see [app kinds](docs/app-contract.md#app-kinds) for what each kind owes at runtime.

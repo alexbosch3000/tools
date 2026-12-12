@@ -1,0 +1,50 @@
+// Learning view: the A-to-Z course linked to the other views, the glossary and the method's limits.
+import { GLOSSARY } from '../content/meanings'
+import { LESSONS, type ViewId } from '../content/lessons'
+
+const VIEW_LABELS: Record<ViewId, string> = {
+  explorer: 'Explorer en 3D', chart: 'Voir la carte', solar: 'Voir le système solaire', analysis: 'Voir l’analyse',
+  evolution: 'Voir l’évolution', learn: 'Apprendre',
+}
+
+export function LearnView({ onNavigate }: { onNavigate: (view: ViewId, step?: number) => void }) {
+  return (
+    <div className="learn">
+      <section className="learn__course" aria-labelledby="course-title">
+        <h2 id="course-title">Comprendre un thème astral, de A à Z</h2>
+        {LESSONS.map((lesson) => (
+          <article key={lesson.title} className="panel lesson">
+            <h3>{lesson.title}</h3>
+            {lesson.paragraphs.map((p) => <p key={p.slice(0, 24)}>{p}</p>)}
+            <button type="button" className="button" onClick={() => onNavigate(lesson.view, lesson.step)}>
+              {VIEW_LABELS[lesson.view]}{lesson.step ? ` · étape ${lesson.step}` : ''} →
+            </button>
+          </article>
+        ))}
+      </section>
+      <aside className="learn__aside">
+        <section className="panel" aria-labelledby="glossary-title">
+          <h2 id="glossary-title">Glossaire</h2>
+          <dl className="glossary">
+            {GLOSSARY.map((g) => (
+              <div key={g.term}>
+                <dt>{g.term}</dt>
+                <dd>{g.text}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <section className="panel" aria-labelledby="about-title">
+          <h2 id="about-title">Précision et limites</h2>
+          <ul className="plain-list">
+            <li>Positions calculées par Astronomy Engine (VSOP87, théorie lunaire de Brown) : précision de l’ordre de la minute d’arc, vérifiée contre la Swiss Ephemeris.</li>
+            <li>Zodiaque tropical, positions géocentriques apparentes, écliptique vraie de la date. Pas de zodiaque sidéral ni de Chiron.</li>
+            <li>Heure légale historique issue de la base IANA du navigateur ; avant 1970 elle peut être incomplète pour certains pays : vérifiez l’instant UT affiché et utilisez au besoin un décalage manuel.</li>
+            <li>Les données saisies restent dans votre navigateur. Un lien partagé contient les données de naissance dans l’URL (partie après #, non transmise au serveur).</li>
+            <li>L’astrologie est une tradition symbolique ; aucune étude contrôlée n’a démontré de pouvoir prédictif. Les textes proposés sont des mots-clés traditionnels.</li>
+          </ul>
+        </section>
+      </aside>
+    </div>
+  )
+}
