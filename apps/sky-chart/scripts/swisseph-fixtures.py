@@ -1,6 +1,6 @@
 # Generates the reference values of src/astro/fixtures/swisseph.json with the Swiss Ephemeris (Moshier mode).
-# Offline tool, not run by CI: pip install pyswisseph==2.10.3.2, then
-#   python3 scripts/swisseph-fixtures.py > src/astro/fixtures/swisseph.json
+# Offline tool, not run by CI. Python runs through uv only (docs/dev-environment.md):
+#   uv run --no-project --with pyswisseph==2.10.3.2 python scripts/swisseph-fixtures.py > src/astro/fixtures/swisseph.json
 import json, swisseph as swe
 cases = [
   ("2000-01-01T12:00:00Z", 48.8566, 2.3522),

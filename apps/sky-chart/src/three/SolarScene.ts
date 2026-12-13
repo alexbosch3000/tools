@@ -4,9 +4,11 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
 import { Line2 } from 'three/addons/lines/Line2.js'
 import { LineGeometry } from 'three/addons/lines/LineGeometry.js'
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
-import { ELEMENTS, SIGNS, type PlanetId } from '../astro/zodiac'
+import { BODIES, ELEMENTS, SIGNS, type PlanetId } from '../astro/zodiac'
+import { SOLAR_COLORS } from '../content/legend'
 import { geoMoonPosition, helioPosition, ORBITAL_PERIOD_DAYS, type HelioPosition } from '../astro/ephemeris'
 import { fitFov } from './camera'
+import { differs } from './geometry'
 import { getEarthTexture, makeLabel } from './textures'
 
 type OrbitingId = Exclude<PlanetId, 'sun' | 'moon'>
@@ -44,6 +46,9 @@ export class SolarScene {
   private readonly camera = new THREE.PerspectiveCamera(45, 1, 0.01, 5000)
   private readonly controls: OrbitControls
   private readonly orbits = new THREE.Group()
+  private readonly orbitLines = new Map<string, Line2>()
+  private readonly moonOrbit = new THREE.Group()
+  private moonOrbitEpoch = NaN
   private readonly zodiac = new THREE.Group()
   private readonly sightLines = new THREE.Group()
   private readonly planets = new Map<string, { mesh: THREE.Mesh; label: THREE.Sprite }>()
@@ -80,7 +85,7 @@ export class SolarScene {
     const earthLabel = makeLabel('Terre', '#7fc3ff', 0.03, { bold: true })
     earthLabel.position.set(0, 0.45, 0)
     this.earth.add(earthLabel)
-    this.scene.add(this.earth, this.moon, this.orbits, this.zodiac, this.sightLines)
+    this.scene.add(this.earth, this.moon, this.orbits, this.moonOrbit, this.zodiac, this.sightLines)
 
     this.resizeObserver = new ResizeObserver(() => this.resize())
     this.resizeObserver.observe(container)
@@ -91,7 +96,7 @@ export class SolarScene {
   setPreset(preset: SolarPreset): void {
     this.preset = preset
     if (preset === 'inner') this.camera.position.set(0, 14, 13)
-    else this.camera.position.set(0, 150, 150)
+    else this.camera.position.set(0, 250, 250)
     this.controls.target.set(0, 0, 0)
     this.controls.maxDistance = preset === 'inner' ? 80 : 900
     this.controls.minDistance = 1
@@ -106,6 +111,12 @@ export class SolarScene {
     const earth = helioPosition('earth', state.utcMs)
     const earthPos = toScene(earth)
     this.earth.position.copy(earthPos)
+    if (differs(this.moonOrbitEpoch, state.utcMs, 20 * DAY_MS)) this.buildMoonOrbit(state.utcMs)
+    this.moonOrbit.position.copy(earthPos)
+    const hasMoon = state.bodies.some((b) => b.id === 'moon')
+    this.moonOrbit.visible = hasMoon
+    this.moon.visible = hasMoon
+    for (const [id, line] of this.orbitLines) line.visible = id === 'earth' || state.bodies.some((b) => b.id === id)
     this.earth.rotation.y = ((state.utcMs / DAY_MS) % 1) * Math.PI * 2
     const moon = geoMoonPosition(state.utcMs)
     this.moon.position.copy(earthPos).add(toScene(moon).multiplyScalar(MOON_EXAGGERATION))
@@ -178,12 +189,24 @@ export class SolarScene {
   private buildOrbits(utcMs: number): void {
     this.orbitsEpoch = utcMs
     this.clearLines(this.orbits)
+    this.orbitLines.clear()
     for (const id of [...ORBITING, 'earth'] as const) {
       const period = ORBITAL_PERIOD_DAYS[id] * DAY_MS
       const samples = id === 'pluto' || id === 'neptune' ? 180 : 240
       const points = Array.from({ length: samples + 1 }, (_, i) => toScene(helioPosition(id, utcMs - period / 2 + (period * i) / samples)))
-      this.orbits.add(this.fatLine(points, id === 'earth' ? '#4f9be0' : '#5d6c86', id === 'earth' ? 1.6 : 1, 0.75))
+      const line = this.fatLine(points, id === 'earth' ? SOLAR_COLORS.earthOrbit : BODIES[id].color, id === 'earth' ? 2 : 1.5, 0.7)
+      this.orbits.add(line)
+      this.orbitLines.set(id, line)
     }
+  }
+
+  /** One lunar month of the geocentric Moon, drawn around the Earth with the same exaggeration as the Moon itself. */
+  private buildMoonOrbit(utcMs: number): void {
+    this.moonOrbitEpoch = utcMs
+    this.clearLines(this.moonOrbit)
+    const month = 27.32 * DAY_MS
+    const points = Array.from({ length: 73 }, (_, i) => toScene(geoMoonPosition(utcMs + (month * i) / 72)).multiplyScalar(MOON_EXAGGERATION))
+    this.moonOrbit.add(this.fatLine(points, BODIES.moon.color, 1.4, 0.65))
   }
 
   private buildZodiac(center: THREE.Vector3, radius: number, offsetDeg: number): void {

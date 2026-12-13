@@ -34,6 +34,7 @@ apps/<app>/
 ├── .env.example       # optional: variables read by docker-compose.yml
 ├── <manifest>         # package.json + package-lock.json, pom.xml, ...
 ├── <toolchain pin>    # .nvmrc, .java-version, ...
+├── docs/              # optional: architecture.md (design drivers, structure, choices) once an app is too large for its README
 └── src/               # code and tests, following the stack's conventions
 ```
 
@@ -87,6 +88,7 @@ Reference implementation: [`apps/my-todo-list`](../apps/my-todo-list).
 - Vite for the build, Vitest for tests, ESLint flat config for linting.
 - Runtime image `nginxinc/nginx-unprivileged`, JSON access logs, `/healthz`, security headers including a Content Security Policy without `unsafe-inline` scripts.
 - `make build BASE_PATH=/sub/path/` builds the site for a sub-path (default `/`) into `dist/`. This is what makes the app deployable on GitHub Pages.
+- TypeScript variant (references: [`apps/sky-chart`](../apps/sky-chart) and the `web/` interfaces): `tsconfig.json` with `strict` and `typescript-eslint` in the ESLint flat config; the npm scripts are `typecheck` (`tsc --noEmit`), `lint` (`npm run typecheck && eslint .`) and `build` (`tsc --noEmit && vite build`), so `make lint` and `make build` both fail on a type error. TypeScript stays on the 5.9 line in every app: Dependabot skips its major versions (see [ci-cd.md](ci-cd.md#workflows)).
 
 ### Java service (Spring Boot, Maven)
 

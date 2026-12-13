@@ -1,0 +1,127 @@
+// Export dialog: the whole chart as Markdown or JSON, to copy or download, for a later analysis by hand or by an AI assistant.
+import { useEffect, useMemo, useRef, useState } from 'react'
+import type { ChartExport } from '../export/exportTypes'
+import { exportFileName } from '../export/files'
+import { toMarkdown } from '../export/markdown'
+
+export type ExportPeriod = 0 | 3 | 12
+
+export interface ExportOptions {
+  withMoment: boolean
+  /** Months of transit events after the displayed moment; 0 for none. */
+  months: ExportPeriod
+  withPrompt: boolean
+}
+
+interface Props {
+  /** Builds the data set; called with the options chosen in the dialog. */
+  build: (options: ExportOptions) => ChartExport
+  name: string
+  localDate: string
+  /** Local date of the displayed moment when it differs from the birth, otherwise null. */
+  momentLabel: string | null
+  onToast: (message: string) => void
+  onClose: () => void
+}
+
+type Format = 'md' | 'json'
+
+const PERIODS: readonly { months: ExportPeriod; label: string }[] = [
+  { months: 0, label: 'Aucun' }, { months: 3, label: '3 mois' }, { months: 12, label: '1 an' },
+]
+
+function download(fileName: string, text: string, type: string): void {
+  const url = URL.createObjectURL(new Blob([text], { type }))
+  const link = document.createElement('a')
+  link.href = url
+  link.download = fileName
+  document.body.appendChild(link)
+  link.click()
+  link.remove()
+  URL.revokeObjectURL(url)
+}
+
+export function ExportDialog({ build, name, localDate, momentLabel, onToast, onClose }: Props) {
+  const ref = useRef<HTMLDialogElement>(null)
+  useEffect(() => {
+    if (ref.current && !ref.current.open) ref.current.showModal()
+  }, [])
+  // The data is frozen at the moment the dialog opens: a playing time bar must not change it under the reader.
+  const [frozenBuild] = useState(() => build)
+  const [format, setFormat] = useState<Format>('md')
+  const [withMoment, setWithMoment] = useState(momentLabel !== null)
+  const [months, setMonths] = useState<ExportPeriod>(0)
+  const [withPrompt, setWithPrompt] = useState(false)
+
+  const text = useMemo(() => {
+    const data = frozenBuild({ withMoment: withMoment && momentLabel !== null, months, withPrompt })
+    return format === 'md' ? toMarkdown(data) : `${JSON.stringify(data, null, 2)}\n`
+  }, [frozenBuild, format, withMoment, momentLabel, months, withPrompt])
+
+  const kilobytes = Math.max(1, Math.round(new Blob([text]).size / 1024))
+  const fileName = exportFileName(name, localDate, format)
+
+  const copy = () => {
+    navigator.clipboard?.writeText(text).then(
+      () => onToast('Export copié dans le presse-papiers.'),
+      () => onToast('Copie impossible : autorisez l’accès au presse-papiers ou téléchargez le fichier.'),
+    )
+  }
+
+  return (
+    <dialog ref={ref} className="dialog dialog--drawer" aria-labelledby="export-title" onClose={onClose} onCancel={onClose}>
+      <div className="dialog__body">
+        <header className="dialog__header">
+          <h2 id="export-title">Exporter le thème</h2>
+          <button type="button" className="icon-button" onClick={onClose} aria-label="Fermer">×</button>
+        </header>
+        <p className="muted">
+          Toutes les données utiles à une analyse : naissance, angles, maisons et maîtres, positions, aspects, figures, équilibres, phase lunaire,
+          notes de lecture. Le fichier est produit dans votre navigateur ; il contient les données de naissance.
+        </p>
+
+        <fieldset className="settings__section">
+          <legend>Format</legend>
+          <div className="segmented" role="radiogroup" aria-label="Format">
+            <button type="button" role="radio" aria-checked={format === 'md'} onClick={() => setFormat('md')}>Markdown (lisible, à coller dans une IA)</button>
+            <button type="button" role="radio" aria-checked={format === 'json'} onClick={() => setFormat('json')}>JSON (structuré)</button>
+          </div>
+        </fieldset>
+
+        <fieldset className="settings__section">
+          <legend>Contenu</legend>
+          <label className="check">
+            <input type="checkbox" checked={withMoment && momentLabel !== null} disabled={momentLabel === null} onChange={(e) => setWithMoment(e.target.checked)} />
+            Moment affiché{momentLabel ? ` (${momentLabel})` : ''}, lu avec les maisons natales
+          </label>
+          {momentLabel === null && <p className="field__hint">Avancez ou reculez le temps avec la barre du bas pour inclure un autre moment.</p>}
+          <div className="export__period">
+            <span id="export-period">Événements de transit après le moment affiché</span>
+            <div className="segmented segmented--small" role="radiogroup" aria-labelledby="export-period">
+              {PERIODS.map((p) => (
+                <button key={p.months} type="button" role="radio" aria-checked={months === p.months} onClick={() => setMonths(p.months)}>{p.label}</button>
+              ))}
+            </div>
+          </div>
+          <p className="field__hint">Changements de signe, stations, entrées en maison et aspects exacts des planètes (Lune exclue) aux points natals.</p>
+          <label className="check">
+            <input type="checkbox" checked={withPrompt} onChange={(e) => setWithPrompt(e.target.checked)} />
+            Ajouter une consigne d’analyse pour un assistant IA
+          </label>
+        </fieldset>
+
+        <label htmlFor="export-preview">Aperçu ({kilobytes} Ko)</label>
+        <textarea id="export-preview" className="export__preview" readOnly rows={12} value={text} spellCheck={false} />
+
+        <footer className="dialog__footer">
+          <button type="button" className="button button--primary" onClick={copy}>Copier</button>
+          <button type="button" className="button" onClick={() => download(fileName, text, format === 'md' ? 'text/markdown;charset=utf-8' : 'application/json;charset=utf-8')}>
+            Télécharger {fileName}
+          </button>
+          <span className="spacer" />
+          <button type="button" className="button button--ghost" onClick={onClose}>Fermer</button>
+        </footer>
+      </div>
+    </dialog>
+  )
+}

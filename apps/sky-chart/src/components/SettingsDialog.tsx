@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import {
   ASPECTS, BODIES, BODY_IDS, CATEGORY_LABELS, HOUSE_SYSTEM_LABELS, HOUSE_SYSTEMS, type AspectId, type BodyCategory, type BodyId, type HouseSystem,
 } from '../astro/zodiac'
+import { LAYER_LABELS } from '../content/legend'
 import { formatNumber } from '../format'
 import { DEFAULT_PREFERENCES, type Layers, type Preferences } from '../state/storage'
 
@@ -10,11 +11,6 @@ interface Props {
   prefs: Preferences
   onChange: (prefs: Preferences) => void
   onClose: () => void
-}
-
-const LAYER_LABELS: Record<keyof Layers, string> = {
-  earth: 'Terre', stars: 'Étoiles brillantes', ecliptic: 'Écliptique et zodiaque', projections: 'Projections sur l’écliptique',
-  equator: 'Équateur céleste', horizon: 'Horizon et angles', meridian: 'Méridien', houses: 'Maisons', aspects: 'Aspects',
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -90,7 +86,7 @@ export function SettingsDialog({ prefs, onChange, onClose }: Props) {
           <label htmlFor="orb-factor">Tolérance des orbes : ×{formatNumber(chart.orbFactor, 2)}</label>
           <input id="orb-factor" type="range" min={0.5} max={1.5} step={0.05} value={chart.orbFactor}
             onChange={(e) => setChart({ orbFactor: Number(e.target.value) })} />
-          <p className="field__hint">Orbe +2° avec le Soleil ou la Lune ; ×0,6 pour les points calculés et les angles ; ×0,3 en transit.</p>
+          <p className="field__hint">Aspects majeurs : orbe +2° avec le Soleil ou la Lune (+1° pour le sextile) ; ×0,6 pour les points calculés et les angles ; ×0,3 en transit.</p>
         </Section>
 
         <Section title="Roue">

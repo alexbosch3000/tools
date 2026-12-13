@@ -26,7 +26,8 @@ updates:
       - dependency-name: tailwindcss
         update-types: ['version-update:semver-major']
       # openapi-typescript 7 (generates the API types of family-hub) accepts TypeScript 5 only: npm cannot
-      # resolve a newer major. Lift this once openapi-typescript supports it.
+      # resolve a newer major. The rule covers every app so that they all stay on TypeScript 5.9
+      # (family-hub, voice-notes, sky-chart). Lift it once openapi-typescript supports a newer major.
       - dependency-name: typescript
         update-types: ['version-update:semver-major']
 

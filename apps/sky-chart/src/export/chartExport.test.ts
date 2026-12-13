@@ -1,0 +1,172 @@
+// Tests of the chart export: the data matches the chart, is JSON-safe and carries what a later analysis needs.
+import { describe, expect, it } from 'vitest'
+import { computeChart, DEFAULT_SETTINGS } from '../astro/chart'
+import { findEvents } from '../astro/timeline'
+import { BODY_IDS, PLANET_IDS } from '../astro/zodiac'
+import { EXAMPLE_BIRTH, resolveBirth, type BirthInput } from '../state/birth'
+import { buildExport, type ExportInput } from './chartExport'
+import { AI_PROMPT, READING_NOTES } from './readingNotes'
+
+const resolved = resolveBirth(EXAMPLE_BIRTH)!
+const place = { lat: EXAMPLE_BIRTH.lat, lon: EXAMPLE_BIRTH.lon }
+const natal = computeChart(resolved.utcMs, place, DEFAULT_SETTINGS)
+const generatedAt = new Date('2026-12-13T10:00:00Z')
+
+const input = (patch: Partial<ExportInput> = {}): ExportInput => ({
+  birth: EXAMPLE_BIRTH, resolved, natal, settings: DEFAULT_SETTINGS, bodies: BODY_IDS.filter((id) => id !== 'fortune'),
+  generatedAt, withPrompt: false, ...patch,
+})
+
+describe('buildExport', () => {
+  const data = buildExport(input())
+
+  it('describes the birth instant and place', () => {
+    expect(data.format).toBe('sky-chart-export')
+    expect(data.version).toBe(1)
+    expect(data.generatedAt).toBe('2026-12-13T10:00:00Z')
+    expect(data.birth).toMatchObject({
+      name: 'Exemple', localDate: '2000-01-01', localTime: '12:00', timeKnown: true, utc: '2000-01-01T11:00:00Z',
+      timeZone: 'Europe/Paris', place: { label: 'Paris (75), France', latitude: 48.8534, longitude: 2.3488 }, warnings: [],
+    })
+    expect(data.birth.utcOffset).toMatch(/\+01:00/)
+  })
+
+  it('lists every planet and point whatever the application displays', () => {
+    expect(data.points.map((p) => p.id)).toEqual([...BODY_IDS])
+    expect(data.settings.bodies).not.toContain('fortune')
+    expect(data.points.some((p) => p.id === 'fortune')).toBe(true)
+  })
+
+  it('reports the chart positions to the arc second', () => {
+    for (const p of data.points) {
+      const source = natal.points[p.id as keyof typeof natal.points]
+      expect(p.position.longitude).toBeCloseTo(source.lon, 3)
+      expect(p.house).toBe(source.house)
+      expect(p.position.degree + p.position.minute / 60).toBeLessThanOrEqual(30)
+    }
+  })
+
+  it('places the Sun in Capricorn and the Moon in Scorpio on 1 January 2000', () => {
+    const sun = data.points.find((p) => p.id === 'sun')!
+    const moon = data.points.find((p) => p.id === 'moon')!
+    expect(sun.position.sign).toBe('capricorn')
+    expect(sun.position.degree).toBe(10)
+    expect(moon.position.sign).toBe('scorpio')
+  })
+
+  it('gives the angles and the twelve cusps, the Ascendant opening the first house', () => {
+    expect(data.angles.map((a) => a.id)).toEqual(['asc', 'dsc', 'mc', 'ic'])
+    expect(data.angles[0].position.text).toMatch(/^25°10' Poissons$/)
+    expect(data.houses).toHaveLength(12)
+    expect(data.houses[0].cusp.longitude).toBeCloseTo(data.angles[0].position.longitude, 3)
+    expect(data.angles[1].position.longitude).toBeCloseTo((data.angles[0].position.longitude + 180) % 360, 3)
+  })
+
+  it('flags retrograde planets and leaves it empty for points that cannot be', () => {
+    expect(data.points.find((p) => p.id === 'saturn')!.retrograde).toBe(true)
+    expect(data.points.find((p) => p.id === 'sun')!.retrograde).toBe(false)
+    for (const id of ['node', 'lilith', 'fortune']) expect(data.points.find((p) => p.id === id)!.retrograde).toBeNull()
+    expect(data.points.find((p) => p.id === 'fortune')!.speed).toBeNull()
+  })
+
+  it('exports the aspects of the chart with their orb and phase', () => {
+    expect(data.aspects).toHaveLength(natal.aspects.length)
+    const orbs = data.aspects.map((a) => a.orb)
+    expect(orbs).toEqual([...orbs].sort((a, b) => a - b))
+    for (const a of data.aspects) {
+      expect(a.orb).toBeLessThanOrEqual(a.maxOrb)
+      expect(['applying', 'separating', null]).toContain(a.applying)
+    }
+    expect(data.aspects.some((a) => a.applying === 'applying')).toBe(true)
+  })
+
+  it('counts each element and mode over the ten planets and the two angles', () => {
+    const total = (rows: Record<string, { count: number }>) => Object.values(rows).reduce((sum, r) => sum + r.count, 0)
+    expect(total(data.balance.elements)).toBe(12)
+    expect(total(data.balance.modalities)).toBe(12)
+    expect(data.balance.dominantElements.length).toBeGreaterThan(0)
+    const { above, below, east, west } = data.balance.hemispheres
+    expect(above.length + below.length).toBe(PLANET_IDS.length)
+    expect(east.length + west.length).toBe(PLANET_IDS.length)
+  })
+
+  it('records the sect, the Moon phase and the ruler of the Ascendant', () => {
+    expect(data.sky.sect).toBe('diurnal')
+    expect(data.moonPhase.elongation).toBeGreaterThanOrEqual(0)
+    expect(data.moonPhase.elongation).toBeLessThan(360)
+    expect(data.ascendantRuler).toMatchObject({ sign: 'pisces', ruler: 'neptune', traditionalRuler: 'jupiter' })
+  })
+
+  it('ships the reading conventions', () => {
+    expect(data.notes).toEqual(READING_NOTES)
+    expect(data.moment).toBeUndefined()
+    expect(data.events).toBeUndefined()
+    expect(data.prompt).toBeUndefined()
+  })
+
+  it('survives a JSON round trip unchanged, so it holds no NaN or undefined value', () => {
+    expect(JSON.parse(JSON.stringify(data))).toEqual(data)
+  })
+
+  it('is deterministic', () => {
+    expect(buildExport(input())).toEqual(data)
+  })
+})
+
+describe('buildExport options', () => {
+  it('adds the analysis prompt on request', () => {
+    expect(buildExport(input({ withPrompt: true })).prompt).toBe(AI_PROMPT)
+  })
+
+  it('adds the displayed moment read against the natal houses, with transit aspects', () => {
+    const momentMs = Date.UTC(2026, 11, 13, 10, 0)
+    const chart = computeChart(momentMs, place, DEFAULT_SETTINGS, natal.houses)
+    const data = buildExport(input({ moment: { chart, offsetMinutes: 60 } }))
+    expect(data.moment!.utc).toBe('2026-12-13T10:00:00Z')
+    expect(data.moment!.local).toMatch(/2026/)
+    expect(data.moment!.points).toHaveLength(BODY_IDS.length)
+    for (const p of data.moment!.points) expect(p.house).toBe(chart.points[p.id as keyof typeof chart.points].house)
+    expect(JSON.parse(JSON.stringify(data))).toEqual(data)
+  })
+
+  it('writes the events of a period in local time with a plain description', () => {
+    const from = Date.UTC(2026, 0, 1)
+    const to = Date.UTC(2026, 6, 1)
+    const events = findEvents(from, to, {
+      place, system: 'placidus', bodies: ['jupiter', 'saturn'], angles: false, natal, aspects: ['conjunction', 'trine', 'square', 'opposition'],
+      natalTargets: [...PLANET_IDS, 'asc', 'mc'],
+    })
+    expect(events.length).toBeGreaterThan(0)
+    const data = buildExport(input({ events, offsetAt: () => 60 }))
+    expect(data.events).toHaveLength(events.length)
+    for (const e of data.events!) {
+      expect(e.utc).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)
+      expect(e.description.length).toBeGreaterThan(5)
+      expect(e.description).not.toMatch(/undefined|NaN/)
+    }
+  })
+
+  it('warns when the birth time is unknown', () => {
+    const unknown: BirthInput = { ...EXAMPLE_BIRTH, timeUnknown: true }
+    const data = buildExport(input({ birth: unknown }))
+    expect(data.birth.timeKnown).toBe(false)
+    expect(data.birth.warnings.join(' ')).toMatch(/Heure de naissance inconnue/)
+  })
+
+  it('warns when Placidus is replaced by Porphyry at a polar latitude', () => {
+    const polar: BirthInput = { ...EXAMPLE_BIRTH, lat: 70, lon: 25, zone: { kind: 'offset', minutes: 60 } }
+    const polarResolved = resolveBirth(polar)!
+    const chart = computeChart(polarResolved.utcMs, { lat: 70, lon: 25 }, DEFAULT_SETTINGS)
+    const data = buildExport(input({ birth: polar, resolved: polarResolved, natal: chart }))
+    expect(data.settings.houseSystem).toBe('placidus')
+    expect(data.settings.housesUsed).toBe('porphyry')
+    expect(data.birth.warnings.join(' ')).toMatch(/Placidus n’est pas défini/)
+    expect(data.birth.timeZone).toBe('décalage manuel UTC+01:00')
+  })
+
+  it('describes local mean time', () => {
+    const lmt: BirthInput = { ...EXAMPLE_BIRTH, zone: { kind: 'lmt' } }
+    const data = buildExport(input({ birth: lmt, resolved: resolveBirth(lmt)! }))
+    expect(data.birth.timeZone).toBe('heure moyenne locale')
+  })
+})

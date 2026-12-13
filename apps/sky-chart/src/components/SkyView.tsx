@@ -3,8 +3,9 @@ import { useEffect, useRef, useState } from 'react'
 import type { Chart } from '../astro/chart'
 import type { Houses } from '../astro/houses'
 import { localSiderealDegrees } from '../astro/houses'
-import { ASPECT_COLORS, ASPECTS, BODIES, type BodyId } from '../astro/zodiac'
+import { BODIES, type BodyId } from '../astro/zodiac'
 import type { Layers } from '../state/storage'
+import { skyAspects } from '../three/sceneAspects'
 import { isWebGLAvailable, SkyScene, type SkyFrame, type SkyView as ViewPreset } from '../three/SkyScene'
 import { bodyLabel, formatNumber, formatPosition, roman } from '../format'
 
@@ -51,7 +52,6 @@ export function SkyView({ chart, houses, bodies, layers, latitudeScale, selected
   useEffect(() => {
     const scene = sceneRef.current
     if (!scene) return
-    const visible = new Set<string>(bodies)
     scene.update({
       utcMs: chart.utcMs,
       gast: chart.sky.gast,
@@ -64,12 +64,7 @@ export function SkyView({ chart, houses, bodies, layers, latitudeScale, selected
       })),
       cusps: layers.houses ? houses.cusps : null,
       angles: layers.horizon ? { asc: houses.asc, mc: houses.mc } : null,
-      aspects: layers.aspects
-        ? chart.aspects.filter((a) => visible.has(a.a) && visible.has(a.b) && a.type !== 'conjunction').map((a) => {
-          const info = ASPECTS.find((x) => x.id === a.type)!
-          return { a: a.a, b: a.b, color: ASPECT_COLORS[info.nature], major: info.major }
-        })
-        : [],
+      aspects: layers.aspects ? skyAspects(chart, bodies, layers.horizon) : [],
       layers,
       frame,
       latitudeScale,

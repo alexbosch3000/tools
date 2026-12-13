@@ -1,0 +1,206 @@
+# sky-chart architecture
+
+How the natal chart application is designed: the need it answers, its views and modules, how data
+flows through them, and the technical choices behind them. Read this before adding a feature.
+
+## 1. Problem and design drivers
+
+Understanding a natal chart means seeing how it is built (a sky seen from a place at an instant),
+reading it (signs, houses, aspects) and watching it change with time. Each need turns into a
+feature:
+
+| Need | Why it matters | Feature |
+|---|---|---|
+| See where the chart comes from | A chart is a projection of the sky on a sphere: without the 3D picture, houses and aspects stay abstract | Explorer: the celestial sphere built in six steps, with the same explanations computed from the chart |
+| Trust the numbers | A reading built on a wrong Ascendant is worthless | Astronomy Engine for the sky, houses ported from published formulas, both checked against the Swiss Ephemeris (section 8) |
+| Move through time | Houses turn in a day, planets cross signs in weeks or years | Time bar from one minute to one year per step, 1900 to 2030; recast chart or transits over the natal chart |
+| Check how sure the birth time is | A few minutes can change the Ascendant sign | Evolution: sensitivity of the Ascendant, Midheaven, Moon and houses to the time |
+| Read a chart in a sensible order | Beginners drown in 13 bodies and 20 aspects | Analysis: trio, balances, figures, dignities, house rulers; course and glossary |
+| Keep a chart for later | Analysis often happens elsewhere, by hand or with an AI assistant | Export of the whole chart as Markdown or JSON, saved charts, share link |
+
+Constraints that shape everything else:
+
+- **Private by construction**: birth data is personal. There is no backend, no account, no analytics; every computation runs in the browser.
+- **Hosted anywhere static files can be served**: GitHub Pages, a NAS, a container platform.
+- **Readable by people who never saw a chart**: texts must describe what the picture shows (section 3, "Texts follow the scene").
+
+Non-goals: sidereal zodiac, asteroids and Chiron, predictions presented as facts, multi-user features, a server.
+
+## 2. Views and modules
+
+| View (tab) | Responsibility |
+|---|---|
+| Explorer en 3D | Six construction steps on the celestial sphere (Three.js) next to the wheel; legend and layer switches |
+| Carte du ciel | Wheel (SVG), positions, angles and cusps, aspect grid; bi-wheel in transit mode |
+| Système solaire | Heliocentric view with orbits, the Moon's orbit, the zodiac ring and lines of sight (retrograde motion) |
+| Analyse | Synthesis of the chart and planet-by-planet keywords |
+| Évolution | Birth-time sensitivity, longitudes over time, dated events |
+| Apprendre | Course, glossary, precision and limits |
+
+| Directory | Responsibility | Depends on |
+|---|---|---|
+| `src/astro` | Pure computation: ephemeris, sidereal time and houses, aspects and figures, analysis, time zones, places, timeline events | `astronomy-engine` only |
+| `src/state` | Birth input and validation, browser persistence, share link, time-travel model and its one React hook | `astro` |
+| `src/content` | French texts (meanings, lessons, glossary), the 3D legend and the step explanations built from it, colour names | `astro`, `format`, `state` (types), `three/sceneAspects` |
+| `src/export` | The export data set, its Markdown writer, file names | `astro`, `content`, `state`, `format` |
+| `src/wheel` | Geometry of the chart wheel (label spreading) | `astro` |
+| `src/three` | Three.js scenes: `SkyScene` (camera, controls, render loop, picking) assembled from layer builders (`skyLayers`, `skyOverlays`, `skyBodies`, `lines`), and `SolarScene`; pure geometry and selections (`geometry`, `sceneAspects`, `camera`) | `astro`, `content/legend`, `state` (types) |
+| `src/components` | React views and dialogs; no astronomy of their own | all of the above |
+| `src/format.ts`, `src/App.tsx`, `src/main.tsx` | French display formats; the application shell (state, navigation, dialogs); entry point | |
+| `scripts` | Build plugins (list of places, CSP meta tag) and the offline fixture generator | none |
+
+## 3. Architecture
+
+```mermaid
+flowchart TB
+    subgraph Browser
+        subgraph React[React components]
+            views[Views, dialogs, time bar]
+        end
+        subgraph Scenes[Three.js scenes]
+            sky[SkyScene]
+            solar[SolarScene]
+        end
+        subgraph Pure[Modules without React, DOM or WebGL, unit-tested]
+            astro[astro: ephemeris, houses, aspects, analysis, time, places, timeline]
+            state[state: birth, storage, time travel model]
+            content[content: meanings, lessons, legend, steps]
+            exp[export: data set, Markdown, file names]
+            geo[three/geometry, sceneAspects]
+            wheel[wheel layout]
+        end
+    end
+    views --> sky & solar
+    views --> astro & state & content & exp & wheel
+    sky & solar --> geo
+    solar --> astro
+    content --> astro
+    exp --> astro & content
+    state --> astro
+    storage[(localStorage<br>sky-chart:v1)] <--> state
+```
+
+`astro` is a leaf: it knows nothing of React, Three.js or the DOM, so it is tested in Node and could
+run in a worker. Components hold no astronomy; the scenes only draw, and what they say about
+the picture lives in `content`. There is no import cycle between the source files (true when this
+document was written; no tool enforces it yet).
+
+### Main flows
+
+```mermaid
+sequenceDiagram
+    actor U as User
+    participant App as App (state)
+    participant A as astro (pure)
+    participant V as Views
+    U->>App: birth data (date, time, place, zone)
+    App->>A: resolveBirth: local time to UTC instant
+    App->>A: computeChart(UTC, place, settings)
+    A-->>App: Chart: points, houses, aspects, figures
+    App->>V: natal chart and displayed chart
+    U->>App: moves the time bar
+    App->>A: computeChart(UTC + offset, place, settings, natal houses in transit mode)
+    A-->>V: chart of the displayed moment
+    V-->>U: sphere, wheel, tables updated
+```
+
+- **Birth to chart**: the local civil time is converted to a UTC instant with the historical IANA offset of the place (daylight-saving gaps and overlaps are reported), a manual offset or local mean time. Everything downstream works in UTC.
+- **Time travel**: the displayed chart is recomputed for `birth + offset`. In *recast* mode the whole chart follows (houses included); in *transit* mode the natal chart stays and the moving planets are read against its houses, with orbs reduced to 30 %. Playback quantises the costly views (evolution) to half a second of simulated time.
+- **Place search**: the list of places (about 530 kB compressed) and the time-zone lookup (about 30 kB) are separate chunks loaded when the birth form first needs them.
+- **Share and storage**: the share link carries the birth as base64url JSON in the URL fragment, read once and removed from the address bar; saved charts and preferences live in `localStorage` under `sky-chart:v1`. Both go through the same validators as any untrusted input.
+- **Export**: `buildExport` assembles one data set from the charts already computed; `toMarkdown` or `JSON.stringify` renders it. The file is built in the browser and never sent anywhere.
+
+### Texts follow the scene
+
+The 3D legend (`content/legend.ts`) is the single source of the colours, the layer names and their
+meanings. The scene draws with its colours, the legend chips display them and the step explanations
+(`content/steps.ts`) quote them by name, computed from the colour value (`content/colors.ts`). The
+aspects drawn on the sphere and the aspects counted in the text come from one function
+(`three/sceneAspects.ts`). Tests fail when a text and the picture diverge, which a hand-written
+description cannot guarantee.
+
+## 4. Data model
+
+| Data | Shape | Kept |
+|---|---|---|
+| Birth input | name, local date and time, time known or not, place label, latitude, longitude, zone mode (IANA, manual offset or local mean time) | `localStorage`, share link |
+| Chart | UTC instant, place, sky (sidereal time, obliquity), houses (cusps, angles, system used), points (longitude, latitude, speed, house, altitude...), aspects with orb and phase, figures | memory only: recomputed on demand |
+| Preferences | house system, node type, orb factor, aspects, displayed bodies, wheel orientation, 3D layers, latitude exaggeration | `localStorage` |
+| Export | versioned data set (`format: "sky-chart-export"`, `version: 1`) with the reading conventions inside | file chosen by the user |
+
+A chart is never stored: it is a pure function of the birth input, the place and the settings, so
+there is nothing to migrate when a formula is corrected.
+
+## 5. Technical choices
+
+| Choice | Why | Alternative rejected |
+|---|---|---|
+| Computation in the browser, no backend | Birth data stays private; free to host; works offline once loaded | Server-side ephemeris: needs hosting and receives personal data |
+| Astronomy Engine (VSOP87, Brown lunar theory, Pluto by numerical integration) | Pure TypeScript, small, MIT, accuracy of an arc minute over 1900 to 2030 | Swiss Ephemeris: reference quality, but a native or WebAssembly build with its own licence; used offline only, to produce the reference values of the tests |
+| Houses ported from published formulas (Placidus, Koch, Porphyry, Regiomontanus, Campanus, equal, whole sign) | No dependency, tested against the Swiss Ephemeris, polar fallback explained to the user | A library that does not cover the polar cases |
+| Three.js with render-on-demand and `OrbitControls` | The sphere is the point of the app; idle scenes cost no battery | A canvas 2D projection: no real camera, no depth |
+| SVG wheel | Crisp at any size, accessible (roles, titles), printable | Canvas: no accessibility tree |
+| IANA zones through `Intl` plus `@photostructure/tz-lookup` | Historical offsets without shipping a time-zone database | Fixed offsets: wrong before 1970 in many places |
+| GeoNames embedded at build time (Vite virtual module), loaded lazily | No geocoding service to call or to pay, no leak of the birth place | An online geocoder: sends the place of birth to a third party |
+| One legend module shared by scene, legend and texts | Texts cannot drift from colours (section 3) | Hand-written descriptions |
+| TypeScript 5.9, Vite, Vitest, ESLint (flat config) | Same toolchain as the other front ends of the repository | A different bundler or test runner |
+| NGINX unprivileged image and GitHub Pages | Static hosting; one `BASE_PATH` build serves both | A Node server |
+
+## 6. Security
+
+| Concern | Measure |
+|---|---|
+| Personal data | Never leaves the browser. The share link and the export contain the birth data and say so; the fragment of the link is not sent to a server |
+| Untrusted input | Storage, share link and form values go through validators (`parseBirth`, `parseStoredState`) that return defaults on any anomaly; coordinates, dates and zones are range-checked |
+| Injection | React escapes text; the Markdown export escapes backslashes, pipes and line breaks in table cells and keeps the title on one line; no HTML is built from strings |
+| Content Security Policy | `default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'` in `nginx/security-headers.conf`; on GitHub Pages, which sends no headers, the build writes the same policy (without `frame-ancestors`) in a `<meta>` tag. A test keeps both in step |
+| Container | Unprivileged NGINX (UID 101), read-only root filesystem, no capabilities, base images pinned by digest, Grype scan, build provenance attestation |
+| Dependencies | Locked in `package-lock.json`, `make audit` fails on high or critical findings, Dependabot weekly, dependency review on pull requests, CodeQL |
+| Secrets | None: no key, no token, no environment variable at run time |
+
+## 7. Runtime and operations
+
+This is a *user interface*: it owes the port (`8080`), `GET /healthz`, JSON access logs, a non-root
+user and a read-only root filesystem; metrics, traces and graceful shutdown do not apply (see
+[app contract](../../../docs/app-contract.md#app-kinds)).
+
+| Quality | How it is met |
+|---|---|
+| Operability | The standard `Makefile` targets; one image, no runtime configuration (`BASE_PATH` is a build-time choice) |
+| Observability | NGINX writes one JSON object per request on stdout. The page sends nothing to any server, so there is deliberately no client telemetry: usage and errors are not observable, which is the price of the privacy constraint |
+| Availability | Static files: any number of replicas behind a load balancer, no state, no warm-up. First load is about 320 kB compressed; the 3D views need WebGL and say so when it is missing, the other views keep working |
+| Disaster recovery | Nothing to restore server-side. The site is rebuilt from `main` (image by digest, Pages by workflow). The only data worth keeping is on the user's side: an export or a share link recreates a chart anywhere |
+| Auditability | Every image carries OCI labels and a provenance attestation; the numbers are traceable to a documented source and tolerance (README, *Accuracy*) |
+
+## 8. Testing strategy
+
+Unit tests run in Node with `TZ=UTC` and no network; `make ci` runs them with lint, audit and build.
+
+| Area | What is checked |
+|---|---|
+| Ephemeris and houses | Reference values from the Swiss Ephemeris (`src/astro/fixtures/swisseph.json`, 1905 to 2029, both hemispheres, a place inside the Arctic Circle) within 0.02° for planets and 0.01° for houses; regenerated offline by `scripts/swisseph-fixtures.py` |
+| Time zones | Historical offsets, daylight-saving gaps and overlaps, local mean time, with explicit zones |
+| Aspects, figures, analysis | Orbs, applying and separating, grand trine, T-square, grand cross, yod, dignities, balances |
+| Scene geometry | The ecliptic frame lands on the right directions; the cache check builds on first use; label anchors keep clear of bodies |
+| Texts | Colours named in the explanations match the legend; counts match what is drawn; whole-sign and polar cases |
+| Export | Data matches the chart, survives a JSON round trip, Markdown tables stay rectangular and escaped |
+| State | Validation of stored and shared data, time-travel arithmetic |
+
+Gap, stated plainly: the WebGL rendering itself is not covered by automated tests. What can be
+computed (frames, anchors, selections, colours) is extracted into pure modules and tested; the
+picture is checked by eye in a browser (each explorer step, camera presets, the solar view, mobile)
+before a change that touches a scene.
+
+## 9. Limits and possible evolutions
+
+- Tropical zodiac and geocentric positions only; Placidus and Koch are undefined inside the polar circles (Porphyry is used and the interface says so).
+- Legal time before 1970 depends on the browser's IANA database; the form shows the UT instant and offers a manual offset.
+- Files stay small by rule: the largest ones (`SkyScene`, `EvolutionView`, `chartExport`) are about as long as the largest of the other apps (about 340 lines). A new layer goes into its own builder, not into `SkyScene`.
+- Possible next steps: progressions and solar returns, synastry (two charts), a printable report, a worker for the evolution scans.
+
+## Sources
+
+- Astronomy Engine: <https://github.com/cosinekitty/astronomy>
+- Meeus, *Astronomical Algorithms*, for the lunar nodes and the mean apogee.
+- GeoNames: <https://www.geonames.org> (CC BY 4.0); Natural Earth: <https://www.naturalearthdata.com>.
+- Content Security Policy: <https://developer.mozilla.org/docs/Web/HTTP/CSP>.

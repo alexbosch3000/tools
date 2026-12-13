@@ -12,6 +12,8 @@ import { bodyGlyph, bodyLabel, formatArc, formatPosition, roman } from '../forma
 interface Props {
   chart: Chart
   timeUnknown: boolean
+  /** Local date of the moment shown when the chart is recomputed away from the birth; null for the natal chart. */
+  momentLabel: string | null
   onSelect: (id: string) => void
 }
 
@@ -78,7 +80,7 @@ function MoonIcon({ elongation }: { elongation: number }) {
   )
 }
 
-export function AnalysisView({ chart, timeUnknown, onSelect }: Props) {
+export function AnalysisView({ chart, timeUnknown, momentLabel, onSelect }: Props) {
   const { elements, modalities } = balance(chart)
   const hemi = hemispheres(chart)
   const phase = moonPhase(chart)
@@ -86,6 +88,7 @@ export function AnalysisView({ chart, timeUnknown, onSelect }: Props) {
   const stellia = stelliums(chart)
   const ascSign = signOf(chart.houses.asc)
   const ascRuler = SIGNS[ascSign].ruler
+  const ascTraditionalRuler = SIGNS[ascSign].traditionalRuler
   const dominantElement = [...elements].sort((a, b) => b.members.length - a.members.length)[0]
   const dominantModality = [...modalities].sort((a, b) => b.members.length - a.members.length)[0]
   const tight = chart.aspects.filter((a) => a.a !== 'fortune' && a.b !== 'fortune').slice(0, 8)
@@ -99,6 +102,12 @@ export function AnalysisView({ chart, timeUnknown, onSelect }: Props) {
 
   return (
     <div className="analysis">
+      {momentLabel && (
+        <p className="notice" role="note">
+          Thème recalculé pour le {momentLabel} : les lectures ci-dessous décrivent cet instant, pas la naissance. Revenir à la naissance
+          avec le bouton « Naissance » de la barre du bas, ou passer en mode transits.
+        </p>
+      )}
       {timeUnknown && (
         <p className="notice" role="note">
           Heure de naissance inconnue : le thème est calculé pour midi. Ascendant, maisons, hémisphères et maîtrises ne sont pas significatifs ;
@@ -123,6 +132,7 @@ export function AnalysisView({ chart, timeUnknown, onSelect }: Props) {
           <span className="trio-card__title">Maître d’Ascendant</span>
           <span className="trio-card__sign">{BODIES[ascRuler].name}</span>
           <span className="trio-card__meta">en {SIGNS[chart.points[ascRuler].sign].name} · maison {roman(chart.points[ascRuler].house)}</span>
+          {ascTraditionalRuler !== ascRuler && <span className="trio-card__meta">Maître traditionnel : {BODIES[ascTraditionalRuler].name}</span>}
           <span className="trio-card__keywords">{BODY_MEANINGS[ascRuler].keywords}</span>
         </div>
       </div>
@@ -141,7 +151,7 @@ export function AnalysisView({ chart, timeUnknown, onSelect }: Props) {
           <Split left={hemi.east} right={hemi.west} leftLabel="Est (côté AS)" rightLabel="Ouest (côté DS)" />
           <p className="card__note">Au-dessus : vie extérieure et sociale ; au-dessous : vie intime. Est : initiative personnelle ; Ouest : relation aux autres.</p>
         </Card>
-        <Card title="Phase de la Lune natale" className="card--moon">
+        <Card title={momentLabel ? 'Phase de la Lune' : 'Phase de la Lune natale'} className="card--moon">
           <div className="moon-phase">
             <MoonIcon elongation={phase.elongation} />
             <div>
@@ -200,6 +210,9 @@ export function AnalysisView({ chart, timeUnknown, onSelect }: Props) {
       </Card>
 
       <Card title="Maîtres des maisons">
+        <p className="card__note">
+          Maîtrises modernes : Pluton pour le Scorpion, Uranus pour le Verseau, Neptune pour les Poissons. La tradition garde Mars, Saturne et Jupiter.
+        </p>
         <div className="table-wrap">
           <table className="data-table data-table--compact">
             <thead><tr><th scope="col">Maison</th><th scope="col">Cuspide</th><th scope="col">Maître</th><th scope="col">Le maître est en</th><th scope="col">Domaine</th></tr></thead>
@@ -235,7 +248,7 @@ export function AnalysisView({ chart, timeUnknown, onSelect }: Props) {
                   {BODIES[id].name} ({BODY_MEANINGS[id].keywords}) s’exprime sur le mode du {SIGNS[p.sign].name} ({SIGN_KEYWORDS[p.sign]})
                   dans le domaine de la maison {roman(p.house)} : {HOUSE_MEANINGS[p.house - 1].domain}.
                   {d ? ` ${DIGNITY_LABELS[d].name} : ${DIGNITY_LABELS[d].text}.` : ''}
-                  {p.retrograde ? ' Rétrograde à la naissance : une expression plus intériorisée selon la tradition.' : ''}
+                  {p.retrograde ? ` Rétrograde ${momentLabel ? 'à cet instant' : 'à la naissance'} : une expression plus intériorisée selon la tradition.` : ''}
                 </p>
               </article>
             )

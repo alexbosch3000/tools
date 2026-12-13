@@ -39,7 +39,7 @@ export function BodyDetails({ chart, id, aspects, onClose }: Props) {
         <dl className="details__facts">
           <div><dt>Latitude écliptique</dt><dd>{formatNumber(point.lat, 2, true)}°</dd></div>
           <div><dt>Déclinaison</dt><dd>{formatNumber(point.dec, 2, true)}°</dd></div>
-          <div><dt>Hauteur sur l’horizon</dt><dd>{formatNumber(point.altitude, 1, true)}° {point.altitude >= 0 ? '(visible)' : '(sous l’horizon)'}</dd></div>
+          <div><dt>Hauteur sur l’horizon</dt><dd>{formatNumber(point.altitude, 1, true)}° {point.altitude >= 0 ? '(au-dessus)' : '(au-dessous)'}</dd></div>
           {point.dist > 0 && <div><dt>Distance</dt><dd>{point.id === 'moon' ? `${Math.round(point.dist * 149597870.7).toLocaleString('fr-FR')} km` : `${formatNumber(point.dist, 3)} UA`}</dd></div>}
           {Number.isFinite(point.speed) && <div><dt>Vitesse</dt><dd>{formatNumber(point.speed, 3, true)}°/jour</dd></div>}
         </dl>

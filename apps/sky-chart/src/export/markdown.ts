@@ -1,0 +1,157 @@
+// Markdown rendering of a chart export: readable by a person and easy to paste into an AI assistant.
+import { ASPECTS, HOUSE_SYSTEM_LABELS, type HouseSystem } from '../astro/zodiac'
+import { bodyName, ELEMENT_NAMES, MODALITY_NAMES } from './chartExport'
+import type { ChartExport, ExportAspect, ExportPoint } from './exportTypes'
+
+/**
+ * Text safe inside a table cell: backslashes are escaped first so that an escape is never itself
+ * escaped away (`\|` must not become `\\|`, which would end the cell), then pipes; line breaks become spaces.
+ */
+export const escapeCell = (text: string) => text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r\n|\r|\n/g, ' ')
+
+const cell = (value: string | number | null | undefined) => (value === null || value === undefined || value === '' ? '-' : escapeCell(String(value)))
+
+function table(headers: string[], rows: (string | number | null | undefined)[][]): string {
+  const line = (cells: (string | number | null | undefined)[]) => `| ${cells.map(cell).join(' | ')} |`
+  return [line(headers), line(headers.map(() => '---')), ...rows.map(line)].join('\n')
+}
+
+const fixed = (value: number | null, digits: number) => (value === null ? null : value.toFixed(digits))
+const yesNo = (value: boolean | null) => (value === null ? null : value ? 'oui' : 'non')
+const list = (ids: readonly string[]) => (ids.length ? ids.map(bodyName).join(', ') : 'aucun')
+const NATURES = { harmonious: 'harmonique', tense: 'tendu', neutral: 'neutre' } as const
+const PHASES = { applying: 'appliquant', separating: 'séparant' } as const
+const aspectName = (id: string) => ASPECTS.find((a) => a.id === id)?.name ?? id
+const houseSystem = (id: string) => HOUSE_SYSTEM_LABELS[id as HouseSystem] ?? id
+
+function pointRows(points: ExportPoint[], withDistance: boolean): (string | number | null)[][] {
+  return points.map((p) => [
+    p.name, p.position.text, p.house, yesNo(p.retrograde), fixed(p.speed, 4), fixed(p.latitude, 3), fixed(p.declination, 3),
+    ...(withDistance ? [fixed(p.distanceAu, 5), fixed(p.altitude, 1), p.dignity] : []),
+  ])
+}
+
+function aspectRows(aspects: ExportAspect[], first: string, second: string) {
+  return table(
+    [first, 'Aspect', second, 'Angle', 'Orbe (°)', 'Orbe max (°)', 'Phase', 'Nature'],
+    aspects.map((a) => [bodyName(a.a), a.aspectName, bodyName(a.b), a.angle, fixed(a.orb, 2), fixed(a.maxOrb, 1), a.applying ? PHASES[a.applying] : null, NATURES[a.nature]]),
+  )
+}
+
+export function toMarkdown(data: ChartExport): string {
+  const { birth, settings, sky } = data
+  const out: string[] = []
+  const section = (title: string, ...blocks: string[]) => out.push(`## ${title}`, ...blocks)
+
+  out.push(`# Thème natal : ${birth.name.replace(/\s+/g, ' ').trim() || 'sans nom'}`)
+  if (data.prompt) section('Consigne', data.prompt)
+  out.push(`> Export généré le ${data.generatedAt} par Carte du ciel (sky-chart), format ${data.format} v${data.version}. Calculs effectués localement dans le navigateur.`)
+
+  section(
+    'Naissance',
+    table(['Champ', 'Valeur'], [
+      ['Date et heure locales', `${birth.localDate} ${birth.timeKnown ? birth.localTime : '(heure inconnue, midi utilisé)'}`],
+      ['Fuseau', `${birth.timeZone}, ${birth.utcOffset}`],
+      ['Instant UTC', birth.utc],
+      ['Lieu', birth.place.label],
+      ['Coordonnées (°, nord et est positifs)', `${birth.place.latitude}, ${birth.place.longitude}`],
+      ['Temps sidéral local (°)', sky.localSiderealTime],
+      ['Obliquité de l’écliptique (°)', sky.obliquity],
+      ['Secte', sky.sect === 'diurnal' ? 'thème diurne (Soleil au-dessus de l’horizon)' : 'thème nocturne (Soleil sous l’horizon)'],
+    ]),
+    ...birth.warnings.map((w) => `> Attention : ${w}`),
+  )
+
+  section(
+    'Réglages de calcul',
+    table(['Réglage', 'Valeur'], [
+      ['Système de maisons demandé', houseSystem(settings.houseSystem)],
+      ['Système de maisons utilisé', houseSystem(settings.housesUsed)],
+      ['Nœud lunaire', settings.nodeType === 'mean' ? 'moyen' : 'vrai'],
+      ['Facteur d’orbes', settings.orbFactor],
+      ['Aspects pris en compte', settings.aspects.map(aspectName).join(', ')],
+    ]),
+  )
+
+  section(
+    'Angles',
+    table(['Angle', 'Position', 'Longitude (°)', 'Maison'], data.angles.map((a) => [a.name, a.position.text, a.position.longitude, a.house])),
+  )
+
+  section(
+    'Maisons',
+    table(
+      ['Maison', 'Cuspide', 'Maître moderne', 'Maître traditionnel', 'Le maître moderne est en'],
+      data.houses.map((h) => [h.house, h.cusp.text, bodyName(h.ruler), bodyName(h.traditionalRuler), `${data.points.find((p) => p.id === h.ruler)?.position.signName ?? h.rulerSign}, maison ${h.rulerHouse}`]),
+    ),
+  )
+
+  section(
+    'Astres et points',
+    table(
+      ['Astre', 'Position', 'Maison', 'Rétrograde', 'Vitesse (°/jour)', 'Latitude écl. (°)', 'Déclinaison (°)', 'Distance (UA)', 'Hauteur (°)', 'Dignité'],
+      pointRows(data.points, true),
+    ),
+  )
+
+  section('Aspects (orbes serrés d’abord)', data.aspects.length ? aspectRows(data.aspects, 'Astre A', 'Astre B') : 'Aucun aspect avec les réglages actuels.')
+
+  const figures = [
+    ...data.patterns.map((p) => `- ${p.name} : ${list(p.points)}`),
+    ...data.stelliums.map((s) => `- Stellium en ${s.where} : ${list(s.members)}`),
+  ]
+  section('Figures et concentrations', figures.length ? figures.join('\n') : 'Aucune figure majeure ni stellium.')
+
+  const { balance } = data
+  section(
+    'Équilibres',
+    table(['Élément', 'Nombre', 'Astres'], Object.entries(balance.elements).map(([k, v]) => [ELEMENT_NAMES[k], v.count, list(v.members)])),
+    `Élément dominant : ${balance.dominantElements.map((k) => ELEMENT_NAMES[k]).join(', ')}.`,
+    table(['Mode', 'Nombre', 'Astres'], Object.entries(balance.modalities).map(([k, v]) => [MODALITY_NAMES[k], v.count, list(v.members)])),
+    `Mode dominant : ${balance.dominantModalities.map((k) => MODALITY_NAMES[k]).join(', ')}.`,
+    table(['Hémisphère', 'Nombre', 'Planètes'], [
+      ['Au-dessus de l’horizon (maisons 7 à 12)', balance.hemispheres.above.length, list(balance.hemispheres.above)],
+      ['Au-dessous de l’horizon (maisons 1 à 6)', balance.hemispheres.below.length, list(balance.hemispheres.below)],
+      ['Est (maisons 10 à 3)', balance.hemispheres.east.length, list(balance.hemispheres.east)],
+      ['Ouest (maisons 4 à 9)', balance.hemispheres.west.length, list(balance.hemispheres.west)],
+    ]),
+  )
+
+  const phase = data.moonPhase
+  section(
+    'Lune',
+    `${phase.name} : écart Lune - Soleil ${phase.elongation}°, ${phase.waxing ? 'croissante' : 'décroissante'}, éclairée à ${Math.round(phase.illumination * 100)} %.`,
+  )
+
+  const ruler = data.ascendantRuler
+  const rulerPoint = data.points.find((p) => p.id === ruler.ruler)!
+  section(
+    'Maître d’Ascendant',
+    `Ascendant en ${data.angles[0].position.signName} ; maître moderne ${bodyName(ruler.ruler)}${ruler.traditionalRuler !== ruler.ruler ? ` (traditionnel : ${bodyName(ruler.traditionalRuler)})` : ''}, `
+    + `en ${rulerPoint.position.signName}, maison ${ruler.rulerHouse}.`,
+  )
+
+  if (data.moment) {
+    section(
+      'Moment affiché (transits)',
+      `Planètes et points au ${data.moment.local} (${data.moment.utc}), lus avec les maisons du thème natal.`,
+      table(
+        ['Astre', 'Position', 'Maison natale', 'Rétrograde', 'Vitesse (°/jour)', 'Latitude écl. (°)', 'Déclinaison (°)'],
+        pointRows(data.moment.points, false),
+      ),
+      data.moment.aspectsToNatal.length
+        ? `Aspects des planètes en transit aux points natals (orbes réduits à 30 %) :\n\n${aspectRows(data.moment.aspectsToNatal, 'Transit', 'Natal')}`
+        : 'Aucun aspect de transit aux points natals.',
+    )
+  }
+
+  if (data.events) {
+    section(
+      'Événements',
+      data.events.length ? data.events.map((e) => `- ${e.local} : ${e.description}`).join('\n') : 'Aucun événement sur la période.',
+    )
+  }
+
+  section('Notes de lecture', data.notes.map((n) => `- ${n}`).join('\n'))
+  return `${out.join('\n\n')}\n`
+}
