@@ -17,7 +17,7 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/**/*.test.ts', 'scripts/**/*.test.js'],
+    include: ['src/**/*.test.ts', 'scripts/**/*.test.js', 'e2e/**/*.test.js'],
     // Local time arithmetic is tested against explicit IANA zones; the host zone must not leak in.
     env: { TZ: 'UTC' },
   },
