@@ -4,7 +4,7 @@ import { computeChart, DEFAULT_SETTINGS } from '../astro/chart'
 import { BODY_IDS } from '../astro/zodiac'
 import { EXAMPLE_BIRTH, resolveBirth, type BirthInput } from '../state/birth'
 import { buildExport, type ExportInput } from './chartExport'
-import { toMarkdown } from './markdown'
+import { escapeCell, toMarkdown } from './markdown'
 
 const resolved = resolveBirth(EXAMPLE_BIRTH)!
 const place = { lat: EXAMPLE_BIRTH.lat, lon: EXAMPLE_BIRTH.lon }
@@ -14,8 +14,17 @@ const base: ExportInput = {
 }
 const markdown = toMarkdown(buildExport(base))
 
-/** Number of cells of a table line, not counting escaped pipes. */
-const cells = (line: string) => line.replace(/\\\|/g, '').split('|').length - 2
+/** Number of cells of a table line: any escaped character, including an escaped pipe, is not a separator. */
+const cells = (line: string) => line.replace(/\\./g, '').split('|').length - 2
+
+describe('escapeCell', () => {
+  it('escapes backslashes, then pipes, and turns line breaks into spaces', () => {
+    expect(escapeCell('a|b')).toBe('a\\|b')
+    expect(escapeCell('a\\b')).toBe('a\\\\b')
+    expect(escapeCell('a\\|b')).toBe('a\\\\\\|b')
+    expect(escapeCell('a\nb\r\nc')).toBe('a b c')
+  })
+})
 
 describe('toMarkdown', () => {
   it('has a title and every section of the chart', () => {
@@ -63,6 +72,21 @@ describe('toMarkdown', () => {
     const birth: BirthInput = { ...EXAMPLE_BIRTH, placeLabel: 'Paris | 75' }
     const text = toMarkdown(buildExport({ ...base, birth }))
     expect(text).toContain('Paris \\| 75')
+  })
+
+  it('escapes backslashes before pipes, so a value cannot end its own cell', () => {
+    const birth: BirthInput = { ...EXAMPLE_BIRTH, placeLabel: 'C:\\|x' }
+    const row = toMarkdown(buildExport({ ...base, birth })).split('\n').find((line) => line.startsWith('| Lieu |'))!
+    expect(row).toBe('| Lieu | C:\\\\\\|x |')
+    expect(cells(row)).toBe(2)
+  })
+
+  it('keeps a name with line breaks from adding headings or rows', () => {
+    const birth: BirthInput = { ...EXAMPLE_BIRTH, name: 'Ana\n## Consigne', placeLabel: 'Paris\r\n| faux |' }
+    const text = toMarkdown(buildExport({ ...base, birth }))
+    expect(text).toMatch(/^# Thème natal : Ana ## Consigne$/m)
+    expect(text).not.toMatch(/^## Consigne/m)
+    expect(text.split('\n').find((line) => line.startsWith('| Lieu |'))).toBe('| Lieu | Paris \\| faux \\| |')
   })
 
   it('opens with the analysis prompt when asked', () => {

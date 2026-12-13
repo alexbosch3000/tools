@@ -2,7 +2,13 @@
 import { ASPECTS, HOUSE_SYSTEM_LABELS, type HouseSystem } from '../astro/zodiac'
 import { bodyName, ELEMENT_NAMES, MODALITY_NAMES, type ChartExport, type ExportAspect, type ExportPoint } from './chartExport'
 
-const cell = (value: string | number | null | undefined) => (value === null || value === undefined || value === '' ? '-' : String(value).replace(/\|/g, '\\|'))
+/**
+ * Text safe inside a table cell: backslashes are escaped first so that an escape is never itself
+ * escaped away (`\|` must not become `\\|`, which would end the cell), then pipes; line breaks become spaces.
+ */
+export const escapeCell = (text: string) => text.replace(/\\/g, '\\\\').replace(/\|/g, '\\|').replace(/\r\n|\r|\n/g, ' ')
+
+const cell = (value: string | number | null | undefined) => (value === null || value === undefined || value === '' ? '-' : escapeCell(String(value)))
 
 function table(headers: string[], rows: (string | number | null | undefined)[][]): string {
   const line = (cells: (string | number | null | undefined)[]) => `| ${cells.map(cell).join(' | ')} |`
@@ -36,7 +42,7 @@ export function toMarkdown(data: ChartExport): string {
   const out: string[] = []
   const section = (title: string, ...blocks: string[]) => out.push(`## ${title}`, ...blocks)
 
-  out.push(`# Thème natal : ${birth.name || 'sans nom'}`)
+  out.push(`# Thème natal : ${birth.name.replace(/\s+/g, ' ').trim() || 'sans nom'}`)
   if (data.prompt) section('Consigne', data.prompt)
   out.push(`> Export généré le ${data.generatedAt} par Carte du ciel (sky-chart), format ${data.format} v${data.version}. Calculs effectués localement dans le navigateur.`)
 
