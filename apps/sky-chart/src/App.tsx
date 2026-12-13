@@ -1,9 +1,12 @@
 // Application shell: birth data, preferences, time travel, navigation between views and dialogs.
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { computeChart, transitAspects } from './astro/chart'
-import { offsetAt as zoneOffsetAt } from './astro/time'
+import { findEvents } from './astro/timeline'
+import { MAX_UTC_MS, offsetAt as zoneOffsetAt } from './astro/time'
+import { ASPECTS, PLANET_IDS } from './astro/zodiac'
 import type { ViewId } from './content/lessons'
 import { formatLocal } from './format'
+import { buildExport } from './export/chartExport'
 import { decodeShare, EXAMPLE_BIRTH, encodeShare, resolveBirth, type BirthInput } from './state/birth'
 import { loadState, saveState, type Preferences, type SavedChart } from './state/storage'
 import { shiftTime, SPEEDS, type StepUnit } from './state/timeTravel'
@@ -11,6 +14,7 @@ import { useTimeTravel } from './state/useTimeTravel'
 import { AnalysisView } from './components/AnalysisView'
 import { BirthDialog } from './components/BirthDialog'
 import { ChartView } from './components/ChartView'
+import { ExportDialog, type ExportOptions } from './components/ExportDialog'
 import { EvolutionView } from './components/EvolutionView'
 import { ExplorerView } from './components/ExplorerView'
 import { LearnView } from './components/LearnView'
@@ -28,7 +32,7 @@ const TABS: readonly { id: ViewId; label: string; hint: string }[] = [
   { id: 'learn', label: 'Apprendre', hint: 'Cours de A à Z et glossaire' },
 ]
 
-type Dialog = 'birth' | 'settings' | 'saved' | null
+type Dialog = 'birth' | 'settings' | 'saved' | 'export' | null
 
 /** Reads a birth shared through the URL fragment once, then removes it from the address bar. */
 function initialState() {
@@ -136,11 +140,30 @@ export function App() {
       () => setToast('Copie impossible : autorisez l’accès au presse-papiers.'),
     )
   }
+  const openExport = () => {
+    setPlaying(false)
+    setDialog('export')
+  }
+  /** The whole chart for the export: the displayed moment is read with the natal houses, like transits. */
+  const buildExportData = (options: ExportOptions) => {
+    const moment = options.withMoment ? { chart: computeChart(currentMs, place, settings, natal.houses), offsetMinutes: offsetAt(currentMs) } : null
+    const events = options.months > 0
+      ? findEvents(currentMs, Math.min(currentMs + options.months * 30.4375 * 86400000, MAX_UTC_MS), {
+        place, system: settings.houseSystem, bodies: PLANET_IDS.filter((id) => id !== 'moon'), angles: false, natal,
+        aspects: settings.aspects.filter((a) => ASPECTS.find((x) => x.id === a)?.major), natalTargets: [...PLANET_IDS, 'asc', 'mc'],
+      })
+      : undefined
+    return buildExport({
+      birth, resolved, natal, settings, bodies: prefs.bodies, moment, events, offsetAt, generatedAt: new Date(), withPrompt: options.withPrompt,
+    })
+  }
   const saveCurrent = () => setSaved((list) => [...list, { id: crypto.randomUUID(), birth }])
   const select = (id: string | null) => setSelected((current) => (id === current ? null : id))
 
   const bodies = prefs.bodies
   const aspects = wheelChart.aspects
+  // The analysis reads the wheel chart: it is the natal chart unless the whole chart is recomputed for another moment.
+  const analysisMoment = wheelChart === natal ? null : formatLocal(currentMs, offsetAt(currentMs))
   const birthLocal = formatLocal(birthMs, resolved.offsetMinutes)
 
   return (
@@ -158,6 +181,7 @@ export function App() {
           <button type="button" className="button button--primary" onClick={() => setDialog('birth')}>Nouveau thème</button>
           <button type="button" className="button" onClick={() => setDialog('saved')}>Enregistrés{saved.length ? ` (${saved.length})` : ''}</button>
           <button type="button" className="button" onClick={share}>Partager</button>
+          <button type="button" className="button" onClick={openExport} title="Exporter toutes les données du thème (Markdown ou JSON) pour une analyse ultérieure">Exporter</button>
           <button type="button" className="button" onClick={() => setDialog('settings')}>Réglages</button>
         </div>
       </header>
@@ -181,7 +205,8 @@ export function App() {
         {view === 'explorer' && (
           <ExplorerView
             chart={moving} wheelChart={wheelChart} transit={transit} aspects={aspects} crossAspects={crossAspects}
-            bodies={bodies} layers={prefs.layers} latitudeScale={prefs.latitudeScale} orientation={prefs.wheelOrientation}
+            bodies={bodies} layers={prefs.layers} onLayers={(layers) => setPrefs((current) => ({ ...current, layers }))}
+            latitudeScale={prefs.latitudeScale} orientation={prefs.wheelOrientation}
             timeUnknown={birth.timeUnknown} step={step} onStep={setStep} selected={selected} onSelect={select}
           />
         )}
@@ -193,7 +218,7 @@ export function App() {
         )}
         {view === 'solar' && <SolarView chart={moving} bodies={bodies} selected={selected} />}
         {view === 'analysis' && (
-          <AnalysisView chart={wheelChart} timeUnknown={birth.timeUnknown} onSelect={(id) => { setSelected(id); navigate('chart') }} />
+          <AnalysisView chart={wheelChart} timeUnknown={birth.timeUnknown} momentLabel={analysisMoment} onSelect={(id) => { setSelected(id); navigate('chart') }} />
         )}
         {view === 'evolution' && (
           <EvolutionView
@@ -218,6 +243,12 @@ export function App() {
 
       {dialog === 'birth' && (
         <BirthDialog open initial={birth} onSubmit={openBirth} onClose={() => setDialog(null)} onExample={showExample} />
+      )}
+      {dialog === 'export' && (
+        <ExportDialog
+          build={buildExportData} name={birth.name} localDate={birth.date} momentLabel={travel.offsetMs === 0 ? null : formatLocal(currentMs, offsetAt(currentMs))}
+          onToast={setToast} onClose={() => setDialog(null)}
+        />
       )}
       {dialog === 'settings' && <SettingsDialog prefs={prefs} onChange={setPrefs} onClose={() => setDialog(null)} />}
       {dialog === 'saved' && (

@@ -25,12 +25,13 @@ make smoke       # start the hardened image and check /healthz
 
 | View | What it shows |
 |---|---|
-| Explorer en 3D | The celestial sphere around the Earth, built in six steps (bodies, ecliptic and zodiac, horizon and angles, houses, aspects, free view) with explanations computed from the chart. Camera presets: overview, facing the ecliptic, from the birth place; sky-fixed or horizon-fixed frame. |
+| Explorer en 3D | The celestial sphere around the Earth, built in six steps (bodies, ecliptic and zodiac, horizon and angles, houses, aspects, free view) with explanations computed from the chart. Every circle is named in the scene (equator, ecliptic, horizon, meridian) and a legend under the view gives the colour of each layer; in the free view the legend toggles the layers. Camera presets: overview, facing the ecliptic, from the birth place; sky-fixed or horizon-fixed frame. |
 | Carte du ciel | Chart wheel, positions (sign, house, speed, altitude, dignity), angles and cusps, aspect grid. Bi-wheel in transit mode. |
-| Système solaire | Heliocentric view with geocentric lines of sight: retrograde motion as a perspective effect. |
+| Système solaire | Heliocentric view with one coloured orbit per planet (to scale), the Moon's orbit around the Earth (distance exaggerated 60 times), the zodiac ring and the geocentric lines of sight: retrograde motion as a perspective effect. Legend under the view. |
 | Analyse | Sun, Moon, Ascendant and its ruler; balance of elements and modes; hemispheres; Moon phase; figures (grand trine, T-square, grand cross, yod) and stelliums; dignities; tightest aspects; house rulers; planet-by-planet keywords. |
 | Évolution | Sensitivity of the Ascendant, Midheaven, Moon and houses to the birth time; planetary longitudes over time with retrograde loops; dated events (ingresses, stations, angle changes, house ingresses and exact transits). |
 | Apprendre | A-to-Z course linked to the views, glossary, precision and limits. |
+| Exporter (header button) | The whole chart as Markdown (to read or paste into an AI assistant) or JSON, copied or downloaded: birth data and time zone, angles, cusps with their rulers, positions (sign, degree, house, speed, latitude, declination, distance, altitude, dignity), aspects with orb and phase, figures, elements, modes and hemispheres, Moon phase, ruler of the Ascendant, reading conventions. Options: the displayed moment read against the natal houses, transit events for the next 3 or 12 months, an optional analysis prompt. |
 
 The time bar moves the displayed moment by steps (minute to year), plays it forward or backward at 1 min/s to 1 year/s, or jumps to a date. Two modes: *Thème recalculé* recomputes the whole chart for the moment at the birth place (the houses turn once a day); *Transits* keeps the natal chart and moves the current planets around it. Keyboard: `Space` play/pause, `←`/`→` one step, `Home` back to birth.
 
@@ -67,6 +68,7 @@ Settings: house system (Placidus, Koch, Porphyry, Regiomontanus, Campanus, equal
 ## Data
 
 - The current chart, the saved charts and the settings live in the browser under the `localStorage` key `sky-chart:v1`, validated on every read. Clearing site data deletes them; they are not shared across browsers or devices.
+- *Exporter* builds the file in the browser and sends it nowhere; it contains the birth data, so handle it like the link below. The JSON layout is versioned (`format: "sky-chart-export"`, `version: 1`) and the reading conventions travel inside the file (`notes`), so an export stays interpretable on its own.
 - *Partager* copies a link carrying the birth data in the URL fragment (`#t=...`, base64url JSON). Browsers never send the fragment to the server, but whoever receives the link reads the birth data: share it knowingly. The fragment is removed from the address bar once read.
 
 ## Accuracy
@@ -101,9 +103,10 @@ Limits:
 src/
 ├── astro/        # pure computation: ephemeris, houses, time zones, aspects, analysis, timeline; *.test.ts
 ├── state/        # birth input, persistence, time travel
-├── content/      # French texts: meanings, lessons, glossary
+├── content/      # French texts: meanings, lessons, glossary; the 3D legend and the step explanations built from it
+├── export/       # chart export: data set, Markdown writer, file names
 ├── wheel/        # chart wheel geometry
-├── three/        # Three.js scenes: celestial sphere, solar system
+├── three/        # Three.js scenes (celestial sphere, solar system) and their pure geometry
 └── components/   # React views and dialogs
 scripts/          # Vite plugins (list of places, CSP meta tag); Swiss Ephemeris fixture generator
 nginx/            # runtime web server configuration

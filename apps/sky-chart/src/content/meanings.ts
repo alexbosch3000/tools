@@ -101,10 +101,10 @@ export interface GlossaryEntry {
 export const GLOSSARY: readonly GlossaryEntry[] = [
   { term: 'Sphère céleste', text: 'Sphère imaginaire centrée sur la Terre sur laquelle on projette la direction des astres, quelle que soit leur distance.' },
   { term: 'Écliptique', text: 'Trajet apparent du Soleil sur la sphère céleste au cours de l’année ; les planètes restent proches de ce cercle. C’est la référence des longitudes zodiacales.' },
-  { term: 'Zodiaque tropical', text: 'Division de l’écliptique en 12 signes de 30° comptés depuis le point vernal (équinoxe de mars). Il est lié aux saisons et non aux constellations : à cause de la précession, signes et constellations sont décalés d’environ 24° aujourd’hui.' },
+  { term: 'Zodiaque tropical', text: 'Division de l’écliptique en 12 signes de 30° comptés depuis le point vernal (équinoxe de mars). Il est lié aux saisons et non aux constellations : à cause de la précession, signes et constellations sont décalés d’environ 24° aujourd’hui (22° en 1900).' },
   { term: 'Longitude écliptique', text: 'Position d’un astre le long de l’écliptique, de 0° à 360°. 135° = 15° du Lion.' },
   { term: 'Latitude écliptique', text: 'Écart d’un astre au-dessus ou au-dessous de l’écliptique. Le thème l’ignore : il projette tout sur l’écliptique.' },
-  { term: 'Équateur céleste', text: 'Projection de l’équateur terrestre sur le ciel ; incliné de 23,44° sur l’écliptique (obliquité).' },
+  { term: 'Équateur céleste', text: 'Projection de l’équateur terrestre sur le ciel ; incliné d’environ 23,4° sur l’écliptique (l’obliquité, qui varie très lentement).' },
   { term: 'Temps sidéral', text: 'Angle de rotation de la Terre par rapport aux étoiles. Le temps sidéral local fixe quel degré du zodiaque culmine (MC) et lequel se lève (Ascendant).' },
   { term: 'Horizon', text: 'Plan tangent au sol du lieu de naissance. Les astres au-dessus sont visibles (maisons VII à XII), ceux en dessous ne le sont pas (maisons I à VI).' },
   { term: 'Ascendant (AS)', text: 'Degré de l’écliptique qui se lève à l’Est à l’instant et au lieu de naissance. Il change de signe toutes les deux heures environ.' },

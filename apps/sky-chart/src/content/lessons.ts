@@ -25,7 +25,7 @@ export const LESSONS: readonly Lesson[] = [
     paragraphs: [
       'L’écliptique est le chemin annuel apparent du Soleil. Les planètes tournant à peu près dans le même plan, elles restent près de ce cercle. On repère un astre par sa longitude écliptique, de 0° à 360°, comptée depuis le point vernal (équinoxe de mars).',
       'Le zodiaque tropical découpe l’écliptique en 12 signes de 30°. Il est attaché aux saisons, pas aux étoiles : à cause de la précession des équinoxes, le signe du Bélier est aujourd’hui en grande partie devant la constellation des Poissons.',
-      'Le thème ne garde que la longitude : la latitude des astres est mise de côté. Dans la vue 3D, l’option « latitudes amplifiées » montre cet écart, puis le trait pointillé indique la projection sur l’écliptique.',
+      'Le thème ne garde que la longitude : la latitude des astres est mise de côté. Dans la vue 3D, le réglage « Latitudes écliptiques amplifiées » rend cet écart visible, et le trait pointillé indique la projection de l’astre sur l’écliptique.',
     ],
     view: 'explorer', step: 2,
   },
@@ -35,7 +35,7 @@ export const LESSONS: readonly Lesson[] = [
       'Les luminaires (Soleil, Lune) et les planètes personnelles (Mercure, Vénus, Mars) changent vite de signe : ils décrivent l’individu. Jupiter et Saturne (planètes sociales) restent 1 à 2,5 ans par signe ; Uranus, Neptune et Pluton (transpersonnelles) plusieurs années, et marquent des générations.',
       'Les nœuds lunaires, Lilith et la Part de Fortune ne sont pas des corps célestes mais des points géométriques : intersections et apogée de l’orbite lunaire, ou combinaison de l’Ascendant, du Soleil et de la Lune.',
     ],
-    view: 'explorer', step: 2,
+    view: 'explorer', step: 1,
   },
   {
     title: '4. Horizon, Ascendant et Milieu du Ciel',
@@ -49,7 +49,7 @@ export const LESSONS: readonly Lesson[] = [
     title: '5. Les maisons',
     paragraphs: [
       'Les maisons découpent le ciel local en 12 secteurs, à partir des angles. La maison I commence à l’Ascendant et les maisons se suivent sous l’horizon (I à VI) puis au-dessus (VII à XII). Une planète en maison X était haute dans le ciel, une planète en maison IV sous les pieds.',
-      'Il existe plusieurs méthodes de domification. Placidus (la plus répandue) partage le temps que met chaque degré à aller de l’horizon au méridien ; Porphyre partage simplement chaque quadrant en trois ; les maisons égales comptent 30° depuis l’Ascendant. Au-delà des cercles polaires, Placidus et Koch ne sont pas définis.',
+      'Il existe plusieurs méthodes de domification. Placidus (la plus répandue) partage en trois le temps que met un point de l’écliptique à aller de l’horizon au méridien ; Porphyre partage simplement chaque quadrant en trois ; les maisons égales comptent 30° depuis l’Ascendant. Au-delà des cercles polaires, Placidus et Koch ne sont pas définis.',
     ],
     view: 'explorer', step: 4,
   },

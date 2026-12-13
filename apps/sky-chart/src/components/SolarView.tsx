@@ -3,7 +3,10 @@ import { useEffect, useRef, useState } from 'react'
 import type { Chart } from '../astro/chart'
 import { BODIES, PLANET_IDS, type BodyId, type PlanetId } from '../astro/zodiac'
 import { isWebGLAvailable } from '../three/SkyScene'
+import { colorName } from '../content/colors'
+import { SOLAR_COLORS, solarLegend } from '../content/legend'
 import { SolarScene, type SolarPreset } from '../three/SolarScene'
+import { LegendChips } from './SceneLegend'
 
 interface Props {
   chart: Chart
@@ -47,6 +50,7 @@ export function SolarView({ chart, bodies, selected }: Props) {
   return (
     <div className="solar">
       {supported ? (
+        <div className="solar__scene">
         <div className="scene">
           <div ref={containerRef} className="scene__canvas" role="img" aria-label="Système solaire en 3D, vu de dessus" />
           <div className="scene__toolbar" role="toolbar" aria-label="Échelle">
@@ -57,11 +61,18 @@ export function SolarView({ chart, bodies, selected }: Props) {
           </div>
           <p className="scene__hint">Distances et orbites à l’échelle ; tailles des planètes et distance Terre-Lune exagérées.</p>
         </div>
+        <LegendChips items={solarLegend(bodies)} label="Légende du système solaire" />
+        </div>
       ) : (
         <div className="scene scene--fallback" role="note"><p>La vue 3D nécessite WebGL.</p></div>
       )}
       <aside className="panel solar__explain">
         <h3>Lire cette vue</h3>
+        <p>
+          Chaque ellipse colorée est l’orbite d’une planète autour du Soleil, à l’échelle (la Terre en {colorName(SOLAR_COLORS.earthOrbit)}) ;
+          la petite ellipse autour de la Terre est l’orbite de la Lune, dont la distance est multipliée par 60. Le cercle extérieur
+          est le zodiaque : un anneau de directions centré sur la Terre.
+        </p>
         <p>
           Les traits partent de la Terre vers chaque astre et se prolongent jusqu’au zodiaque, centré sur la Terre :
           c’est ainsi qu’on obtient la position géocentrique utilisée par le thème.

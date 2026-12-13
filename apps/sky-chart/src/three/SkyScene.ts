@@ -6,8 +6,11 @@ import { LineGeometry } from 'three/addons/lines/LineGeometry.js'
 import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
 import * as Astro from 'astronomy-engine'
 import { ELEMENTS, SIGNS } from '../astro/zodiac'
+import { QUADRANT_COLORS, SCENE_COLORS } from '../content/legend'
 import type { Layers } from '../state/storage'
 import { fitFov } from './camera'
+import { circle, circleLabelAnchors, DEG, differs, eclipticBasis, eclipticToEquatorial, emptiestLongitude, horizonBasis, onPlane, v3 } from './geometry'
+import type { SkyAspect } from './sceneAspects'
 import { BRIGHT_STARS } from './stars'
 import { getEarthTexture, makeLabel } from './textures'
 
@@ -18,13 +21,6 @@ export interface SkyBody {
   color: string
   glyph: string
   size: number
-}
-
-export interface SkyAspect {
-  a: string
-  b: string
-  color: string
-  major: boolean
 }
 
 export type SkyFrame = 'sky' | 'local'
@@ -50,38 +46,8 @@ export interface SkySceneState {
 
 const R = 10
 const EARTH_R = 1.35
-const DEG = Math.PI / 180
-const QUADRANT_COLORS = ['#4cb6a1', '#668ddb', '#c18cdb', '#e4ac53']
-
-const v3 = (x: number, y: number, z: number) => new THREE.Vector3(x, y, z)
-
-/** Unit vector of ecliptic coordinates of date, expressed in the equatorial frame of date. */
-function eclipticToEquatorial(lon: number, lat: number, obliquity: number): THREE.Vector3 {
-  const x = Math.cos(lat * DEG) * Math.cos(lon * DEG)
-  const y = Math.cos(lat * DEG) * Math.sin(lon * DEG)
-  const z = Math.sin(lat * DEG)
-  const e = obliquity * DEG
-  return v3(x, y * Math.cos(e) - z * Math.sin(e), y * Math.sin(e) + z * Math.cos(e))
-}
-
-/** Local horizon basis (East, North, Zenith) in the equatorial frame of date. */
-function horizonBasis(lst: number, latitude: number): { e: THREE.Vector3; n: THREE.Vector3; u: THREE.Vector3 } {
-  const t = lst * DEG
-  const p = latitude * DEG
-  return {
-    e: v3(-Math.sin(t), Math.cos(t), 0),
-    n: v3(-Math.sin(p) * Math.cos(t), -Math.sin(p) * Math.sin(t), Math.cos(p)),
-    u: v3(Math.cos(p) * Math.cos(t), Math.cos(p) * Math.sin(t), Math.sin(p)),
-  }
-}
-
-const circle = (radius: number, from = 0, to = 360, segments = 128) =>
-  Array.from({ length: segments + 1 }, (_, i) => {
-    const a = (from + ((to - from) * i) / segments) * DEG
-    return v3(radius * Math.cos(a), radius * Math.sin(a), 0)
-  })
-
-const onPlane = (lon: number, radius: number) => v3(radius * Math.cos(lon * DEG), radius * Math.sin(lon * DEG), 0)
+/** Pixels the picture is lowered, to clear the toolbar over the canvas. */
+const TOOLBAR_SHIFT = 22
 
 function disposeTree(object: THREE.Object3D) {
   object.traverse((child) => {
@@ -144,6 +110,13 @@ export class SkyScene {
   /** Field of view of the current preset on a landscape viewport. */
   private baseFov = 45
   private readonly raycaster = new THREE.Raycaster()
+  /** Names of the great circles, placed in the equatorial frame clear of the bodies at each update. */
+  private readonly equatorLabel = makeLabel('Équateur céleste', SCENE_COLORS.equator, 0.028, { bold: true, overlay: true })
+  private readonly eclipticLabel = makeLabel('Écliptique', SCENE_COLORS.ecliptic, 0.03, { bold: true, overlay: true })
+  private readonly horizonLabel = makeLabel('Horizon', SCENE_COLORS.horizon, 0.03, { bold: true, overlay: true })
+  private readonly meridianLabel = makeLabel('Méridien', SCENE_COLORS.meridian, 0.03, { bold: true, overlay: true })
+  /** Name sprites of the bright stars, hidden where they would sit under the name of a circle. */
+  private starLabels: THREE.Sprite[] = []
   private horizonDisc!: THREE.Mesh
   private observerMarker!: THREE.Mesh
   private state: SkySceneState | null = null
@@ -177,6 +150,7 @@ export class SkyScene {
     this.horizon.matrixAutoUpdate = false
     this.scene.add(this.world)
     this.world.add(this.ecliptic, this.horizon, this.equator, this.earthPivot, this.stars, this.sunLight)
+    this.world.add(this.eclipticLabel, this.horizonLabel, this.meridianLabel)
     this.ecliptic.add(this.eclipticStatic, this.houses, this.aspects)
     this.scene.add(new THREE.AmbientLight('#8aa4c8', 0.55))
 
@@ -212,8 +186,8 @@ export class SkyScene {
         .multiplyScalar(EARTH_R * 1.01),
     )
 
-    if (Math.abs(state.obliquity - this.builtObliquity) > 0.001) this.buildEcliptic(state.obliquity)
-    if (!(Math.abs(state.utcMs - this.starsEpochMs) < 365 * 86400000)) this.buildStars(state.utcMs)
+    if (differs(this.builtObliquity, state.obliquity, 0.001)) this.buildEcliptic(state.obliquity)
+    if (differs(this.starsEpochMs, state.utcMs, 365 * 86400000)) this.buildStars(state.utcMs)
 
     const sun = state.bodies.find((b) => b.id === 'sun')
     if (sun) this.sunLight.position.copy(eclipticToEquatorial(sun.lon, 0, state.obliquity).multiplyScalar(50))
@@ -232,6 +206,7 @@ export class SkyScene {
     disc.color.set(observer ? '#14261c' : '#4199e5')
     disc.depthWrite = observer
 
+    this.updateCircleLabels(state)
     this.updateHouses(state)
     this.updateAspects(state)
     this.updateBodies(state, u)
@@ -245,7 +220,7 @@ export class SkyScene {
     this.controls.enablePan = !observer
     this.baseFov = observer ? 70 : 45
     this.camera.fov = fitFov(this.baseFov, this.camera.aspect)
-    this.camera.updateProjectionMatrix()
+    this.applyViewOffset()
     if (observer) {
       // Look-around from the observer: the camera orbits a target a hair away, facing the south horizon.
       this.controls.minDistance = 0.01
@@ -258,9 +233,9 @@ export class SkyScene {
       this.controls.target.set(0, 0, 0)
       if (view === 'ecliptic') {
         const pole = eclipticToEquatorial(0, 90, this.state?.obliquity ?? 23.44).applyMatrix4(this.world.matrix)
-        this.camera.position.copy(pole.multiplyScalar(26)).add(v3(0.01, 0, 0.01))
+        this.camera.position.copy(pole.multiplyScalar(31)).add(v3(0.01, 0, 0.01))
       } else {
-        this.camera.position.set(17, 10, 22)
+        this.camera.position.set(19, 11, 25)
       }
     }
     this.camera.lookAt(this.controls.target)
@@ -282,9 +257,26 @@ export class SkyScene {
     if (!this.frameId) this.frameId = requestAnimationFrame(this.loop)
   }
 
+  /** Hides the star names that overlap the name of a circle, in screen space, so that the circle names stay legible. */
+  private declutter(): void {
+    const names = [this.equatorLabel, this.eclipticLabel, this.horizonLabel, this.meridianLabel].filter((l) => l.visible)
+    this.scene.updateMatrixWorld()
+    const point = new THREE.Vector3()
+    const box = (sprite: THREE.Sprite) => {
+      sprite.getWorldPosition(point).project(this.camera)
+      return { x: point.x, y: point.y, w: (2 * sprite.scale.x) / this.camera.aspect, h: 2 * sprite.scale.y }
+    }
+    const boxes = names.map(box)
+    for (const label of this.starLabels) {
+      const b = box(label)
+      label.visible = !boxes.some((o) => Math.abs(o.x - b.x) < (o.w + b.w) / 2 && Math.abs(o.y - b.y) < (o.h + b.h) / 2)
+    }
+  }
+
   private readonly loop = () => {
     this.frameId = 0
     const moving = this.controls.update()
+    this.declutter()
     this.renderer.render(this.scene, this.camera)
     if (moving) this.requestRender()
   }
@@ -297,9 +289,16 @@ export class SkyScene {
     this.renderer.setSize(width, height, false)
     this.camera.aspect = width / height
     this.camera.fov = fitFov(this.baseFov, this.camera.aspect)
-    this.camera.updateProjectionMatrix()
+    this.applyViewOffset()
     for (const m of this.lineMaterials) m.resolution.set(width, height)
     this.requestRender()
+  }
+
+  /** Shifts the picture below the toolbar that overlays the top of the canvas, without moving the orbit centre. */
+  private applyViewOffset(): void {
+    if (this.view === 'observer') this.camera.clearViewOffset()
+    else this.camera.setViewOffset(this.width, this.height, 0, -TOOLBAR_SHIFT, this.width, this.height)
+    this.camera.updateProjectionMatrix()
   }
 
   private fatLine(points: THREE.Vector3[], color: string, width: number, opacity = 1, dashed = false): Line2 {
@@ -361,14 +360,12 @@ export class SkyScene {
   }
 
   private buildEquator(): void {
-    this.equator.add(this.fatLine(circle(R), '#91a2b8', 1.6, 0.8))
-    this.equator.add(this.thinLine([v3(0, 0, -R * 1.15), v3(0, 0, R * 1.15)], '#91a2b8', 0.6, true))
-    const north = makeLabel('Pôle Nord céleste', '#aab8cc', 0.026)
-    north.position.set(0, 0, R * 1.2)
+    this.equator.add(this.fatLine(circle(R), SCENE_COLORS.equator, 1.8, 0.85))
+    this.equator.add(this.thinLine([v3(0, 0, -R * 1.1), v3(0, 0, R * 1.1)], SCENE_COLORS.equator, 0.6, true))
+    const north = makeLabel('Pôle Nord céleste', SCENE_COLORS.equator, 0.026)
+    north.position.set(0, 0, R * 1.15)
     this.equator.add(north)
-    const label = makeLabel('Équateur céleste', '#aab8cc', 0.026)
-    label.position.set(R * 0.72, -R * 0.72, 0)
-    this.equator.add(label)
+    this.equator.add(this.equatorLabel)
   }
 
   private buildHorizon(): void {
@@ -377,23 +374,23 @@ export class SkyScene {
       new THREE.MeshBasicMaterial({ color: '#4199e5', transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false }),
     )
     this.horizon.add(this.horizonDisc)
-    this.horizon.add(this.fatLine(circle(R), '#4199e5', 2.2))
+    this.horizon.add(this.fatLine(circle(R), SCENE_COLORS.horizon, 2.4))
     const meridian = new THREE.Group()
     meridian.name = 'meridian'
-    meridian.add(this.fatLine(circle(R).map((p) => v3(0, p.x, p.y)), '#b18af0', 1.8, 0.9))
+    meridian.add(this.fatLine(circle(R).map((p) => v3(0, p.x, p.y)), SCENE_COLORS.meridian, 2, 0.95))
     this.horizon.add(meridian)
     const cardinals: [string, THREE.Vector3][] = [
       ['N', v3(0, R * 1.07, 0)], ['E', v3(R * 1.07, 0, 0)], ['S', v3(0, -R * 1.07, 0)], ['O', v3(-R * 1.07, 0, 0)],
     ]
     for (const [text, position] of cardinals) {
-      const label = makeLabel(text, '#8bcaff', 0.04, { bold: true })
+      const label = makeLabel(text, SCENE_COLORS.horizonAngles, 0.04, { bold: true })
       label.position.copy(position)
       this.horizon.add(label)
     }
-    const zenith = makeLabel('Zénith', '#8bcaff', 0.028)
+    const zenith = makeLabel('Zénith', SCENE_COLORS.horizonAngles, 0.028)
     zenith.position.set(0, 0, R * 1.06)
     this.horizon.add(zenith)
-    this.horizon.add(this.thinLine([v3(0, 0, EARTH_R), v3(0, 0, R)], '#8bcaff', 0.5, true))
+    this.horizon.add(this.thinLine([v3(0, 0, EARTH_R), v3(0, 0, R)], SCENE_COLORS.horizonAngles, 0.5, true))
   }
 
   private buildEarth(): void {
@@ -403,40 +400,39 @@ export class SkyScene {
     )
     earth.rotation.x = Math.PI / 2
     this.earthPivot.add(earth)
-    this.observerMarker = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), new THREE.MeshBasicMaterial({ color: '#ff9f43' }))
+    this.observerMarker = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), new THREE.MeshBasicMaterial({ color: SCENE_COLORS.earthMarker }))
     this.earthPivot.add(this.observerMarker)
     this.earthPivot.add(this.thinLine([v3(0, 0, -EARTH_R * 1.6), v3(0, 0, EARTH_R * 1.6)], '#a2bddc', 0.7))
   }
 
   private buildEcliptic(obliquity: number): void {
     this.builtObliquity = obliquity
-    const a = v3(1, 0, 0)
-    const b = eclipticToEquatorial(90, 0, obliquity)
-    const k = eclipticToEquatorial(0, 90, obliquity)
-    this.ecliptic.matrix.makeBasis(a, b, k)
+    const { x, y, z } = eclipticBasis(obliquity)
+    this.ecliptic.matrix.makeBasis(x, y, z)
     this.ecliptic.matrixWorldNeedsUpdate = true
     this.clearGroup(this.eclipticStatic)
     const g = this.eclipticStatic
     g.add(new THREE.Mesh(
       new THREE.CircleGeometry(R, 96),
-      new THREE.MeshBasicMaterial({ color: '#e4b54e', transparent: true, opacity: 0.035, side: THREE.DoubleSide, depthWrite: false }),
+      new THREE.MeshBasicMaterial({ color: SCENE_COLORS.ecliptic, transparent: true, opacity: 0.04, side: THREE.DoubleSide, depthWrite: false }),
     ))
-    g.add(this.fatLine(circle(R), '#e4b54e', 2.6))
+    g.add(this.fatLine(circle(R), SCENE_COLORS.ecliptic, 2.8))
     SIGNS.forEach((sign, i) => {
       g.add(this.fatLine(circle(R * 1.035, i * 30 + 0.6, i * 30 + 29.4, 24), ELEMENTS[sign.element].color, 5, 0.85))
-      g.add(this.thinLine([onPlane(i * 30, R * 0.97), onPlane(i * 30, R * 1.07)], '#e4b54e', 0.9))
+      g.add(this.thinLine([onPlane(i * 30, R * 0.97), onPlane(i * 30, R * 1.07)], SCENE_COLORS.ecliptic, 0.9))
       const label = makeLabel(sign.glyph, ELEMENTS[sign.element].color, 0.045, { bold: true })
       label.position.copy(onPlane(i * 30 + 15, R * 1.13))
       g.add(label)
     })
     for (let lon = 0; lon < 360; lon += 10) {
-      if (lon % 30) g.add(this.thinLine([onPlane(lon, R * 0.99), onPlane(lon, R * 1.02)], '#e4b54e', 0.6))
+      if (lon % 30) g.add(this.thinLine([onPlane(lon, R * 0.99), onPlane(lon, R * 1.02)], SCENE_COLORS.ecliptic, 0.6))
     }
   }
 
   private buildStars(utcMs: number): void {
     this.starsEpochMs = utcMs
     this.clearGroup(this.stars)
+    this.starLabels = []
     const rotation = Astro.Rotation_EQJ_EQD(Astro.MakeTime(new Date(utcMs)))
     const bright: number[] = []
     const faint: number[] = []
@@ -451,13 +447,30 @@ export class SkyScene {
         const label = makeLabel(star.name, '#8e9bb3', 0.022)
         label.position.copy(position.clone().multiplyScalar(1.03))
         this.stars.add(label)
+        this.starLabels.push(label)
       }
     }
     for (const [positions, size] of [[bright, 5], [faint, 3]] as const) {
       const geometry = new THREE.BufferGeometry()
       geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-      this.stars.add(new THREE.Points(geometry, new THREE.PointsMaterial({ color: '#dfe8ff', size, sizeAttenuation: false })))
+      this.stars.add(new THREE.Points(geometry, new THREE.PointsMaterial({ color: SCENE_COLORS.stars, size, sizeAttenuation: false })))
     }
+  }
+
+  private updateCircleLabels(state: SkySceneState): void {
+    const layers = state.layers
+    const direction = (lon: number, lat = 0) => eclipticToEquatorial(lon, lat, state.obliquity)
+    const bodyDirections = state.bodies.map((b) => direction(b.lon, Math.max(-80, Math.min(80, b.lat * state.latitudeScale))))
+    const angleDirections = state.angles ? [state.angles.asc, state.angles.asc + 180, state.angles.mc, state.angles.mc + 180].map((l) => direction(l)) : []
+    const anchors = circleLabelAnchors(state.lst, state.latitude, [...bodyDirections, ...angleDirections])
+    this.equatorLabel.position.copy(anchors.equator).multiplyScalar(R * 1.04)
+    this.horizonLabel.position.copy(anchors.horizon).multiplyScalar(R * 1.04)
+    this.meridianLabel.position.copy(anchors.meridian).multiplyScalar(R * 1.04)
+    const lons = [...state.bodies.map((b) => b.lon), ...(state.angles ? [state.angles.asc, state.angles.asc + 180, state.angles.mc, state.angles.mc + 180] : [])]
+    this.eclipticLabel.position.copy(eclipticToEquatorial(emptiestLongitude(lons), 0, state.obliquity)).multiplyScalar(R * 1.24)
+    this.eclipticLabel.visible = layers.ecliptic
+    this.horizonLabel.visible = this.horizon.visible
+    this.meridianLabel.visible = this.horizon.visible && layers.meridian
   }
 
   private updateHouses(state: SkySceneState): void {
@@ -485,8 +498,8 @@ export class SkyScene {
     }
     if (state.angles) {
       const angles: [string, number, string][] = [
-        ['AS', state.angles.asc, '#8bcaff'], ['DS', state.angles.asc + 180, '#8bcaff'],
-        ['MC', state.angles.mc, '#d8b8ff'], ['FC', state.angles.mc + 180, '#d8b8ff'],
+        ['AS', state.angles.asc, SCENE_COLORS.horizonAngles], ['DS', state.angles.asc + 180, SCENE_COLORS.horizonAngles],
+        ['MC', state.angles.mc, SCENE_COLORS.meridianAngles], ['FC', state.angles.mc + 180, SCENE_COLORS.meridianAngles],
       ]
       for (const [text, lon, color] of angles) {
         this.houses.add(this.fatLine([v3(0, 0, 0), onPlane(lon, R * 1.08)], color, text === 'AS' || text === 'MC' ? 2.4 : 1.4, 0.9))
@@ -498,8 +511,12 @@ export class SkyScene {
   }
 
   private updateAspects(state: SkySceneState): void {
-    const position = new Map(state.bodies.map((b) => [b.id, b.lon]))
-    const key = state.aspects.map((a) => `${a.a}${a.b}${position.get(a.a)?.toFixed(1)}${position.get(a.b)?.toFixed(1)}`).join()
+    const position = new Map<string, number>(state.bodies.map((b) => [b.id, b.lon]))
+    if (state.angles) {
+      position.set('asc', state.angles.asc)
+      position.set('mc', state.angles.mc)
+    }
+    const key = state.aspects.map((a) => `${a.a}${a.b}${a.strength.toFixed(2)}${position.get(a.a)?.toFixed(1)}${position.get(a.b)?.toFixed(1)}`).join()
     if (key === this.aspectsKey) return
     this.aspectsKey = key
     this.clearGroup(this.aspects)
@@ -507,7 +524,9 @@ export class SkyScene {
       const la = position.get(a.a)
       const lb = position.get(a.b)
       if (la === undefined || lb === undefined) continue
-      this.aspects.add(this.fatLine([onPlane(la, R * 0.985), onPlane(lb, R * 0.985)], a.color, a.major ? 1.8 : 1.2, 0.8, !a.major))
+      // Thicker and more opaque as the orb closes, like the wheel; minor aspects are dashed.
+      const width = (a.major ? 1.2 : 0.9) + 1.6 * a.strength
+      this.aspects.add(this.fatLine([onPlane(la, R * 0.985), onPlane(lb, R * 0.985)], a.color, width, 0.45 + 0.5 * a.strength, !a.major))
     }
   }
 
