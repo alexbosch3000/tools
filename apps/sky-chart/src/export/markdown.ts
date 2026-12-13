@@ -1,6 +1,7 @@
 // Markdown rendering of a chart export: readable by a person and easy to paste into an AI assistant.
 import { ASPECTS, HOUSE_SYSTEM_LABELS, type HouseSystem } from '../astro/zodiac'
-import { bodyName, ELEMENT_NAMES, MODALITY_NAMES, type ChartExport, type ExportAspect, type ExportPoint } from './chartExport'
+import { bodyName, ELEMENT_NAMES, MODALITY_NAMES } from './chartExport'
+import type { ChartExport, ExportAspect, ExportPoint } from './exportTypes'
 
 /**
  * Text safe inside a table cell: backslashes are escaped first so that an escape is never itself

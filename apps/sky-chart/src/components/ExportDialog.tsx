@@ -1,6 +1,6 @@
 // Export dialog: the whole chart as Markdown or JSON, to copy or download, for a later analysis by hand or by an AI assistant.
 import { useEffect, useMemo, useRef, useState } from 'react'
-import type { ChartExport } from '../export/chartExport'
+import type { ChartExport } from '../export/exportTypes'
 import { exportFileName } from '../export/files'
 import { toMarkdown } from '../export/markdown'
 

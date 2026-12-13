@@ -1,28 +1,18 @@
 // Three.js scene of the geocentric celestial sphere: Earth, horizon, ecliptic and zodiac, houses, bodies and aspects.
 import * as THREE from 'three'
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js'
-import { Line2 } from 'three/addons/lines/Line2.js'
-import { LineGeometry } from 'three/addons/lines/LineGeometry.js'
-import { LineMaterial } from 'three/addons/lines/LineMaterial.js'
-import * as Astro from 'astronomy-engine'
-import { ELEMENTS, SIGNS } from '../astro/zodiac'
-import { QUADRANT_COLORS, SCENE_COLORS } from '../content/legend'
+import { SCENE_COLORS } from '../content/legend'
 import type { Layers } from '../state/storage'
 import { fitFov } from './camera'
-import { circle, circleLabelAnchors, DEG, differs, eclipticBasis, eclipticToEquatorial, emptiestLongitude, horizonBasis, onPlane, v3 } from './geometry'
+import { circleLabelAnchors, DEG, differs, eclipticBasis, eclipticToEquatorial, emptiestLongitude, horizonBasis, v3 } from './geometry'
+import { disposeTree, LineFactory } from './lines'
 import type { SkyAspect } from './sceneAspects'
-import { BRIGHT_STARS } from './stars'
-import { getEarthTexture, makeLabel } from './textures'
+import { buildFarField, buildSphereShell, EARTH_R, fillEarth, fillEcliptic, fillEquator, fillHorizon, fillStars, R } from './skyLayers'
+import { BodyLayer, type SkyBody } from './skyBodies'
+import { fillAspects, fillHouses } from './skyOverlays'
+import { makeLabel } from './textures'
 
-export interface SkyBody {
-  id: string
-  lon: number
-  lat: number
-  color: string
-  glyph: string
-  size: number
-}
-
+export type { SkyBody }
 export type SkyFrame = 'sky' | 'local'
 export type SkyView = 'overview' | 'ecliptic' | 'observer'
 
@@ -44,46 +34,8 @@ export interface SkySceneState {
   selected: string | null
 }
 
-const R = 10
-const EARTH_R = 1.35
 /** Pixels the picture is lowered, to clear the toolbar over the canvas. */
 const TOOLBAR_SHIFT = 22
-
-function disposeTree(object: THREE.Object3D) {
-  object.traverse((child) => {
-    const mesh = child as THREE.Mesh
-    mesh.geometry?.dispose()
-    const material = mesh.material as THREE.Material | THREE.Material[] | undefined
-    if (Array.isArray(material)) material.forEach((m) => m.dispose())
-    else material?.dispose()
-  })
-}
-
-let glowTexture: THREE.CanvasTexture | null = null
-function getGlowTexture(): THREE.CanvasTexture {
-  if (glowTexture) return glowTexture
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 128
-  const ctx = canvas.getContext('2d')!
-  const g = ctx.createRadialGradient(64, 64, 0, 64, 64, 64)
-  g.addColorStop(0, 'rgba(255,255,255,0.9)')
-  g.addColorStop(0.25, 'rgba(255,255,255,0.35)')
-  g.addColorStop(1, 'rgba(255,255,255,0)')
-  ctx.fillStyle = g
-  ctx.fillRect(0, 0, 128, 128)
-  glowTexture = new THREE.CanvasTexture(canvas)
-  return glowTexture
-}
-
-interface BodyObjects {
-  group: THREE.Group
-  mesh: THREE.Mesh
-  glow: THREE.Sprite
-  label: THREE.Sprite
-  projection: THREE.Line
-  ray: THREE.Line
-  hit: THREE.Mesh
-}
 
 export class SkyScene {
   onHover: ((id: string | null, x: number, y: number) => void) | null = null
@@ -104,8 +56,8 @@ export class SkyScene {
   private readonly stars = new THREE.Group()
   private readonly farField: THREE.Points
   private readonly sunLight = new THREE.DirectionalLight('#fff6e0', 2.4)
-  private readonly bodies = new Map<string, BodyObjects>()
-  private readonly lineMaterials = new Set<LineMaterial>()
+  private readonly bodyLayer: BodyLayer
+  private readonly lines = new LineFactory()
   private readonly resizeObserver: ResizeObserver
   /** Field of view of the current preset on a landscape viewport. */
   private baseFov = 45
@@ -118,6 +70,7 @@ export class SkyScene {
   /** Name sprites of the bright stars, hidden where they would sit under the name of a circle. */
   private starLabels: THREE.Sprite[] = []
   private horizonDisc!: THREE.Mesh
+  private meridian!: THREE.Group
   private observerMarker!: THREE.Mesh
   private state: SkySceneState | null = null
   private builtObliquity = NaN
@@ -149,17 +102,20 @@ export class SkyScene {
     this.ecliptic.matrixAutoUpdate = false
     this.horizon.matrixAutoUpdate = false
     this.scene.add(this.world)
+    this.bodyLayer = new BodyLayer(this.world, this.lines)
     this.world.add(this.ecliptic, this.horizon, this.equator, this.earthPivot, this.stars, this.sunLight)
     this.world.add(this.eclipticLabel, this.horizonLabel, this.meridianLabel)
     this.ecliptic.add(this.eclipticStatic, this.houses, this.aspects)
     this.scene.add(new THREE.AmbientLight('#8aa4c8', 0.55))
 
-    this.farField = this.buildFarField()
+    this.farField = buildFarField()
     this.scene.add(this.farField)
-    this.buildSphereShell()
-    this.buildEquator()
-    this.buildHorizon()
-    this.buildEarth()
+    this.world.add(buildSphereShell())
+    fillEquator(this.equator, this.lines, this.equatorLabel)
+    const horizon = fillHorizon(this.horizon, this.lines)
+    this.horizonDisc = horizon.disc
+    this.meridian = horizon.meridian
+    this.observerMarker = fillEarth(this.earthPivot, this.lines)
 
     this.resizeObserver = new ResizeObserver(() => this.resize())
     this.resizeObserver.observe(container)
@@ -186,8 +142,8 @@ export class SkyScene {
         .multiplyScalar(EARTH_R * 1.01),
     )
 
-    if (differs(this.builtObliquity, state.obliquity, 0.001)) this.buildEcliptic(state.obliquity)
-    if (differs(this.starsEpochMs, state.utcMs, 365 * 86400000)) this.buildStars(state.utcMs)
+    if (differs(this.builtObliquity, state.obliquity, 0.001)) this.rebuildEcliptic(state.obliquity)
+    if (differs(this.starsEpochMs, state.utcMs, 365 * 86400000)) this.rebuildStars(state.utcMs)
 
     const sun = state.bodies.find((b) => b.id === 'sun')
     if (sun) this.sunLight.position.copy(eclipticToEquatorial(sun.lon, 0, state.obliquity).multiplyScalar(50))
@@ -199,7 +155,7 @@ export class SkyScene {
     this.eclipticStatic.visible = layers.ecliptic
     this.equator.visible = layers.equator
     this.horizon.visible = layers.horizon || observer
-    this.horizon.getObjectByName('meridian')!.visible = layers.meridian
+    this.meridian.visible = layers.meridian
     this.earthPivot.visible = layers.earth && !observer
     const disc = this.horizonDisc.material as THREE.MeshBasicMaterial
     disc.opacity = observer ? 0.92 : 0.14
@@ -209,7 +165,10 @@ export class SkyScene {
     this.updateCircleLabels(state)
     this.updateHouses(state)
     this.updateAspects(state)
-    this.updateBodies(state, u)
+    this.bodyLayer.update(state.bodies, {
+      obliquity: state.obliquity, latitudeScale: state.latitudeScale, selected: state.selected, observer, zenith: u,
+      projections: state.layers.projections && state.layers.ecliptic,
+    })
     this.requestRender()
   }
 
@@ -290,7 +249,7 @@ export class SkyScene {
     this.camera.aspect = width / height
     this.camera.fov = fitFov(this.baseFov, this.camera.aspect)
     this.applyViewOffset()
-    for (const m of this.lineMaterials) m.resolution.set(width, height)
+    this.lines.resize(width, height)
     this.requestRender()
   }
 
@@ -301,160 +260,20 @@ export class SkyScene {
     this.camera.updateProjectionMatrix()
   }
 
-  private fatLine(points: THREE.Vector3[], color: string, width: number, opacity = 1, dashed = false): Line2 {
-    const geometry = new LineGeometry()
-    geometry.setPositions(points.flatMap((p) => [p.x, p.y, p.z]))
-    const material = new LineMaterial({
-      color, linewidth: width, transparent: opacity < 1, opacity, dashed, dashSize: 0.25, gapSize: 0.18, depthWrite: opacity >= 1,
-    })
-    material.resolution.set(this.width, this.height)
-    this.lineMaterials.add(material)
-    const line = new Line2(geometry, material)
-    line.computeLineDistances()
-    return line
-  }
-
-  private thinLine(points: THREE.Vector3[], color: string, opacity = 1, dashed = false): THREE.Line {
-    const geometry = new THREE.BufferGeometry().setFromPoints(points)
-    const material = dashed
-      ? new THREE.LineDashedMaterial({ color, transparent: true, opacity, dashSize: 0.18, gapSize: 0.14 })
-      : new THREE.LineBasicMaterial({ color, transparent: opacity < 1, opacity })
-    const line = new THREE.Line(geometry, material)
-    if (dashed) line.computeLineDistances()
-    return line
-  }
-
-  /** Removes and disposes the children of a dynamic group, forgetting their line materials. */
-  private clearGroup(group: THREE.Group): void {
-    for (const child of [...group.children]) {
-      child.traverse((c) => {
-        const material = (c as THREE.Mesh).material
-        if (material instanceof LineMaterial) this.lineMaterials.delete(material)
-      })
-      disposeTree(child)
-      group.remove(child)
-    }
-  }
-
-  private buildFarField(): THREE.Points {
-    let seed = 7
-    const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-    const positions: number[] = []
-    for (let i = 0; i < 1800; i++) {
-      const z = 2 * random() - 1
-      const a = 2 * Math.PI * random()
-      const r = Math.sqrt(1 - z * z) * 900
-      positions.push(r * Math.cos(a), z * 900, r * Math.sin(a))
-    }
-    const geometry = new THREE.BufferGeometry()
-    geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-    return new THREE.Points(geometry, new THREE.PointsMaterial({ color: '#56627a', size: 1.2, sizeAttenuation: false }))
-  }
-
-  private buildSphereShell(): void {
-    const shell = new THREE.Mesh(
-      new THREE.SphereGeometry(R, 48, 32),
-      new THREE.MeshBasicMaterial({ color: '#3d5a86', transparent: true, opacity: 0.06, side: THREE.BackSide, depthWrite: false }),
-    )
-    this.world.add(shell)
-  }
-
-  private buildEquator(): void {
-    this.equator.add(this.fatLine(circle(R), SCENE_COLORS.equator, 1.8, 0.85))
-    this.equator.add(this.thinLine([v3(0, 0, -R * 1.1), v3(0, 0, R * 1.1)], SCENE_COLORS.equator, 0.6, true))
-    const north = makeLabel('Pôle Nord céleste', SCENE_COLORS.equator, 0.026)
-    north.position.set(0, 0, R * 1.15)
-    this.equator.add(north)
-    this.equator.add(this.equatorLabel)
-  }
-
-  private buildHorizon(): void {
-    this.horizonDisc = new THREE.Mesh(
-      new THREE.CircleGeometry(R, 96),
-      new THREE.MeshBasicMaterial({ color: '#4199e5', transparent: true, opacity: 0.14, side: THREE.DoubleSide, depthWrite: false }),
-    )
-    this.horizon.add(this.horizonDisc)
-    this.horizon.add(this.fatLine(circle(R), SCENE_COLORS.horizon, 2.4))
-    const meridian = new THREE.Group()
-    meridian.name = 'meridian'
-    meridian.add(this.fatLine(circle(R).map((p) => v3(0, p.x, p.y)), SCENE_COLORS.meridian, 2, 0.95))
-    this.horizon.add(meridian)
-    const cardinals: [string, THREE.Vector3][] = [
-      ['N', v3(0, R * 1.07, 0)], ['E', v3(R * 1.07, 0, 0)], ['S', v3(0, -R * 1.07, 0)], ['O', v3(-R * 1.07, 0, 0)],
-    ]
-    for (const [text, position] of cardinals) {
-      const label = makeLabel(text, SCENE_COLORS.horizonAngles, 0.04, { bold: true })
-      label.position.copy(position)
-      this.horizon.add(label)
-    }
-    const zenith = makeLabel('Zénith', SCENE_COLORS.horizonAngles, 0.028)
-    zenith.position.set(0, 0, R * 1.06)
-    this.horizon.add(zenith)
-    this.horizon.add(this.thinLine([v3(0, 0, EARTH_R), v3(0, 0, R)], SCENE_COLORS.horizonAngles, 0.5, true))
-  }
-
-  private buildEarth(): void {
-    const earth = new THREE.Mesh(
-      new THREE.SphereGeometry(EARTH_R, 64, 48),
-      new THREE.MeshStandardMaterial({ map: getEarthTexture(), roughness: 0.9, metalness: 0 }),
-    )
-    earth.rotation.x = Math.PI / 2
-    this.earthPivot.add(earth)
-    this.observerMarker = new THREE.Mesh(new THREE.SphereGeometry(0.06, 16, 12), new THREE.MeshBasicMaterial({ color: SCENE_COLORS.earthMarker }))
-    this.earthPivot.add(this.observerMarker)
-    this.earthPivot.add(this.thinLine([v3(0, 0, -EARTH_R * 1.6), v3(0, 0, EARTH_R * 1.6)], '#a2bddc', 0.7))
-  }
-
-  private buildEcliptic(obliquity: number): void {
+  /** The ecliptic frame is tilted by the obliquity of the date; everything drawn in its plane follows. */
+  private rebuildEcliptic(obliquity: number): void {
     this.builtObliquity = obliquity
     const { x, y, z } = eclipticBasis(obliquity)
     this.ecliptic.matrix.makeBasis(x, y, z)
     this.ecliptic.matrixWorldNeedsUpdate = true
-    this.clearGroup(this.eclipticStatic)
-    const g = this.eclipticStatic
-    g.add(new THREE.Mesh(
-      new THREE.CircleGeometry(R, 96),
-      new THREE.MeshBasicMaterial({ color: SCENE_COLORS.ecliptic, transparent: true, opacity: 0.04, side: THREE.DoubleSide, depthWrite: false }),
-    ))
-    g.add(this.fatLine(circle(R), SCENE_COLORS.ecliptic, 2.8))
-    SIGNS.forEach((sign, i) => {
-      g.add(this.fatLine(circle(R * 1.035, i * 30 + 0.6, i * 30 + 29.4, 24), ELEMENTS[sign.element].color, 5, 0.85))
-      g.add(this.thinLine([onPlane(i * 30, R * 0.97), onPlane(i * 30, R * 1.07)], SCENE_COLORS.ecliptic, 0.9))
-      const label = makeLabel(sign.glyph, ELEMENTS[sign.element].color, 0.045, { bold: true })
-      label.position.copy(onPlane(i * 30 + 15, R * 1.13))
-      g.add(label)
-    })
-    for (let lon = 0; lon < 360; lon += 10) {
-      if (lon % 30) g.add(this.thinLine([onPlane(lon, R * 0.99), onPlane(lon, R * 1.02)], SCENE_COLORS.ecliptic, 0.6))
-    }
+    this.lines.clear(this.eclipticStatic)
+    fillEcliptic(this.eclipticStatic, this.lines)
   }
 
-  private buildStars(utcMs: number): void {
+  private rebuildStars(utcMs: number): void {
     this.starsEpochMs = utcMs
-    this.clearGroup(this.stars)
-    this.starLabels = []
-    const rotation = Astro.Rotation_EQJ_EQD(Astro.MakeTime(new Date(utcMs)))
-    const bright: number[] = []
-    const faint: number[] = []
-    for (const star of BRIGHT_STARS) {
-      const ra = star.ra * 15 * DEG
-      const dec = star.dec * DEG
-      const j2000 = new Astro.Vector(Math.cos(dec) * Math.cos(ra), Math.cos(dec) * Math.sin(ra), Math.sin(dec), Astro.MakeTime(new Date(utcMs)))
-      const p = Astro.RotateVector(rotation, j2000)
-      const position = v3(p.x, p.y, p.z).multiplyScalar(R)
-      ;(star.mag < 1 ? bright : faint).push(position.x, position.y, position.z)
-      if (star.label) {
-        const label = makeLabel(star.name, '#8e9bb3', 0.022)
-        label.position.copy(position.clone().multiplyScalar(1.03))
-        this.stars.add(label)
-        this.starLabels.push(label)
-      }
-    }
-    for (const [positions, size] of [[bright, 5], [faint, 3]] as const) {
-      const geometry = new THREE.BufferGeometry()
-      geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3))
-      this.stars.add(new THREE.Points(geometry, new THREE.PointsMaterial({ color: SCENE_COLORS.stars, size, sizeAttenuation: false })))
-    }
+    this.lines.clear(this.stars)
+    this.starLabels = fillStars(this.stars, utcMs)
   }
 
   private updateCircleLabels(state: SkySceneState): void {
@@ -477,37 +296,7 @@ export class SkyScene {
     const key = `${state.cusps?.map((c) => c.toFixed(2)).join()}|${state.angles?.asc.toFixed(2)}|${state.angles?.mc.toFixed(2)}`
     if (key === this.housesKey) return
     this.housesKey = key
-    this.clearGroup(this.houses)
-    if (state.cusps) {
-      state.cusps.forEach((cusp, i) => {
-        const next = state.cusps![(i + 1) % 12]
-        const width = (((next - cusp) % 360) + 360) % 360
-        const sector = new THREE.Mesh(
-          new THREE.CircleGeometry(R * 0.995, Math.max(4, Math.round(width / 3)), cusp * DEG, width * DEG),
-          new THREE.MeshBasicMaterial({
-            color: QUADRANT_COLORS[Math.floor(i / 3)], transparent: true, opacity: i % 2 ? 0.07 : 0.13,
-            side: THREE.DoubleSide, depthWrite: false,
-          }),
-        )
-        this.houses.add(sector)
-        this.houses.add(this.thinLine([v3(0, 0, 0), onPlane(cusp, R)], QUADRANT_COLORS[Math.floor(i / 3)], 0.55))
-        const label = makeLabel(String(i + 1), '#d9e3f2', 0.03, { bold: true })
-        label.position.copy(onPlane(cusp + width / 2, R * 0.8))
-        this.houses.add(label)
-      })
-    }
-    if (state.angles) {
-      const angles: [string, number, string][] = [
-        ['AS', state.angles.asc, SCENE_COLORS.horizonAngles], ['DS', state.angles.asc + 180, SCENE_COLORS.horizonAngles],
-        ['MC', state.angles.mc, SCENE_COLORS.meridianAngles], ['FC', state.angles.mc + 180, SCENE_COLORS.meridianAngles],
-      ]
-      for (const [text, lon, color] of angles) {
-        this.houses.add(this.fatLine([v3(0, 0, 0), onPlane(lon, R * 1.08)], color, text === 'AS' || text === 'MC' ? 2.4 : 1.4, 0.9))
-        const label = makeLabel(text, color, 0.036, { bold: true, overlay: true })
-        label.position.copy(onPlane(lon, R * 1.22))
-        this.houses.add(label)
-      }
-    }
+    fillHouses(this.houses, this.lines, state.cusps, state.angles)
   }
 
   private updateAspects(state: SkySceneState): void {
@@ -519,71 +308,7 @@ export class SkyScene {
     const key = state.aspects.map((a) => `${a.a}${a.b}${a.strength.toFixed(2)}${position.get(a.a)?.toFixed(1)}${position.get(a.b)?.toFixed(1)}`).join()
     if (key === this.aspectsKey) return
     this.aspectsKey = key
-    this.clearGroup(this.aspects)
-    for (const a of state.aspects) {
-      const la = position.get(a.a)
-      const lb = position.get(a.b)
-      if (la === undefined || lb === undefined) continue
-      // Thicker and more opaque as the orb closes, like the wheel; minor aspects are dashed.
-      const width = (a.major ? 1.2 : 0.9) + 1.6 * a.strength
-      this.aspects.add(this.fatLine([onPlane(la, R * 0.985), onPlane(lb, R * 0.985)], a.color, width, 0.45 + 0.5 * a.strength, !a.major))
-    }
-  }
-
-  private bodyObjects(body: SkyBody): BodyObjects {
-    let objects = this.bodies.get(body.id)
-    if (objects) return objects
-    const group = new THREE.Group()
-    const mesh = new THREE.Mesh(new THREE.SphereGeometry(0.22 * body.size, 24, 16), new THREE.MeshBasicMaterial({ color: body.color }))
-    const glow = new THREE.Sprite(new THREE.SpriteMaterial({
-      map: getGlowTexture(), color: body.color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending,
-    }))
-    glow.scale.setScalar(1.6 * body.size)
-    const label = makeLabel(body.glyph, body.color, 0.05, { bold: true })
-    const projection = this.thinLine([v3(0, 0, 0), v3(0, 0, 1)], body.color, 0.8, true)
-    const ray = this.thinLine([v3(0, 0, 0), v3(0, 0, 1)], body.color, 0.45)
-    const hit = new THREE.Mesh(new THREE.SphereGeometry(0.6, 8, 6), new THREE.MeshBasicMaterial({ visible: false }))
-    hit.userData.bodyId = body.id
-    group.add(mesh, glow, label, hit)
-    this.world.add(group, projection, ray)
-    objects = { group, mesh, glow, label, projection, ray, hit }
-    this.bodies.set(body.id, objects)
-    return objects
-  }
-
-  /** `zenith` (equatorial) orients the labels: radially outward from outside, towards the zenith from the observer. */
-  private updateBodies(state: SkySceneState, zenith: THREE.Vector3): void {
-    const present = new Set(state.bodies.map((b) => b.id))
-    for (const [id, objects] of this.bodies) {
-      const visible = present.has(id)
-      objects.group.visible = visible
-      objects.projection.visible = visible
-      objects.ray.visible = visible
-    }
-    for (const body of state.bodies) {
-      const o = this.bodyObjects(body)
-      const lat = Math.max(-80, Math.min(80, body.lat * state.latitudeScale))
-      const direction = eclipticToEquatorial(body.lon, lat, state.obliquity)
-      const position = direction.clone().multiplyScalar(R)
-      o.group.position.copy(position)
-      if (this.view === 'observer') {
-        // Seen from the centre, a radial offset would hide the label behind the body: shift it towards the zenith.
-        const up = zenith.clone().addScaledVector(direction, -zenith.dot(direction))
-        o.label.position.copy(up.lengthSq() > 1e-6 ? up.normalize().multiplyScalar(0.7) : v3(0, 0, 0.7))
-      } else {
-        o.label.position.copy(direction.clone().multiplyScalar(0.75))
-      }
-      const selected = state.selected === body.id
-      o.mesh.scale.setScalar(selected ? 1.7 : 1)
-      o.glow.scale.setScalar((selected ? 2.6 : 1.6) * body.size)
-
-      const foot = eclipticToEquatorial(body.lon, 0, state.obliquity).multiplyScalar(R)
-      o.projection.geometry.setFromPoints([position, foot])
-      o.projection.computeLineDistances()
-      o.projection.visible = state.layers.projections && state.layers.ecliptic && Math.abs(lat) > 0.3
-      o.ray.geometry.setFromPoints([v3(0, 0, 0), position])
-      o.ray.visible = selected
-    }
+    fillAspects(this.aspects, this.lines, state.aspects, position)
   }
 
   private bindPointer(): void {
@@ -592,8 +317,7 @@ export class SkyScene {
       const rect = canvas.getBoundingClientRect()
       const ndc = new THREE.Vector2(((event.clientX - rect.left) / rect.width) * 2 - 1, -((event.clientY - rect.top) / rect.height) * 2 + 1)
       this.raycaster.setFromCamera(ndc, this.camera)
-      const hits = [...this.bodies.values()].filter((o) => o.group.visible).map((o) => o.hit)
-      const [first] = this.raycaster.intersectObjects(hits, false)
+      const [first] = this.raycaster.intersectObjects(this.bodyLayer.hitTargets(), false)
       return (first?.object.userData.bodyId as string | undefined) ?? null
     }
     canvas.addEventListener('pointerdown', (e) => { this.pointerDown = { x: e.clientX, y: e.clientY } })

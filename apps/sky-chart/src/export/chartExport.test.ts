@@ -4,7 +4,8 @@ import { computeChart, DEFAULT_SETTINGS } from '../astro/chart'
 import { findEvents } from '../astro/timeline'
 import { BODY_IDS, PLANET_IDS } from '../astro/zodiac'
 import { EXAMPLE_BIRTH, resolveBirth, type BirthInput } from '../state/birth'
-import { AI_PROMPT, buildExport, READING_NOTES, type ExportInput } from './chartExport'
+import { buildExport, type ExportInput } from './chartExport'
+import { AI_PROMPT, READING_NOTES } from './readingNotes'
 
 const resolved = resolveBirth(EXAMPLE_BIRTH)!
 const place = { lat: EXAMPLE_BIRTH.lat, lon: EXAMPLE_BIRTH.lon }
