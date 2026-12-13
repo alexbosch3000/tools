@@ -26,9 +26,18 @@ const houseSystem = (id: string) => HOUSE_SYSTEM_LABELS[id as HouseSystem] ?? id
 
 function pointRows(points: ExportPoint[], withDistance: boolean): (string | number | null)[][] {
   return points.map((p) => [
-    p.name, p.position.text, p.house, yesNo(p.retrograde), fixed(p.speed, 4), fixed(p.latitude, 3), fixed(p.declination, 3),
-    ...(withDistance ? [fixed(p.distanceAu, 5), fixed(p.altitude, 1), p.dignity] : []),
+    p.name, p.position.textSeconds, p.house, yesNo(p.retrograde), fixed(p.speed, 4), fixed(p.latitude, 3), fixed(p.declination, 3),
+    ...(withDistance ? [fixed(p.distanceAu, 5), fixed(p.altitude, 1), p.dignity, nearCusp(p)] : []),
   ])
+}
+
+/** "maison IV, 0°18' avant" for a body close to a cusp. */
+const nearCusp = (p: ExportPoint) => (p.nearCusp
+  ? `maison ${p.nearCusp.house}, ${arc(p.nearCusp.distance)} ${p.nearCusp.distance < 0 ? 'avant' : 'après'}`
+  : null)
+const arc = (degrees: number) => {
+  const minutes = Math.round(Math.abs(degrees) * 60)
+  return `${Math.floor(minutes / 60)}°${String(minutes % 60).padStart(2, '0')}'`
 }
 
 function aspectRows(aspects: ExportAspect[], first: string, second: string) {
@@ -68,6 +77,7 @@ export function toMarkdown(data: ChartExport): string {
       ['Système de maisons demandé', houseSystem(settings.houseSystem)],
       ['Système de maisons utilisé', houseSystem(settings.housesUsed)],
       ['Nœud lunaire', settings.nodeType === 'mean' ? 'moyen' : 'vrai'],
+      ['Lilith', settings.lilithType === 'true' ? 'vraie (apogée osculateur)' : 'moyenne (apogée moyen)'],
       ['Facteur d’orbes', settings.orbFactor],
       ['Aspects pris en compte', settings.aspects.map(aspectName).join(', ')],
     ]),
@@ -75,21 +85,21 @@ export function toMarkdown(data: ChartExport): string {
 
   section(
     'Angles',
-    table(['Angle', 'Position', 'Longitude (°)', 'Maison'], data.angles.map((a) => [a.name, a.position.text, a.position.longitude, a.house])),
+    table(['Angle', 'Position', 'Longitude (°)', 'Maison'], data.angles.map((a) => [a.name, a.position.textSeconds, a.position.longitude, a.house])),
   )
 
   section(
     'Maisons',
     table(
       ['Maison', 'Cuspide', 'Maître moderne', 'Maître traditionnel', 'Le maître moderne est en'],
-      data.houses.map((h) => [h.house, h.cusp.text, bodyName(h.ruler), bodyName(h.traditionalRuler), `${data.points.find((p) => p.id === h.ruler)?.position.signName ?? h.rulerSign}, maison ${h.rulerHouse}`]),
+      data.houses.map((h) => [h.house, h.cusp.textSeconds, bodyName(h.ruler), bodyName(h.traditionalRuler), `${data.points.find((p) => p.id === h.ruler)?.position.signName ?? h.rulerSign}, maison ${h.rulerHouse}`]),
     ),
   )
 
   section(
     'Astres et points',
     table(
-      ['Astre', 'Position', 'Maison', 'Rétrograde', 'Vitesse (°/jour)', 'Latitude écl. (°)', 'Déclinaison (°)', 'Distance (UA)', 'Hauteur (°)', 'Dignité'],
+      ['Astre', 'Position', 'Maison', 'Rétrograde', 'Vitesse (°/jour)', 'Latitude écl. (°)', 'Déclinaison (°)', 'Distance (UA)', 'Hauteur (°)', 'Dignité', 'Proche d’une cuspide'],
       pointRows(data.points, true),
     ),
   )

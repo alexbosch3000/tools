@@ -32,6 +32,9 @@ a { color: var(--focus); }
 .muted { color: var(--muted); }
 .glyph { font-family: var(--symbol-font); }
 .num { font-variant-numeric: tabular-nums; text-align: right; }
+.num-text { font-variant-numeric: tabular-nums; white-space: nowrap; }
+.near-cusp { color: var(--warn); font-size: 0.85em; cursor: help; }
+.details__note { color: var(--warn); font-size: 0.85rem; margin: -0.2rem 0 0.4rem; }
 .up { color: var(--text); }
 .down { color: var(--muted); }
 .spacer { flex: 1; }

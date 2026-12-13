@@ -17,6 +17,8 @@ const ENGINE_BODIES: Readonly<Record<PlanetId, Astro.Body>> = {
 }
 
 export type NodeType = 'true' | 'mean'
+/** Black Moon Lilith: mean lunar apogee, or apogee of the Moon's osculating (instantaneous) orbit. */
+export type LilithType = 'mean' | 'true'
 
 export interface EclipticState {
   /** Longitude on the true ecliptic of date, degrees. */
@@ -96,6 +98,26 @@ function trueNodeLongitude(time: Astro.AstroTime): number {
   return norm360(atan2d(hx, -hy))
 }
 
+/** Gravitational parameter of the Earth-Moon system (GM of the Earth plus GM of the Moon), AU³/day². */
+const GM_EARTH_MOON = ((398600.4418 + 4902.800066) * 86400 ** 2) / 149597870.7 ** 3
+
+/**
+ * True ("osculating") Black Moon Lilith: apogee of the ellipse the Moon would follow if only the Earth
+ * attracted it, from its position and velocity. The apogee lies opposite the eccentricity vector
+ * e = v × (r × v) / GM - r / |r|. It swings by several degrees around the mean apogee within a month.
+ */
+export function trueApogee(time: Astro.AstroTime): { lon: number; lat: number } {
+  const s = Astro.RotateState(Astro.Rotation_EQJ_ECT(time), Astro.GeoMoonState(time))
+  const r = Math.hypot(s.x, s.y, s.z)
+  const hx = s.y * s.vz - s.z * s.vy
+  const hy = s.z * s.vx - s.x * s.vz
+  const hz = s.x * s.vy - s.y * s.vx
+  const ex = (s.vy * hz - s.vz * hy) / GM_EARTH_MOON - s.x / r
+  const ey = (s.vz * hx - s.vx * hz) / GM_EARTH_MOON - s.y / r
+  const ez = (s.vx * hy - s.vy * hx) / GM_EARTH_MOON - s.z / r
+  return { lon: norm360(atan2d(-ey, -ex)), lat: asind(-ez / Math.hypot(ex, ey, ez)) }
+}
+
 function pointState(lonAt: (time: Astro.AstroTime) => number, time: Astro.AstroTime): EclipticState {
   const before = lonAt(time.AddDays(-SPEED_STEP_DAYS))
   const after = lonAt(time.AddDays(SPEED_STEP_DAYS))
@@ -105,7 +127,7 @@ function pointState(lonAt: (time: Astro.AstroTime) => number, time: Astro.AstroT
 const centuries = (time: Astro.AstroTime) => time.tt / 36525
 
 /** Computes the sky at an instant: sidereal time, obliquity, planets and lunar points. */
-export function computeSky(utcMs: number, nodeType: NodeType = 'true'): SkyState {
+export function computeSky(utcMs: number, nodeType: NodeType = 'true', lilithType: LilithType = 'mean'): SkyState {
   const time = Astro.MakeTime(new Date(utcMs))
   const planets = {} as Record<PlanetId, EclipticState>
   for (const id of Object.keys(ENGINE_BODIES) as PlanetId[]) planets[id] = planetState(id, time)
@@ -119,7 +141,9 @@ export function computeSky(utcMs: number, nodeType: NodeType = 'true'): SkyState
     obliquity: Astro.e_tilt(time).tobl,
     planets,
     node,
-    lilith: { ...pointState((t) => meanApogee(centuries(t)).lon, time), lat: meanApogee(centuries(time)).lat },
+    lilith: lilithType === 'true'
+      ? { ...pointState((t) => trueApogee(t).lon, time), lat: trueApogee(time).lat }
+      : { ...pointState((t) => meanApogee(centuries(t)).lon, time), lat: meanApogee(centuries(time)).lat },
   }
 }
 

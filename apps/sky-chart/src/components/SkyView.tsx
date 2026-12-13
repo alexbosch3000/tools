@@ -7,7 +7,7 @@ import { BODIES, type BodyId } from '../astro/zodiac'
 import type { Layers } from '../state/storage'
 import { skyAspects } from '../three/sceneAspects'
 import { isWebGLAvailable, SkyScene, type SkyFrame, type SkyView as ViewPreset } from '../three/SkyScene'
-import { bodyLabel, formatNumber, formatPosition, roman } from '../format'
+import { formatNumber, formatPositionPrecise, pointName, roman } from '../format'
 
 interface Props {
   chart: Chart
@@ -104,8 +104,8 @@ export function SkyView({ chart, houses, bodies, layers, latitudeScale, selected
       </div>
       {hovered && hover && (
         <div className="scene__tooltip" style={{ left: hover.x + 14, top: hover.y + 14 }}>
-          <strong style={{ color: BODIES[hovered.id].color }}>{BODIES[hovered.id].glyph} {bodyLabel(hovered.id)}</strong>
-          <span>{formatPosition(hovered.lon)}{hovered.retrograde ? ' ℞' : ''}</span>
+          <strong style={{ color: BODIES[hovered.id].color }}>{BODIES[hovered.id].glyph} {pointName(hovered.id, chart.settings)}</strong>
+          <span>{formatPositionPrecise(hovered.lon)}{hovered.retrograde ? ' ℞' : ''}</span>
           <span>Maison {roman(hovered.house)} · hauteur {formatNumber(hovered.altitude, 1, true)}°</span>
         </div>
       )}

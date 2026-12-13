@@ -24,6 +24,9 @@ export const BODY_MEANINGS: Readonly<Record<BodyId, BodyMeaning>> = {
   fortune: { keywords: 'aisance, réussite naturelle', text: 'Point arabe calculé à partir de l’Ascendant, du Soleil et de la Lune : là où les choses viennent plus facilement.' },
 }
 
+/** Reading of Lilith when the setting asks for the true (osculating) apogee instead of the mean one. */
+export const TRUE_LILITH_TEXT = 'Apogée de l’orbite instantanée (osculatrice) de la Lune : la Lune noire « vraie », qui oscille de plusieurs degrés autour de la moyenne. Associée à ce qui échappe aux conventions et au désir brut.'
+
 export const SIGN_KEYWORDS: readonly string[] = [
   'élan, initiative, franchise',
   'stabilité, sensualité, persévérance',

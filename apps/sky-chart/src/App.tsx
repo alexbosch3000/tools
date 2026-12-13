@@ -7,7 +7,7 @@ import { ASPECTS, PLANET_IDS } from './astro/zodiac'
 import type { ViewId } from './content/lessons'
 import { formatLocal } from './format'
 import { buildExport } from './export/chartExport'
-import { decodeShare, EXAMPLE_BIRTH, encodeShare, resolveBirth, type BirthInput } from './state/birth'
+import { birthFormStart, decodeShare, EXAMPLE_BIRTH, encodeShare, resolveBirth, type BirthInput } from './state/birth'
 import { loadState, saveState, type Preferences, type SavedChart } from './state/storage'
 import { shiftTime, SPEEDS, type StepUnit } from './state/timeTravel'
 import { useTimeTravel } from './state/useTimeTravel'
@@ -60,6 +60,8 @@ export function App() {
   const [mode, setMode] = useState<Mode>('recast')
   const [selected, setSelected] = useState<string | null>(null)
   const [dialog, setDialog] = useState<Dialog>(initial.isExample ? 'birth' : null)
+  /** The birth form edits the current chart (header summary) or starts a new one ("Nouveau thème"). */
+  const [editingBirth, setEditingBirth] = useState(false)
   const [unit, setUnit] = useState<StepUnit>('hour')
   const [toast, setToast] = useState<string | null>(null)
 
@@ -173,12 +175,12 @@ export function App() {
           <svg viewBox="0 0 32 32" aria-hidden="true" className="header__logo"><use href="#logo" /></svg>
           <h1>Carte du ciel</h1>
         </div>
-        <button type="button" className="header__birth" onClick={() => setDialog('birth')} title="Modifier les données de naissance">
+        <button type="button" className="header__birth" onClick={() => { setEditingBirth(true); setDialog('birth') }} title="Modifier les données de naissance">
           <strong>{isExample ? 'Exemple' : birth.name || 'Thème'}</strong>
           <span>{birth.timeUnknown ? `${birth.date} (heure inconnue)` : birthLocal} · {birth.placeLabel}</span>
         </button>
         <div className="header__actions">
-          <button type="button" className="button button--primary" onClick={() => setDialog('birth')}>Nouveau thème</button>
+          <button type="button" className="button button--primary" onClick={() => { setEditingBirth(false); setDialog('birth') }}>Nouveau thème</button>
           <button type="button" className="button" onClick={() => setDialog('saved')}>Enregistrés{saved.length ? ` (${saved.length})` : ''}</button>
           <button type="button" className="button" onClick={share}>Partager</button>
           <button type="button" className="button" onClick={openExport} title="Exporter toutes les données du thème (Markdown ou JSON) pour une analyse ultérieure">Exporter</button>
@@ -197,7 +199,7 @@ export function App() {
       {isExample && view !== 'learn' && (
         <p className="notice notice--banner">
           Thème d’exemple (Paris, 1er janvier 2000 à midi).{' '}
-          <button type="button" className="link-button" onClick={() => setDialog('birth')}>Saisir une naissance</button>
+          <button type="button" className="link-button" onClick={() => { setEditingBirth(false); setDialog('birth') }}>Saisir une naissance</button>
         </p>
       )}
 
@@ -242,7 +244,7 @@ export function App() {
       </footer>
 
       {dialog === 'birth' && (
-        <BirthDialog open initial={birth} onSubmit={openBirth} onClose={() => setDialog(null)} onExample={showExample} />
+        <BirthDialog open initial={birthFormStart(birth, editingBirth, isExample)} onSubmit={openBirth} onClose={() => setDialog(null)} onExample={showExample} />
       )}
       {dialog === 'export' && (
         <ExportDialog

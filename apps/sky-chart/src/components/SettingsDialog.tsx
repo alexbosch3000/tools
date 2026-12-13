@@ -51,6 +51,12 @@ export function SettingsDialog({ prefs, onChange, onClose }: Props) {
             <option value="true">Nœud vrai (osculateur)</option>
             <option value="mean">Nœud moyen</option>
           </select>
+          <label htmlFor="lilith-type">Lilith (Lune noire)</label>
+          <select id="lilith-type" value={chart.lilithType} onChange={(e) => setChart({ lilithType: e.target.value === 'true' ? 'true' : 'mean' })}>
+            <option value="mean">Lilith moyenne (apogée moyen)</option>
+            <option value="true">Lilith vraie (apogée osculateur)</option>
+          </select>
+          <p className="field__hint">La Lilith vraie oscille jusqu’à 30° autour de la moyenne ; d’un logiciel à l’autre elle diffère souvent de quelques minutes d’arc.</p>
         </Section>
 
         <Section title="Astres et points affichés">

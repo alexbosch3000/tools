@@ -4,7 +4,8 @@ import type { Chart } from '../astro/chart'
 import { dignityOf } from '../astro/analysis'
 import { ASPECT_COLORS, ASPECTS, BODIES, HOUSE_SYSTEM_LABELS, PLANET_IDS, type BodyId, type PlanetId } from '../astro/zodiac'
 import { DIGNITY_LABELS } from '../content/meanings'
-import { bodyGlyph, bodyLabel, formatArc, formatNumber, formatPosition, roman } from '../format'
+import { CUSP_PROXIMITY, nearestCusp } from '../astro/houses'
+import { bodyGlyph, bodyLabel, formatArc, formatNumber, formatPosition, formatPositionPrecise, pointName, roman } from '../format'
 
 interface PositionsProps {
   chart: Chart
@@ -34,15 +35,24 @@ export function PositionsTable({ chart, transit, bodies, selected, onSelect }: P
             const p = chart.points[id]
             const dignity = PLANET_IDS.includes(id as PlanetId) ? dignityOf(id as PlanetId, p.sign) : null
             const t = transit?.points[id]
+            const near = nearestCusp(p.lon, chart.houses.cusps)
+            const close = Math.abs(near.distance) < CUSP_PROXIMITY
             return (
               <tr key={id} className={selected === id ? 'is-selected' : undefined} onClick={() => onSelect(selected === id ? null : id)}>
                 <th scope="row">
                   <button type="button" className="link-button" aria-pressed={selected === id}>
-                    <span className="glyph" style={{ color: BODIES[id].color }}>{BODIES[id].glyph}</span> {BODIES[id].name}
+                    <span className="glyph" style={{ color: BODIES[id].color }}>{BODIES[id].glyph}</span> {pointName(id, chart.settings)}
                   </button>
                 </th>
-                <td>{formatPosition(p.lon)}{p.retrograde ? <span className="retro" title="Rétrograde"> ℞</span> : null}</td>
-                <td>{roman(p.house)}</td>
+                <td className="num-text">{formatPositionPrecise(p.lon)}{p.retrograde ? <span className="retro" title="Rétrograde"> ℞</span> : null}</td>
+                <td>
+                  {roman(p.house)}
+                  {close && (
+                    <span className="near-cusp" title={`À ${formatArc(near.distance)} ${near.distance < 0 ? 'avant' : 'après'} la cuspide de la maison ${roman(near.house)} : certains logiciels le placent ${near.distance < 0 ? 'déjà dans cette maison' : 'encore dans la précédente'}.`}>
+                      {' '}≈ {roman(near.distance < 0 ? near.house : near.house === 1 ? 12 : near.house - 1)}
+                    </span>
+                  )}
+                </td>
                 <td className="num">{Number.isFinite(p.speed) ? `${formatNumber(p.speed, 3, true)}°` : '-'}</td>
                 <td className={`num ${p.altitude >= 0 ? 'up' : 'down'}`}>{formatNumber(p.altitude, 1, true)}°</td>
                 {transit
@@ -70,11 +80,11 @@ export function AnglesTable({ chart }: { chart: Chart }) {
           {houses.cusps.map((cusp, i) => (
             <tr key={i}>
               <th scope="row">{i === 0 ? 'I · AS' : i === 3 ? 'IV · FC' : i === 6 ? 'VII · DS' : i === 9 ? 'X · MC' : roman(i + 1)}</th>
-              <td>{formatPosition(cusp)}</td>
+              <td className="num-text">{formatPositionPrecise(cusp)}</td>
             </tr>
           ))}
           {(houses.system === 'equal' || houses.system === 'wholeSign') && (
-            <tr><th scope="row">MC</th><td>{formatPosition(houses.mc)}</td></tr>
+            <tr><th scope="row">MC</th><td className="num-text">{formatPositionPrecise(houses.mc)}</td></tr>
           )}
         </tbody>
       </table>

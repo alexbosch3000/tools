@@ -37,7 +37,7 @@ describe('toMarkdown', () => {
 
   it('lists the Sun with its sign, degree and house', () => {
     const row = markdown.split('\n').find((line) => line.startsWith('| Soleil |'))!
-    expect(row).toMatch(/\| 10°\d{2}' Capricorne \| \d+ \| non \|/)
+    expect(row).toMatch(/\| 10°\d{2}'\d{2}" Capricorne \| \d+ \| non \|/)
   })
 
   it('gives the distance of the Moon with enough digits to be useful', () => {

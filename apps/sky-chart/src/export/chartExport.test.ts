@@ -170,3 +170,43 @@ describe('buildExport options', () => {
     expect(data.birth.timeZone).toBe('heure moyenne locale')
   })
 })
+
+describe('buildExport on the 1982 reference chart', () => {
+  const birth: BirthInput = {
+    name: '', date: '1982-09-03', time: '06:03', timeUnknown: false, placeLabel: 'Le Puy-en-Velay (43), France',
+    lat: 45.0437, lon: 3.8852, zone: { kind: 'iana', zone: 'Europe/Paris' },
+  }
+  const at = resolveBirth(birth)!
+  const exportWith = (lilithType: 'mean' | 'true') => {
+    const settings = { ...DEFAULT_SETTINGS, lilithType }
+    const chart = computeChart(at.utcMs, { lat: birth.lat, lon: birth.lon }, settings)
+    return buildExport({ ...input(), birth, resolved: at, natal: chart, settings })
+  }
+  const point = (data: ReturnType<typeof buildExport>, id: string) => data.points.find((p) => p.id === id)!
+
+  it('flags Mars, 18 arcminutes before the cusp of house IV', () => {
+    const mars = point(exportWith('mean'), 'mars')
+    expect(mars.house).toBe(3)
+    expect(mars.nearCusp?.house).toBe(4)
+    expect(mars.nearCusp!.distance).toBeCloseTo(-0.3, 1)
+    expect(point(exportWith('mean'), 'sun').nearCusp).toBeNull()
+  })
+
+  it('names and computes the Lilith variant of the settings', () => {
+    const mean = exportWith('mean')
+    const real = exportWith('true')
+    expect(point(mean, 'lilith').name).toBe('Lilith moyenne')
+    expect(Math.abs(point(mean, 'lilith').position.longitude - 278.2466)).toBeLessThan(0.05)
+    expect(point(real, 'lilith').name).toBe('Lilith vraie')
+    expect(point(real, 'lilith').position.sign).toBe('capricorn')
+    expect(Math.abs(point(real, 'lilith').position.longitude - 271.296)).toBeLessThan(0.15)
+    expect(real.settings.lilithType).toBe('true')
+    expect(point(mean, 'node').name).toBe('Nœud Nord vrai')
+  })
+
+  it('writes positions to the second as well', () => {
+    const venus = point(exportWith('mean'), 'venus').position
+    expect(venus.textSeconds).toMatch(/^24°09'\d{2}" Lion$/)
+    expect(venus.second).toBeGreaterThanOrEqual(0)
+  })
+})

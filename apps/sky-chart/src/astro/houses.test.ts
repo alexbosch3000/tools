@@ -1,6 +1,6 @@
 // Checks angles and house cusps of every system against the Swiss Ephemeris reference values.
 import { describe, expect, it } from 'vitest'
-import { computeHouses, houseOf, isPolar, localSiderealDegrees } from './houses'
+import { computeHouses, CUSP_PROXIMITY, houseOf, isPolar, localSiderealDegrees, nearestCusp } from './houses'
 import { computeSky } from './ephemeris'
 import { diff180 } from './angles'
 import type { HouseSystem } from './zodiac'
@@ -52,5 +52,27 @@ describe('houseOf', () => {
     expect(houseOf(5, cusps)).toBe(1)
     expect(houseOf(20, cusps)).toBe(2)
     expect(houseOf(349.99, cusps)).toBe(12)
+  })
+})
+
+describe('nearestCusp', () => {
+  const cusps = [147.17, 168.69, 195.76, 229.06, 265.31, 298.84, 327.17, 348.69, 15.76, 49.06, 85.31, 118.84]
+
+  it('measures a body just before a cusp with a negative distance', () => {
+    const near = nearestCusp(228.76, cusps)
+    expect(near.house).toBe(4)
+    expect(near.distance).toBeCloseTo(-0.3, 9)
+    expect(houseOf(228.76, cusps)).toBe(3)
+  })
+
+  it('measures a body just after a cusp with a positive distance, across 0 degrees', () => {
+    const near = nearestCusp(15.9, cusps)
+    expect(near).toEqual({ house: 9, distance: expect.closeTo(0.14, 9) as number })
+    expect(nearestCusp(359.5, [0.2, ...cusps.slice(1)])).toEqual({ house: 1, distance: expect.closeTo(-0.7, 9) as number })
+  })
+
+  it('reports bodies within one degree only through the proximity threshold', () => {
+    expect(CUSP_PROXIMITY).toBe(1)
+    expect(Math.abs(nearestCusp(160, cusps).distance)).toBeGreaterThan(CUSP_PROXIMITY)
   })
 })

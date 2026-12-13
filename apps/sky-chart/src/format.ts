@@ -1,5 +1,6 @@
 // French display formats for instants, positions and bodies.
-import { formatDegreeInSign, zodiacPosition } from './astro/angles'
+import { formatDegreeInSign, formatDegreeInSignSeconds, zodiacPosition } from './astro/angles'
+import type { ChartSettings } from './astro/chart'
 import { BODIES, SIGNS, type BodyId } from './astro/zodiac'
 import { formatOffset } from './astro/time'
 
@@ -33,6 +34,19 @@ export { formatOffset }
 export function formatPosition(lon: number, withName = true): string {
   const sign = SIGNS[zodiacPosition(lon).sign]
   return `${formatDegreeInSign(lon)} ${sign.glyph}${withName ? ` ${sign.name}` : ''}`
+}
+
+/** "12°05'37" ♌ Lion": to the second, for tables and details. */
+export function formatPositionPrecise(lon: number, withName = true): string {
+  const sign = SIGNS[zodiacPosition(lon).sign]
+  return `${formatDegreeInSignSeconds(lon)} ${sign.glyph}${withName ? ` ${sign.name}` : ''}`
+}
+
+/** Name of a body with the variant the settings chose: "Nœud Nord vrai", "Lilith moyenne". */
+export function pointName(id: string, settings: Pick<ChartSettings, 'nodeType' | 'lilithType'>): string {
+  if (id === 'node') return settings.nodeType === 'mean' ? 'Nœud Nord moyen' : 'Nœud Nord vrai'
+  if (id === 'lilith') return settings.lilithType === 'true' ? 'Lilith vraie' : 'Lilith moyenne'
+  return bodyLabel(id)
 }
 
 export function signName(index: number): string {

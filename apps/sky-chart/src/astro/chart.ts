@@ -1,7 +1,7 @@
 // Assembles a chart for an instant and a place: positions, signs, houses, local altitude and aspects.
 import { arc, asind, atan2d, cosd, norm360, signOf, sind } from './angles'
 import { findAspects, findCrossAspects, findPatterns, type Aspect, type AspectPoint, type Pattern } from './aspects'
-import { computeSky, type NodeType, type SkyState } from './ephemeris'
+import { computeSky, type LilithType, type NodeType, type SkyState } from './ephemeris'
 import { computeHouses, houseOf, localSiderealDegrees, type Houses } from './houses'
 import { ASPECTS, BODIES, PLANET_IDS, type AspectId, type BodyId, type HouseSystem } from './zodiac'
 
@@ -15,6 +15,7 @@ export interface GeoPlace {
 export interface ChartSettings {
   houseSystem: HouseSystem
   nodeType: NodeType
+  lilithType: LilithType
   orbFactor: number
   aspects: readonly AspectId[]
 }
@@ -22,6 +23,7 @@ export interface ChartSettings {
 export const DEFAULT_SETTINGS: ChartSettings = {
   houseSystem: 'placidus',
   nodeType: 'true',
+  lilithType: 'mean',
   orbFactor: 1,
   aspects: ASPECTS.filter((a) => a.major).map((a) => a.id),
 }
@@ -47,6 +49,8 @@ export type AngleId = 'asc' | 'mc' | 'dsc' | 'ic'
 
 export interface Chart {
   utcMs: number
+  /** Settings the chart was computed with: they name the variants (true or mean node, mean or true Lilith). */
+  settings: ChartSettings
   place: GeoPlace
   sky: SkyState
   houses: Houses
@@ -98,7 +102,7 @@ export function aspectPoints(chart: Chart, ids: readonly BodyId[], withAngles: b
  * natal houses); otherwise houses are those of this instant and place.
  */
 export function computeChart(utcMs: number, place: GeoPlace, settings: ChartSettings, houseSource?: Houses): Chart {
-  const sky = computeSky(utcMs, settings.nodeType)
+  const sky = computeSky(utcMs, settings.nodeType, settings.lilithType)
   const lst = localSiderealDegrees(sky.gast, place.lon)
   const own = computeHouses(settings.houseSystem, lst, place.lat, sky.obliquity)
   const houses = houseSource ?? own
@@ -125,7 +129,7 @@ export function computeChart(utcMs: number, place: GeoPlace, settings: ChartSett
     }
   }
 
-  const chart: Chart = { utcMs, place, sky, houses, points, isDay, aspects: [], patterns: [] }
+  const chart: Chart = { utcMs, place, settings, sky, houses, points, isDay, aspects: [], patterns: [] }
   const ids: BodyId[] = [...PLANET_IDS, 'node', 'lilith', 'fortune']
   chart.aspects = findAspects(aspectPoints(chart, ids, true), { aspects: settings.aspects, orbFactor: settings.orbFactor })
   const patternAspects = findAspects(aspectPoints(chart, PLANET_IDS, false), {

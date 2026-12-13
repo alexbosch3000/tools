@@ -45,23 +45,31 @@ export interface ZodiacPosition {
   sign: number
   degree: number
   minute: number
+  second: number
 }
 
 /**
- * Splits a longitude into sign, degree and minute. Minutes are truncated, as in printed ephemerides,
- * so that 29°59.9' never rounds up into the next sign.
+ * Splits a longitude into sign, degree, minute and second. Values are truncated, as in printed
+ * ephemerides, so that 29°59'59.9" never rounds up into the next sign. Sites that round to the minute
+ * can show one minute more: the seconds tell which.
  */
 export function zodiacPosition(lon: number): ZodiacPosition {
-  const totalMinutes = Math.floor(norm360(lon) * 60 + 1e-7)
-  const sign = Math.floor(totalMinutes / 1800) % 12
-  const inSign = totalMinutes % 1800
-  return { sign, degree: Math.floor(inSign / 60), minute: inSign % 60 }
+  const totalSeconds = Math.floor(norm360(lon) * 3600 + 1e-6)
+  const sign = Math.floor(totalSeconds / 108000) % 12
+  const inSign = totalSeconds % 108000
+  return { sign, degree: Math.floor(inSign / 3600), minute: Math.floor((inSign % 3600) / 60), second: inSign % 60 }
 }
 
 /** `12°05'` for a longitude, within its sign. */
 export function formatDegreeInSign(lon: number): string {
   const { degree, minute } = zodiacPosition(lon)
   return `${degree}°${String(minute).padStart(2, '0')}'`
+}
+
+/** `12°05'37"` for a longitude, within its sign. */
+export function formatDegreeInSignSeconds(lon: number): string {
+  const { degree, minute, second } = zodiacPosition(lon)
+  return `${degree}°${String(minute).padStart(2, '0')}'${String(second).padStart(2, '0')}"`
 }
 
 /** `48°51' N` style for a geographic coordinate. */

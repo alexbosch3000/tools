@@ -11,8 +11,11 @@ export interface ExportPosition {
   signName: string
   degree: number
   minute: number
-  /** `10°30' Capricorne`. */
+  second: number
+  /** `10°30' Capricorne`: truncated to the minute. */
   text: string
+  /** `10°30'15" Capricorne`: truncated to the second. */
+  textSeconds: string
 }
 
 export interface ExportPoint {
@@ -32,6 +35,8 @@ export interface ExportPoint {
   /** Geometric altitude above the local horizon, degrees. */
   altitude: number | null
   dignity: string | null
+  /** Set when the body is less than 1 degree from a cusp: that cusp's house and the signed distance in degrees (negative before it). */
+  nearCusp: { house: number; distance: number } | null
 }
 
 export interface ExportAspect {
@@ -82,6 +87,7 @@ export interface ChartExport {
     houseSystem: string
     housesUsed: string
     nodeType: string
+    lilithType: string
     orbFactor: number
     aspects: string[]
     bodies: string[]

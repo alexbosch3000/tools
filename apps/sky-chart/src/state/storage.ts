@@ -59,6 +59,7 @@ function parsePreferences(value: unknown): Preferences {
   const settings: ChartSettings = {
     houseSystem: HOUSE_SYSTEMS.includes(chart.houseSystem as HouseSystem) ? (chart.houseSystem as HouseSystem) : DEFAULT_SETTINGS.houseSystem,
     nodeType: chart.nodeType === 'mean' ? 'mean' : 'true',
+    lilithType: chart.lilithType === 'true' ? 'true' : 'mean',
     orbFactor: typeof chart.orbFactor === 'number' && chart.orbFactor >= 0.25 && chart.orbFactor <= 2 ? chart.orbFactor : 1,
     aspects: Array.isArray(chart.aspects)
       ? (chart.aspects.filter((a) => aspectIds.includes(a as string)) as AspectId[])
