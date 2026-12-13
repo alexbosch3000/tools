@@ -56,7 +56,7 @@ export function SettingsDialog({ prefs, onChange, onClose }: Props) {
             <option value="mean">Lilith moyenne (apogée moyen)</option>
             <option value="true">Lilith vraie (apogée osculateur)</option>
           </select>
-          <p className="field__hint">La Lilith vraie oscille jusqu’à 30° autour de la moyenne ; d’un logiciel à l’autre elle diffère souvent de quelques minutes d’arc.</p>
+          <p className="field__hint">La Lilith vraie oscille jusqu’à 30° autour de la moyenne. Calculée ici à 3′ près en général (12′ au plus) de la Swiss Ephemeris qu’utilisent Astro.com ou Astrothème.</p>
         </Section>
 
         <Section title="Astres et points affichés">
