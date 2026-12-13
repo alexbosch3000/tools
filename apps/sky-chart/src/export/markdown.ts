@@ -1,7 +1,9 @@
 // Markdown rendering of a chart export: readable by a person and easy to paste into an AI assistant.
 import { ASPECTS, HOUSE_SYSTEM_LABELS, type HouseSystem } from '../astro/zodiac'
+import { DOMINANCE_DISCLAIMER, FAMILY_INFO } from '../content/dominance'
+import { FAMILIES, weightShares } from '../dominance/config'
 import { bodyName, ELEMENT_NAMES, MODALITY_NAMES } from './chartExport'
-import type { ChartExport, ExportAspect, ExportPoint } from './exportTypes'
+import type { ChartExport, ExportAspect, ExportDominance, ExportPoint } from './exportTypes'
 
 /**
  * Text safe inside a table cell: backslashes are escaped first so that an escape is never itself
@@ -45,6 +47,31 @@ function aspectRows(aspects: ExportAspect[], first: string, second: string) {
     [first, 'Aspect', second, 'Angle', 'Orbe (°)', 'Orbe max (°)', 'Phase', 'Nature'],
     aspects.map((a) => [bodyName(a.a), a.aspectName, bodyName(a.b), a.angle, fixed(a.orb, 2), fixed(a.maxOrb, 1), a.applying ? PHASES[a.applying] : null, NATURES[a.nature]]),
   )
+}
+
+/** Ranking table, contributions of each planet and dispositors of the dominance section. */
+function dominanceBlocks(d: ExportDominance): string[] {
+  const shares = weightShares(d.config)
+  const weights = FAMILIES.map((f) => `${FAMILY_INFO[f].name.toLowerCase()} ${Math.round(shares[f])} %`).join(', ')
+  return [
+    `Profil « ${d.methodology.label} » v${d.methodology.version}, empreinte ${d.methodology.fingerprint} ; poids : ${weights} ; `
+    + `maîtrises ${d.config.rulershipSystem === 'modern' ? 'modernes' : 'traditionnelles'}. ${DOMINANCE_DISCLAIMER}`,
+    ...d.warnings.map((w) => `> Attention : ${w}`),
+    table(
+      ['Rang', 'Planète', 'Score (sur 100)', ...FAMILIES.map((f) => `${FAMILY_INFO[f].name} (part)`), ...d.presets.map((p) => `Rang, ${p.label}`)],
+      d.planets.map((p) => [
+        p.rank, p.name, fixed(p.total, 2), ...FAMILIES.map((f) => fixed(p.families[f].weighted, 2)), ...d.presets.map((preset) => p.presetRanks[preset.id]),
+      ]),
+    ),
+    ...d.planets.map((p) => [
+      `### ${p.rank}. ${p.name} (${fixed(p.total, 2)})`,
+      p.contributions.length
+        ? p.contributions.map((c) => `- ${FAMILY_INFO[c.family].name} : ${c.text}`).join('\n')
+        : '- Aucune contribution avec ce profil.',
+    ].join('\n\n')),
+    `### Dispositeurs (maîtrises ${d.dispositors.system === 'modern' ? 'modernes' : 'traditionnelles'})`,
+    d.dispositors.text.map((line) => `- ${line}`).join('\n'),
+  ]
 }
 
 export function toMarkdown(data: ChartExport): string {
@@ -140,6 +167,8 @@ export function toMarkdown(data: ChartExport): string {
     `Ascendant en ${data.angles[0].position.signName} ; maître moderne ${bodyName(ruler.ruler)}${ruler.traditionalRuler !== ruler.ruler ? ` (traditionnel : ${bodyName(ruler.traditionalRuler)})` : ''}, `
     + `en ${rulerPoint.position.signName}, maison ${ruler.rulerHouse}.`,
   )
+
+  if (data.dominance) section('Dominantes planétaires', ...dominanceBlocks(data.dominance))
 
   if (data.moment) {
     section(

@@ -14,6 +14,7 @@ import { useTimeTravel } from './state/useTimeTravel'
 import { AnalysisView } from './components/AnalysisView'
 import { BirthDialog } from './components/BirthDialog'
 import { ChartView } from './components/ChartView'
+import { DominanceView } from './components/DominanceView'
 import { ExportDialog, type ExportOptions } from './components/ExportDialog'
 import { EvolutionView } from './components/EvolutionView'
 import { ExplorerView } from './components/ExplorerView'
@@ -28,6 +29,7 @@ const TABS: readonly { id: ViewId; label: string; hint: string }[] = [
   { id: 'chart', label: 'Carte du ciel', hint: 'Roue, positions, maisons et aspects' },
   { id: 'solar', label: 'Système solaire', hint: 'Vue héliocentrique et rétrogradations' },
   { id: 'analysis', label: 'Analyse', hint: 'Synthèse : trio, équilibres, figures, maîtrises' },
+  { id: 'dominance', label: 'Dominantes', hint: 'Planètes dominantes : critères pondérés, réglables et justifiés' },
   { id: 'evolution', label: 'Évolution', hint: 'Sensibilité à l’heure, éphémérides, événements' },
   { id: 'learn', label: 'Apprendre', hint: 'Cours de A à Z et glossaire' },
 ]
@@ -157,6 +159,7 @@ export function App() {
       : undefined
     return buildExport({
       birth, resolved, natal, settings, bodies: prefs.bodies, moment, events, offsetAt, generatedAt: new Date(), withPrompt: options.withPrompt,
+      dominance: options.withDominance ? prefs.dominance.config : null,
     })
   }
   const saveCurrent = () => setSaved((list) => [...list, { id: crypto.randomUUID(), birth }])
@@ -222,6 +225,12 @@ export function App() {
         {view === 'analysis' && (
           <AnalysisView chart={wheelChart} timeUnknown={birth.timeUnknown} momentLabel={analysisMoment} onSelect={(id) => { setSelected(id); navigate('chart') }} />
         )}
+        {view === 'dominance' && (
+          <DominanceView
+            chart={wheelChart} timeUnknown={birth.timeUnknown} momentLabel={analysisMoment} orientation={prefs.wheelOrientation}
+            prefs={prefs.dominance} onPrefs={(dominance) => setPrefs((current) => ({ ...current, dominance }))} onToast={setToast}
+          />
+        )}
         {view === 'evolution' && (
           <EvolutionView
             natal={natal} birthMs={birthMs} currentMs={evolutionMs} place={place} settings={settings} bodies={bodies}
@@ -249,7 +258,7 @@ export function App() {
       {dialog === 'export' && (
         <ExportDialog
           build={buildExportData} name={birth.name} localDate={birth.date} momentLabel={travel.offsetMs === 0 ? null : formatLocal(currentMs, offsetAt(currentMs))}
-          onToast={setToast} onClose={() => setDialog(null)}
+          dominanceLabel={prefs.dominance.config.label} onToast={setToast} onClose={() => setDialog(null)}
         />
       )}
       {dialog === 'settings' && <SettingsDialog prefs={prefs} onChange={setPrefs} onClose={() => setDialog(null)} />}

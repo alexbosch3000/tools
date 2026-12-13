@@ -1,5 +1,7 @@
 // Shape of the chart export: the data set written as JSON and rendered as Markdown.
 import type { SkyEvent } from '../astro/timeline'
+import type { DominanceConfig, Family } from '../dominance/config'
+import type { Evidence, RuleId } from '../dominance/contributions'
 
 export const EXPORT_FORMAT = 'sky-chart-export'
 export const EXPORT_VERSION = 1
@@ -67,6 +69,47 @@ export interface ExportEvent {
   description: string
 }
 
+export interface ExportContribution {
+  family: Family
+  rule: RuleId
+  /** Points added to the family's raw score; negative for a debility. */
+  points: number
+  /** The data the rule used: angle and distance, aspect and orb, sign, speed... */
+  evidence: Evidence
+  /** The same contribution in words. */
+  text: string
+}
+
+export interface ExportDominance {
+  methodology: { id: string; label: string; version: string; fingerprint: string }
+  /** Every parameter of the profile, enough to compute the scores again. */
+  config: DominanceConfig
+  /** Profiles shipped with the application, in the order of `presetRanks`. */
+  presets: { id: string; label: string; fingerprint: string }[]
+  /** Ranked, the most dominant first. */
+  planets: {
+    id: string
+    name: string
+    rank: number
+    /** Out of 100. */
+    total: number
+    families: Record<Family, { raw: number; normalized: number; weighted: number }>
+    /** Rank of the planet under each shipped profile, by profile id. */
+    presetRanks: Record<string, number>
+    contributions: ExportContribution[]
+  }[]
+  dispositors: {
+    system: 'traditional' | 'modern'
+    /** Ruler of the sign of each planet. */
+    of: Record<string, string>
+    cycles: string[][]
+    final: string | null
+    /** The graph in sentences. */
+    text: string[]
+  }
+  warnings: string[]
+}
+
 export interface ChartExport {
   format: typeof EXPORT_FORMAT
   version: typeof EXPORT_VERSION
@@ -115,6 +158,7 @@ export interface ChartExport {
   }
   moonPhase: { name: string; elongation: number; illumination: number; waxing: boolean }
   ascendantRuler: { sign: string; ruler: string; traditionalRuler: string; rulerSign: string; rulerHouse: number }
+  dominance?: ExportDominance
   moment?: ExportMoment
   events?: ExportEvent[]
   notes: string[]

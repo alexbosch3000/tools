@@ -1,0 +1,980 @@
+{
+  "methodology": {
+    "id": "modern",
+    "label": "Moderne",
+    "version": "1.0.0",
+    "fingerprint": "18c4b3d3"
+  },
+  "planets": [
+    {
+      "id": "saturn",
+      "total": 51.4563,
+      "families": {
+        "angularity": {
+          "raw": 4,
+          "normalized": 0.2857,
+          "weighted": 10
+        },
+        "aspects": {
+          "raw": 3.2795,
+          "normalized": 0.6559,
+          "weighted": 22.9563
+        },
+        "rulerships": {
+          "raw": 13.5,
+          "normalized": 0.675,
+          "weighted": 13.5
+        },
+        "dignities": {
+          "raw": 0,
+          "normalized": 0.5,
+          "weighted": 5
+        }
+      },
+      "contributions": [
+        {
+          "planet": "saturn",
+          "family": "angularity",
+          "rule": "houseAngular",
+          "points": 4,
+          "evidence": {
+            "house": 1
+          }
+        },
+        {
+          "planet": "saturn",
+          "family": "aspects",
+          "rule": "patternMember",
+          "points": 1,
+          "evidence": {
+            "pattern": "tSquare"
+          }
+        },
+        {
+          "planet": "saturn",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.7973,
+          "evidence": {
+            "partner": "sun",
+            "aspect": "trine",
+            "orb": 0.0274,
+            "factor": 0.9966
+          }
+        },
+        {
+          "planet": "saturn",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.6747,
+          "evidence": {
+            "partner": "moon",
+            "aspect": "opposition",
+            "orb": 2.9278,
+            "factor": 0.6747
+          }
+        },
+        {
+          "planet": "saturn",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.4488,
+          "evidence": {
+            "partner": "uranus",
+            "aspect": "square",
+            "orb": 4.41,
+            "factor": 0.4488
+          }
+        },
+        {
+          "planet": "saturn",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.2589,
+          "evidence": {
+            "partner": "pluto",
+            "aspect": "quincunx",
+            "orb": 1.0586,
+            "factor": 0.6471
+          }
+        },
+        {
+          "planet": "saturn",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.0999,
+          "evidence": {
+            "partner": "neptune",
+            "aspect": "square",
+            "orb": 7.2007,
+            "factor": 0.0999
+          }
+        },
+        {
+          "planet": "saturn",
+          "rule": "midheavenRuler",
+          "points": 6,
+          "evidence": {
+            "sign": 9
+          },
+          "family": "rulerships"
+        },
+        {
+          "planet": "saturn",
+          "rule": "sunRuler",
+          "points": 6,
+          "evidence": {
+            "sign": 9
+          },
+          "family": "rulerships"
+        },
+        {
+          "planet": "saturn",
+          "rule": "planetDispositor",
+          "points": 1.5,
+          "evidence": {
+            "partner": "mercury",
+            "sign": 9
+          },
+          "family": "rulerships"
+        }
+      ],
+      "rank": 1
+    },
+    {
+      "id": "uranus",
+      "total": 44.1984,
+      "families": {
+        "angularity": {
+          "raw": 1,
+          "normalized": 0.0714,
+          "weighted": 2.5
+        },
+        "aspects": {
+          "raw": 3.5283,
+          "normalized": 0.7057,
+          "weighted": 24.6984
+        },
+        "rulerships": {
+          "raw": 7,
+          "normalized": 0.35,
+          "weighted": 7
+        },
+        "dignities": {
+          "raw": 5,
+          "normalized": 1,
+          "weighted": 10
+        }
+      },
+      "contributions": [
+        {
+          "planet": "uranus",
+          "family": "angularity",
+          "rule": "houseSuccedent",
+          "points": 1,
+          "evidence": {
+            "house": 11
+          }
+        },
+        {
+          "planet": "uranus",
+          "family": "aspects",
+          "rule": "patternApex",
+          "points": 2,
+          "evidence": {
+            "pattern": "tSquare"
+          }
+        },
+        {
+          "planet": "uranus",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.8147,
+          "evidence": {
+            "partner": "moon",
+            "aspect": "square",
+            "orb": 1.4822,
+            "factor": 0.8147
+          }
+        },
+        {
+          "planet": "uranus",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.4488,
+          "evidence": {
+            "partner": "saturn",
+            "aspect": "square",
+            "orb": 4.41,
+            "factor": 0.4488
+          }
+        },
+        {
+          "planet": "uranus",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.2649,
+          "evidence": {
+            "partner": "pluto",
+            "aspect": "sextile",
+            "orb": 3.3514,
+            "factor": 0.4414
+          }
+        },
+        {
+          "planet": "uranus",
+          "rule": "finalDispositor",
+          "points": 4,
+          "evidence": {},
+          "family": "rulerships"
+        },
+        {
+          "planet": "uranus",
+          "rule": "planetDispositor",
+          "points": 1.5,
+          "evidence": {
+            "partner": "mars",
+            "sign": 10
+          },
+          "family": "rulerships"
+        },
+        {
+          "planet": "uranus",
+          "rule": "planetDispositor",
+          "points": 1.5,
+          "evidence": {
+            "partner": "neptune",
+            "sign": 10
+          },
+          "family": "rulerships"
+        },
+        {
+          "planet": "uranus",
+          "family": "dignities",
+          "rule": "domicile",
+          "points": 5,
+          "evidence": {
+            "sign": 10
+          }
+        }
+      ],
+      "rank": 2
+    },
+    {
+      "id": "sun",
+      "total": 35.2402,
+      "families": {
+        "angularity": {
+          "raw": 8.5855,
+          "normalized": 0.6133,
+          "weighted": 21.4638
+        },
+        "aspects": {
+          "raw": 1.2538,
+          "normalized": 0.2508,
+          "weighted": 8.7763
+        },
+        "rulerships": {
+          "raw": 0,
+          "normalized": 0,
+          "weighted": 0
+        },
+        "dignities": {
+          "raw": 0,
+          "normalized": 0.5,
+          "weighted": 5
+        }
+      },
+      "contributions": [
+        {
+          "planet": "sun",
+          "family": "angularity",
+          "rule": "angleProximity",
+          "points": 8.5855,
+          "evidence": {
+            "angle": "mc",
+            "offset": -1.4145,
+            "factor": 0.8586
+          }
+        },
+        {
+          "planet": "sun",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.7973,
+          "evidence": {
+            "partner": "saturn",
+            "aspect": "trine",
+            "orb": 0.0274,
+            "factor": 0.9966
+          }
+        },
+        {
+          "planet": "sun",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.3045,
+          "evidence": {
+            "partner": "moon",
+            "aspect": "sextile",
+            "orb": 2.9552,
+            "factor": 0.5075
+          }
+        },
+        {
+          "planet": "sun",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.152,
+          "evidence": {
+            "partner": "mercury",
+            "aspect": "conjunction",
+            "orb": 8.4798,
+            "factor": 0.152
+          }
+        }
+      ],
+      "rank": 3
+    },
+    {
+      "id": "moon",
+      "total": 32.5573,
+      "families": {
+        "angularity": {
+          "raw": 4,
+          "normalized": 0.2857,
+          "weighted": 10
+        },
+        "aspects": {
+          "raw": 2.7939,
+          "normalized": 0.5588,
+          "weighted": 19.5573
+        },
+        "rulerships": {
+          "raw": 0,
+          "normalized": 0,
+          "weighted": 0
+        },
+        "dignities": {
+          "raw": -2,
+          "normalized": 0.3,
+          "weighted": 3
+        }
+      },
+      "contributions": [
+        {
+          "planet": "moon",
+          "family": "angularity",
+          "rule": "houseAngular",
+          "points": 4,
+          "evidence": {
+            "house": 7
+          }
+        },
+        {
+          "planet": "moon",
+          "family": "aspects",
+          "rule": "patternMember",
+          "points": 1,
+          "evidence": {
+            "pattern": "tSquare"
+          }
+        },
+        {
+          "planet": "moon",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.8147,
+          "evidence": {
+            "partner": "uranus",
+            "aspect": "square",
+            "orb": 1.4822,
+            "factor": 0.8147
+          }
+        },
+        {
+          "planet": "moon",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.6747,
+          "evidence": {
+            "partner": "saturn",
+            "aspect": "opposition",
+            "orb": 2.9278,
+            "factor": 0.6747
+          }
+        },
+        {
+          "planet": "moon",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.3045,
+          "evidence": {
+            "partner": "sun",
+            "aspect": "sextile",
+            "orb": 2.9552,
+            "factor": 0.5075
+          }
+        },
+        {
+          "planet": "moon",
+          "family": "dignities",
+          "rule": "fall",
+          "points": -2,
+          "evidence": {
+            "sign": 7
+          }
+        }
+      ],
+      "rank": 4
+    },
+    {
+      "id": "jupiter",
+      "total": 32.5118,
+      "families": {
+        "angularity": {
+          "raw": 8.4806,
+          "normalized": 0.6058,
+          "weighted": 21.2015
+        },
+        "aspects": {
+          "raw": 0.4729,
+          "normalized": 0.0946,
+          "weighted": 3.3103
+        },
+        "rulerships": {
+          "raw": 3,
+          "normalized": 0.15,
+          "weighted": 3
+        },
+        "dignities": {
+          "raw": 0,
+          "normalized": 0.5,
+          "weighted": 5
+        }
+      },
+      "contributions": [
+        {
+          "planet": "jupiter",
+          "family": "angularity",
+          "rule": "angleProximity",
+          "points": 8.4806,
+          "evidence": {
+            "angle": "asc",
+            "offset": -1.5194,
+            "factor": 0.8481
+          }
+        },
+        {
+          "planet": "jupiter",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.329,
+          "evidence": {
+            "partner": "mars",
+            "aspect": "sextile",
+            "orb": 2.7097,
+            "factor": 0.5484
+          }
+        },
+        {
+          "planet": "jupiter",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.1365,
+          "evidence": {
+            "partner": "mercury",
+            "aspect": "trine",
+            "orb": 6.6347,
+            "factor": 0.1707
+          }
+        },
+        {
+          "planet": "jupiter",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.0073,
+          "evidence": {
+            "partner": "neptune",
+            "aspect": "square",
+            "orb": 7.9412,
+            "factor": 0.0073
+          }
+        },
+        {
+          "planet": "jupiter",
+          "rule": "planetDispositor",
+          "points": 1.5,
+          "evidence": {
+            "partner": "venus",
+            "sign": 8
+          },
+          "family": "rulerships"
+        },
+        {
+          "planet": "jupiter",
+          "rule": "planetDispositor",
+          "points": 1.5,
+          "evidence": {
+            "partner": "pluto",
+            "sign": 8
+          },
+          "family": "rulerships"
+        }
+      ],
+      "rank": 5
+    },
+    {
+      "id": "mars",
+      "total": 26.6045,
+      "families": {
+        "angularity": {
+          "raw": 1,
+          "normalized": 0.0714,
+          "weighted": 2.5
+        },
+        "aspects": {
+          "raw": 1.0864,
+          "normalized": 0.2173,
+          "weighted": 7.6045
+        },
+        "rulerships": {
+          "raw": 11.5,
+          "normalized": 0.575,
+          "weighted": 11.5
+        },
+        "dignities": {
+          "raw": 0,
+          "normalized": 0.5,
+          "weighted": 5
+        }
+      },
+      "contributions": [
+        {
+          "planet": "mars",
+          "family": "angularity",
+          "rule": "houseSuccedent",
+          "points": 1,
+          "evidence": {
+            "house": 11
+          }
+        },
+        {
+          "planet": "mars",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.5498,
+          "evidence": {
+            "partner": "venus",
+            "aspect": "square",
+            "orb": 3.6013,
+            "factor": 0.5498
+          }
+        },
+        {
+          "planet": "mars",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.329,
+          "evidence": {
+            "partner": "jupiter",
+            "aspect": "sextile",
+            "orb": 2.7097,
+            "factor": 0.5484
+          }
+        },
+        {
+          "planet": "mars",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.2075,
+          "evidence": {
+            "partner": "mercury",
+            "aspect": "sextile",
+            "orb": 3.925,
+            "factor": 0.3458
+          }
+        },
+        {
+          "planet": "mars",
+          "rule": "ascendantRuler",
+          "points": 10,
+          "evidence": {
+            "sign": 0
+          },
+          "family": "rulerships"
+        },
+        {
+          "planet": "mars",
+          "rule": "planetDispositor",
+          "points": 1.5,
+          "evidence": {
+            "partner": "jupiter",
+            "sign": 0
+          },
+          "family": "rulerships"
+        }
+      ],
+      "rank": 6
+    },
+    {
+      "id": "venus",
+      "total": 23.485,
+      "families": {
+        "angularity": {
+          "raw": 4,
+          "normalized": 0.2857,
+          "weighted": 10
+        },
+        "aspects": {
+          "raw": 0.9979,
+          "normalized": 0.1996,
+          "weighted": 6.985
+        },
+        "rulerships": {
+          "raw": 1.5,
+          "normalized": 0.075,
+          "weighted": 1.5
+        },
+        "dignities": {
+          "raw": 0,
+          "normalized": 0.5,
+          "weighted": 5
+        }
+      },
+      "contributions": [
+        {
+          "planet": "venus",
+          "family": "angularity",
+          "rule": "houseAngular",
+          "points": 4,
+          "evidence": {
+            "house": 7
+          }
+        },
+        {
+          "planet": "venus",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.5498,
+          "evidence": {
+            "partner": "mars",
+            "aspect": "square",
+            "orb": 3.6013,
+            "factor": 0.5498
+          }
+        },
+        {
+          "planet": "venus",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.437,
+          "evidence": {
+            "partner": "neptune",
+            "aspect": "sextile",
+            "orb": 1.6302,
+            "factor": 0.7283
+          }
+        },
+        {
+          "planet": "venus",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.011,
+          "evidence": {
+            "partner": "pluto",
+            "aspect": "conjunction",
+            "orb": 9.8895,
+            "factor": 0.011
+          }
+        },
+        {
+          "planet": "venus",
+          "rule": "planetDispositor",
+          "points": 1.5,
+          "evidence": {
+            "partner": "saturn",
+            "sign": 1
+          },
+          "family": "rulerships"
+        }
+      ],
+      "rank": 7
+    },
+    {
+      "id": "pluto",
+      "total": 15.2434,
+      "families": {
+        "angularity": {
+          "raw": 1,
+          "normalized": 0.0714,
+          "weighted": 2.5
+        },
+        "aspects": {
+          "raw": 0.5348,
+          "normalized": 0.107,
+          "weighted": 3.7434
+        },
+        "rulerships": {
+          "raw": 4,
+          "normalized": 0.2,
+          "weighted": 4
+        },
+        "dignities": {
+          "raw": 0,
+          "normalized": 0.5,
+          "weighted": 5
+        }
+      },
+      "contributions": [
+        {
+          "planet": "pluto",
+          "family": "angularity",
+          "rule": "houseSuccedent",
+          "points": 1,
+          "evidence": {
+            "house": 8
+          }
+        },
+        {
+          "planet": "pluto",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.2649,
+          "evidence": {
+            "partner": "uranus",
+            "aspect": "sextile",
+            "orb": 3.3514,
+            "factor": 0.4414
+          }
+        },
+        {
+          "planet": "pluto",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.2589,
+          "evidence": {
+            "partner": "saturn",
+            "aspect": "quincunx",
+            "orb": 1.0586,
+            "factor": 0.6471
+          }
+        },
+        {
+          "planet": "pluto",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.011,
+          "evidence": {
+            "partner": "venus",
+            "aspect": "conjunction",
+            "orb": 9.8895,
+            "factor": 0.011
+          }
+        },
+        {
+          "planet": "pluto",
+          "rule": "moonRuler",
+          "points": 4,
+          "evidence": {
+            "sign": 7
+          },
+          "family": "rulerships"
+        }
+      ],
+      "rank": 8
+    },
+    {
+      "id": "neptune",
+      "total": 11.3097,
+      "families": {
+        "angularity": {
+          "raw": 1,
+          "normalized": 0.0714,
+          "weighted": 2.5
+        },
+        "aspects": {
+          "raw": 0.5442,
+          "normalized": 0.1088,
+          "weighted": 3.8097
+        },
+        "rulerships": {
+          "raw": 0,
+          "normalized": 0,
+          "weighted": 0
+        },
+        "dignities": {
+          "raw": 0,
+          "normalized": 0.5,
+          "weighted": 5
+        }
+      },
+      "contributions": [
+        {
+          "planet": "neptune",
+          "family": "angularity",
+          "rule": "houseSuccedent",
+          "points": 1,
+          "evidence": {
+            "house": 11
+          }
+        },
+        {
+          "planet": "neptune",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.437,
+          "evidence": {
+            "partner": "venus",
+            "aspect": "sextile",
+            "orb": 1.6302,
+            "factor": 0.7283
+          }
+        },
+        {
+          "planet": "neptune",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.0999,
+          "evidence": {
+            "partner": "saturn",
+            "aspect": "square",
+            "orb": 7.2007,
+            "factor": 0.0999
+          }
+        },
+        {
+          "planet": "neptune",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.0073,
+          "evidence": {
+            "partner": "jupiter",
+            "aspect": "square",
+            "orb": 7.9412,
+            "factor": 0.0073
+          }
+        }
+      ],
+      "rank": 9
+    },
+    {
+      "id": "mercury",
+      "total": 8.7366,
+      "families": {
+        "angularity": {
+          "raw": 0.1057,
+          "normalized": 0.0076,
+          "weighted": 0.2643
+        },
+        "aspects": {
+          "raw": 0.496,
+          "normalized": 0.0992,
+          "weighted": 3.4723
+        },
+        "rulerships": {
+          "raw": 0,
+          "normalized": 0,
+          "weighted": 0
+        },
+        "dignities": {
+          "raw": 0,
+          "normalized": 0.5,
+          "weighted": 5
+        }
+      },
+      "contributions": [
+        {
+          "planet": "mercury",
+          "family": "angularity",
+          "rule": "angleProximity",
+          "points": 0.1057,
+          "evidence": {
+            "angle": "mc",
+            "offset": -9.8943,
+            "factor": 0.0106
+          }
+        },
+        {
+          "planet": "mercury",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.2075,
+          "evidence": {
+            "partner": "mars",
+            "aspect": "sextile",
+            "orb": 3.925,
+            "factor": 0.3458
+          }
+        },
+        {
+          "planet": "mercury",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.152,
+          "evidence": {
+            "partner": "sun",
+            "aspect": "conjunction",
+            "orb": 8.4798,
+            "factor": 0.152
+          }
+        },
+        {
+          "planet": "mercury",
+          "family": "aspects",
+          "rule": "aspect",
+          "points": 0.1365,
+          "evidence": {
+            "partner": "jupiter",
+            "aspect": "trine",
+            "orb": 6.6347,
+            "factor": 0.1707
+          }
+        }
+      ],
+      "rank": 10
+    }
+  ],
+  "dispositors": {
+    "system": "modern",
+    "of": {
+      "sun": "saturn",
+      "moon": "pluto",
+      "mercury": "saturn",
+      "venus": "jupiter",
+      "mars": "uranus",
+      "jupiter": "mars",
+      "saturn": "venus",
+      "uranus": "uranus",
+      "neptune": "uranus",
+      "pluto": "jupiter"
+    },
+    "cycles": [
+      [
+        "uranus"
+      ]
+    ],
+    "final": "uranus",
+    "depth": {
+      "sun": 5,
+      "moon": 4,
+      "mercury": 5,
+      "venus": 3,
+      "mars": 1,
+      "jupiter": 2,
+      "saturn": 4,
+      "uranus": 0,
+      "neptune": 1,
+      "pluto": 3
+    }
+  },
+  "warnings": [
+    {
+      "code": "nearCusp",
+      "planets": [
+        "venus",
+        "neptune"
+      ]
+    }
+  ]
+}

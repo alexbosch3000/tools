@@ -1,7 +1,8 @@
 // Checks birth validation, shared link round trips and defensive parsing of stored state.
 import { describe, expect, it } from 'vitest'
 import { BLANK_BIRTH, birthFormStart, decodeShare, encodeShare, EXAMPLE_BIRTH, parseBirth, resolveBirth, validateBirth } from './birth'
-import { DEFAULT_PREFERENCES, parseStoredState } from './storage'
+import { presetById } from '../dominance/config'
+import { DEFAULT_DOMINANCE, DEFAULT_PREFERENCES, parseStoredState } from './storage'
 
 describe('birth', () => {
   it('resolves the example to UTC', () => {
@@ -77,5 +78,26 @@ describe('Lilith setting', () => {
     expect(parseStoredState(stored('mean')).preferences.chart.lilithType).toBe('mean')
     expect(parseStoredState(stored('osculating')).preferences.chart.lilithType).toBe('mean')
     expect(DEFAULT_PREFERENCES.chart.lilithType).toBe('mean')
+  })
+})
+
+describe('dominance preferences', () => {
+  const stored = (dominance: unknown) => JSON.stringify({ preferences: { dominance } })
+
+  it('defaults when absent, as in states saved before the Dominantes view', () => {
+    expect(parseStoredState(JSON.stringify({ preferences: {} })).preferences.dominance).toEqual(DEFAULT_DOMINANCE)
+  })
+
+  it('keeps a valid profile and comparison', () => {
+    const modern = presetById('modern')!
+    const dominance = parseStoredState(stored({ config: modern, compareWith: 'custom-dominance' })).preferences.dominance
+    expect(dominance).toEqual({ config: modern, compareWith: 'custom-dominance' })
+  })
+
+  it('repairs a tampered profile and an unknown comparison', () => {
+    const dominance = parseStoredState(stored({ config: { weights: { angularity: 1e9 } }, compareWith: 'astrodienst' })).preferences.dominance
+    expect(dominance.config.weights).toEqual(DEFAULT_DOMINANCE.config.weights)
+    expect(dominance.compareWith).toBe('traditional')
+    expect(parseStoredState(stored({ config: 'x' })).preferences.dominance.config).toEqual(DEFAULT_DOMINANCE.config)
   })
 })

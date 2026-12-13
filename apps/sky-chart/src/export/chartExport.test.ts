@@ -6,6 +6,8 @@ import reference from '../astro/fixtures/swisseph.json'
 import { nearestCusp } from '../astro/houses'
 import { findEvents } from '../astro/timeline'
 import { BODY_IDS, PLANET_IDS } from '../astro/zodiac'
+import { configFingerprint, DEFAULT_CONFIG, parseDominanceConfig, PRESETS, presetById, toConfigFile } from '../dominance/config'
+import { computeDominance, ranksOf } from '../dominance/engine'
 import { EXAMPLE_BIRTH, resolveBirth, type BirthInput } from '../state/birth'
 import { buildExport, type ExportInput } from './chartExport'
 import { AI_PROMPT, READING_NOTES } from './readingNotes'
@@ -105,6 +107,7 @@ describe('buildExport', () => {
     expect(data.moment).toBeUndefined()
     expect(data.events).toBeUndefined()
     expect(data.prompt).toBeUndefined()
+    expect(data.dominance).toBeUndefined()
   })
 
   it('survives a JSON round trip unchanged, so it holds no NaN or undefined value', () => {
@@ -119,6 +122,59 @@ describe('buildExport', () => {
 describe('buildExport options', () => {
   it('adds the analysis prompt on request', () => {
     expect(buildExport(input({ withPrompt: true })).prompt).toBe(AI_PROMPT)
+    expect(AI_PROMPT).toMatch(/dominantes.*sans recalculer ni modifier aucun score/)
+  })
+
+  describe('dominants', () => {
+    const data = buildExport(input({ dominance: DEFAULT_CONFIG }))
+    const dominance = data.dominance!
+    const result = computeDominance(natal, DEFAULT_CONFIG)
+
+    it('ranks the natal planets with the profile given, to four decimals', () => {
+      expect(dominance.methodology).toEqual(result.methodology)
+      expect(dominance.planets.map((p) => p.id)).toEqual(result.planets.map((p) => p.id))
+      dominance.planets.forEach((p, i) => {
+        expect(p.rank).toBe(i + 1)
+        expect(p.total).toBe(Number(result.planets[i].total.toFixed(4)))
+        expect(p.contributions).toHaveLength(result.planets[i].contributions.length)
+      })
+    })
+
+    it('explains every contribution in words', () => {
+      for (const p of dominance.planets) {
+        for (const c of p.contributions) {
+          expect(c.text.length).toBeGreaterThan(5)
+          expect(c.text).not.toMatch(/undefined|NaN/)
+        }
+      }
+      expect(dominance.dispositors.text.length).toBeGreaterThan(1)
+    })
+
+    it('gives the rank of each planet under every shipped profile', () => {
+      expect(dominance.presets.map((p) => p.id)).toEqual(PRESETS.map((p) => p.id))
+      const traditional = ranksOf(computeDominance(natal, presetById('traditional')!))
+      for (const p of dominance.planets) {
+        expect(Object.keys(p.presetRanks)).toEqual(PRESETS.map((x) => x.id))
+        expect(p.presetRanks[DEFAULT_CONFIG.id]).toBe(p.rank)
+        expect(p.presetRanks.traditional).toBe(traditional[p.id as keyof typeof traditional])
+      }
+    })
+
+    it('carries the exact profile, which imports back with the same fingerprint', () => {
+      const parsed = parseDominanceConfig(JSON.parse(JSON.stringify(toConfigFile(dominance.config))))!
+      expect(parsed.issues).toEqual([])
+      expect(configFingerprint(parsed.config)).toBe(dominance.methodology.fingerprint)
+    })
+
+    it('survives a JSON round trip unchanged', () => {
+      expect(JSON.parse(JSON.stringify(data))).toEqual(data)
+    })
+
+    it('warns when the birth time is unknown', () => {
+      const unknown = buildExport(input({ birth: { ...EXAMPLE_BIRTH, timeUnknown: true }, dominance: DEFAULT_CONFIG }))
+      expect(unknown.dominance!.warnings.join(' ')).toMatch(/Heure de naissance inconnue/)
+      expect(dominance.warnings.join(' ')).not.toMatch(/Heure de naissance inconnue/)
+    })
   })
 
   it('adds the displayed moment read against the natal houses, with transit aspects', () => {

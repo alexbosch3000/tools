@@ -2,7 +2,8 @@
 import { useMemo, useState } from 'react'
 import type { Aspect } from '../astro/aspects'
 import type { Chart } from '../astro/chart'
-import { arc, formatDegreeInSign, zodiacPosition } from '../astro/angles'
+import { arc, formatDegreeInSign, separation, zodiacPosition } from '../astro/angles'
+import type { AngleName } from '../dominance/config'
 import { ASPECT_COLORS, ASPECTS, BODIES, ELEMENTS, SIGNS, type BodyId } from '../astro/zodiac'
 import { polar, spreadLongitudes } from '../wheel/layout'
 import { bodyLabel, roman, signName } from '../format'
@@ -21,6 +22,8 @@ interface Props {
   showAspects?: boolean
   showAngles?: boolean
   title?: string
+  /** Draws the zone within `orb` degrees of each angle of non-zero weight, and rings the bodies inside it. */
+  angularity?: { orb: number; weights: Readonly<Record<AngleName, number>> }
 }
 
 const R_OUTER = 290
@@ -45,7 +48,7 @@ const f = (n: number) => Math.round(n * 100) / 100
 
 export function ChartWheel({
   chart, transit, bodies, aspects, crossAspects = [], orientation, selected, onSelect,
-  compact = false, showHouses = true, showAspects = true, showAngles = true, title,
+  compact = false, showHouses = true, showAspects = true, showAngles = true, title, angularity,
 }: Props) {
   const [hovered, setHovered] = useState<string | null>(null)
   const ref = orientation === 'asc' ? chart.houses.asc : 0
@@ -73,6 +76,8 @@ export function ChartWheel({
   const shownAspects = showAspects ? aspects.filter((a) => visible.has(a.a) && visible.has(a.b)) : []
   const shownCross = transit && showAspects ? crossAspects.filter((a) => visible.has(a.a) && visible.has(a.b)) : []
   const involves = (a: Aspect) => focus !== null && (a.a === focus || a.b === focus)
+  const zones = angularity ? angles.filter((a) => angularity.weights[a.id as AngleName] > 0) : []
+  const isAngular = (lon: number) => zones.some((a) => separation(a.lon, lon) < angularity!.orb)
 
   return (
     <svg
@@ -126,6 +131,11 @@ export function ChartWheel({
           </g>
         )
       })}
+
+      {zones.map((a) => (
+        <path key={`zone-${a.id}`} d={sector(a.lon - angularity!.orb, a.lon + angularity!.orb, R_ASPECT, R_ZODIAC, ref)}
+          className="wheel__angular-zone" opacity={0.08 + 0.12 * angularity!.weights[a.id as AngleName]} />
+      ))}
 
       {showAngles && angles.map((a) => {
         const [x1, y1] = polar(a.lon, R_ASPECT, ref)
@@ -203,6 +213,7 @@ export function ChartWheel({
             <line x1={f(tx2)} y1={f(ty2)} x2={f(cx)} y2={f(cy)} className="wheel__leader" />
             <circle cx={f(ax)} cy={f(ay)} r={2.6} fill={info.color} />
             <circle cx={f(gx)} cy={f(gy)} r={15} className="wheel__hit" />
+            {angularity && isAngular(p.lon) && <circle cx={f(gx)} cy={f(gy)} r={17} className="wheel__angular-ring" />}
             <text x={f(gx)} y={f(gy)} className="wheel__glyph" fill={info.color}>{info.glyph}</text>
             <text x={f(dx)} y={f(dy)} className="wheel__degree">{z.degree}°</text>
             {!compact && (

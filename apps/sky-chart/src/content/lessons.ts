@@ -1,7 +1,7 @@
 // "Learn" course: reading a chart from A to Z, each lesson linked to the view that illustrates it.
 import type { Layers } from '../state/storage'
 
-export type ViewId = 'explorer' | 'chart' | 'solar' | 'analysis' | 'evolution' | 'learn'
+export type ViewId = 'explorer' | 'chart' | 'solar' | 'analysis' | 'dominance' | 'evolution' | 'learn'
 
 export interface Lesson {
   title: string
@@ -70,7 +70,16 @@ export const LESSONS: readonly Lesson[] = [
     view: 'analysis',
   },
   {
-    title: '8. Le temps qui passe',
+    title: '8. Planètes dominantes',
+    paragraphs: [
+      'Une planète dominante « ressort » du thème. Les astrologues retiennent les mêmes indices : proche d’un angle (surtout de l’Ascendant et du MC), très aspectée, maîtresse de l’Ascendant, du MC ou des luminaires, dispositrice de nombreuses planètes, en dignité. Ils ne s’accordent pas sur le poids de chacun.',
+      'L’onglet Dominantes rend chaque convention réglable : pondérations, orbes, maîtrises traditionnelles ou modernes, points des dignités. Chaque point attribué est justifié ; changer de profil montre quelles planètes dépendent de la méthode et lesquelles ressortent de toute façon.',
+      'Le dispositeur d’une planète est le maître du signe où elle se trouve. En suivant ces liens de planète en planète, on aboutit à une boucle : une planète dans son propre signe, deux planètes en réception mutuelle, ou plus. Si toutes les chaînes aboutissent à une seule planète en domicile, c’est le dispositeur final.',
+    ],
+    view: 'dominance',
+  },
+  {
+    title: '9. Le temps qui passe',
     paragraphs: [
       'En faisant avancer le temps, le thème recalculé montre la rotation de la Terre (les maisons défilent en un jour) et le mouvement propre des planètes (la Lune change de signe tous les 2,5 jours, le Soleil tous les mois).',
       'Le mode transits garde les maisons et planètes de naissance fixes et fait circuler les planètes du jour autour : c’est la lecture prévisionnelle classique.',
@@ -79,10 +88,10 @@ export const LESSONS: readonly Lesson[] = [
     view: 'evolution',
   },
   {
-    title: '9. Lire un thème, de A à Z',
+    title: '10. Lire un thème, de A à Z',
     paragraphs: [
       'Commencer par la vue d’ensemble : répartition dans les éléments et les modes, hémisphères dominants, phase de la Lune. Puis le trio de base : Soleil, Lune, Ascendant (signe et maison), et le maître d’Ascendant.',
-      'Viennent ensuite les planètes une à une (signe, maison, aspects), en commençant par les aspects les plus serrés et les figures. Enfin, relier les maisons par leurs maîtres. L’onglet Analyse suit cet ordre.',
+      'Viennent ensuite les planètes une à une (signe, maison, aspects), en commençant par les aspects les plus serrés et les figures. Enfin, relier les maisons par leurs maîtres. L’onglet Analyse suit cet ordre ; l’onglet Dominantes aide à hiérarchiser les planètes.',
     ],
     view: 'analysis',
   },

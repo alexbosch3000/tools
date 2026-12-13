@@ -2,6 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { computeChart, DEFAULT_SETTINGS } from '../astro/chart'
 import { BODY_IDS } from '../astro/zodiac'
+import { DEFAULT_CONFIG } from '../dominance/config'
 import { EXAMPLE_BIRTH, resolveBirth, type BirthInput } from '../state/birth'
 import { buildExport, type ExportInput } from './chartExport'
 import { escapeCell, toMarkdown } from './markdown'
@@ -11,6 +12,7 @@ const place = { lat: EXAMPLE_BIRTH.lat, lon: EXAMPLE_BIRTH.lon }
 const natal = computeChart(resolved.utcMs, place, DEFAULT_SETTINGS)
 const base: ExportInput = {
   birth: EXAMPLE_BIRTH, resolved, natal, settings: DEFAULT_SETTINGS, bodies: [...BODY_IDS], generatedAt: new Date('2026-12-13T10:00:00Z'), withPrompt: false,
+  dominance: DEFAULT_CONFIG,
 }
 const markdown = toMarkdown(buildExport(base))
 
@@ -29,7 +31,7 @@ describe('escapeCell', () => {
 describe('toMarkdown', () => {
   it('has a title and every section of the chart', () => {
     expect(markdown).toMatch(/^# Thème natal : Exemple$/m)
-    for (const title of ['Naissance', 'Réglages de calcul', 'Angles', 'Maisons', 'Astres et points', 'Figures et concentrations', 'Équilibres', 'Lune', 'Maître d’Ascendant', 'Notes de lecture']) {
+    for (const title of ['Naissance', 'Réglages de calcul', 'Angles', 'Maisons', 'Astres et points', 'Figures et concentrations', 'Équilibres', 'Lune', 'Maître d’Ascendant', 'Dominantes planétaires', 'Notes de lecture']) {
       expect(markdown, title).toContain(`## ${title}\n`)
     }
     expect(markdown).toMatch(/^## Aspects/m)
@@ -101,6 +103,22 @@ describe('toMarkdown', () => {
     const text = toMarkdown(buildExport({ ...base, moment: { chart, offsetMinutes: 60 } }))
     expect(text).toContain('## Moment affiché (transits)')
     expect(text).toContain('maisons du thème natal')
+  })
+
+  it('ranks the dominant planets with the profile, its fingerprint and the ranks under every profile', () => {
+    expect(markdown).toContain('Profil « Hypothèse 40/25/25/10 » v1.0.0, empreinte ')
+    const lines = markdown.split('\n')
+    const header = lines.findIndex((line) => line.startsWith('| Rang | Planète |'))
+    expect(lines[header]).toContain('Rang, Traditionnel (points de Lilly)')
+    const rows = lines.slice(header + 2, lines.indexOf('', header))
+    expect(rows.map((line) => line.split(' | ')[0])).toEqual(['| 1', '| 2', '| 3', '| 4', '| 5', '| 6', '| 7', '| 8', '| 9', '| 10'])
+    expect(markdown).toMatch(/^### 1\. \S+ \(\d+\.\d{2}\)$/m)
+    expect(markdown).toMatch(/^- Angularité : /m)
+    expect(markdown).toContain('### Dispositeurs (maîtrises traditionnelles)')
+  })
+
+  it('leaves the dominants out when no profile is given', () => {
+    expect(toMarkdown(buildExport({ ...base, dominance: null }))).not.toContain('Dominantes planétaires')
   })
 
   it('says when the birth time is unknown', () => {

@@ -16,6 +16,7 @@ feature:
 | Move through time | Houses turn in a day, planets cross signs in weeks or years | Time bar from one minute to one year per step, 1900 to 2030; recast chart or transits over the natal chart |
 | Check how sure the birth time is | A few minutes can change the Ascendant sign | Evolution: sensitivity of the Ascendant, Midheaven, Moon and houses to the time |
 | Read a chart in a sensible order | Beginners drown in 13 bodies and 20 aspects | Analysis: trio, balances, figures, dignities, house rulers; course and glossary |
+| Know which planets stand out, and why | "Dominant planet" claims are usually opaque and change with the method | Dominantes: a deterministic score with explicit, adjustable weights, each point traced to a rule and the data it used; profiles compared side by side |
 | Keep a chart for later | Analysis often happens elsewhere, by hand or with an AI assistant | Export of the whole chart as Markdown or JSON, saved charts, share link |
 
 Constraints that shape everything else:
@@ -34,15 +35,17 @@ Non-goals: sidereal zodiac, asteroids and Chiron, predictions presented as facts
 | Carte du ciel | Wheel (SVG), positions, angles and cusps, aspect grid; bi-wheel in transit mode |
 | Système solaire | Heliocentric view with orbits, the Moon's orbit, the zodiac ring and lines of sight (retrograde motion) |
 | Analyse | Synthesis of the chart and planet-by-planet keywords |
+| Dominantes | Planets ranked by a configurable profile: stacked bars, contributions of the selected planet, angle orbs on the wheel, dispositor graph, comparison with another profile |
 | Évolution | Birth-time sensitivity, longitudes over time, dated events |
 | Apprendre | Course, glossary, precision and limits |
 
 | Directory | Responsibility | Depends on |
 |---|---|---|
 | `src/astro` | Pure computation: ephemeris, Chiron (interpolated JPL Horizons table in `astro/data`), sidereal time and houses, aspects and figures, analysis, time zones, places, timeline events | `astronomy-engine` only |
-| `src/state` | Birth input and validation, browser persistence, share link, time-travel model and its one React hook | `astro` |
-| `src/content` | French texts (meanings, lessons, glossary), the 3D legend and the step explanations built from it, colour names | `astro`, `format`, `state` (types), `three/sceneAspects` |
-| `src/export` | The export data set, its Markdown writer, file names | `astro`, `content`, `state`, `format` |
+| `src/dominance` | Pure dominance engine: profiles and their validation, the four scoring families, dispositors, ranking, layout of the dispositor graph, comparison of two results ([dominance.md](dominance.md)) | `astro` |
+| `src/state` | Birth input and validation, browser persistence, share link, time-travel model and its one React hook | `astro`, `dominance/config` |
+| `src/content` | French texts (meanings, lessons, glossary, explanations of the dominance rules), the 3D legend and the step explanations built from it, colour names | `astro`, `dominance` (types), `format`, `state` (types), `three/sceneAspects` |
+| `src/export` | The export data set and its dominance section, its Markdown writer, file names | `astro`, `dominance`, `content`, `state`, `format` |
 | `src/wheel` | Geometry of the chart wheel (label spreading) | `astro` |
 | `src/three` | Three.js scenes: `SkyScene` (camera, controls, render loop, picking) assembled from layer builders (`skyLayers`, `skyOverlays`, `skyBodies`, `lines`), and `SolarScene`; pure geometry and selections (`geometry`, `sceneAspects`, `camera`) | `astro`, `content/legend`, `state` (types) |
 | `src/components` | React views and dialogs; no astronomy of their own | all of the above |
@@ -66,18 +69,21 @@ flowchart TB
             astro[astro: ephemeris, houses, aspects, analysis, time, places, timeline]
             state[state: birth, storage, time travel model]
             content[content: meanings, lessons, legend, steps]
+            dom[dominance: profiles, scoring, dispositors]
             exp[export: data set, Markdown, file names]
             geo[three/geometry, sceneAspects]
             wheel[wheel layout]
         end
     end
     views --> sky & solar
-    views --> astro & state & content & exp & wheel
+    views --> astro & state & content & exp & wheel & dom
     sky & solar --> geo
     solar --> astro
     content --> astro
-    exp --> astro & content
-    state --> astro
+    exp --> astro & content & dom
+    dom --> astro
+    content --> dom
+    state --> astro & dom
     storage[(localStorage<br>sky-chart:v1)] <--> state
 ```
 
@@ -109,6 +115,7 @@ sequenceDiagram
 - **Time travel**: the displayed chart is recomputed for `birth + offset`. In *recast* mode the whole chart follows (houses included); in *transit* mode the natal chart stays and the moving planets are read against its houses, with orbs reduced to 30 %. Playback quantises the costly views (evolution) to half a second of simulated time.
 - **Place search**: the list of places (about 530 kB compressed) and the time-zone lookup (about 30 kB) are separate chunks loaded when the birth form first needs them.
 - **Share and storage**: the share link carries the birth as base64url JSON in the URL fragment, read once and removed from the address bar; saved charts and preferences live in `localStorage` under `sky-chart:v1`. Both go through the same validators as any untrusted input.
+- **Dominants**: `computeDominance(chart, profile)` turns the chart into contributions (planet, family, rule, points, data used), scales each family between the profile's floor and cap, weights and ranks. It reads its own orbs from the profile, never the display settings, so a result depends on the chart and the profile only, identified by a fingerprint. The view recomputes on every slider move (a few milliseconds); the comparator runs a second profile on the same chart.
 - **Export**: `buildExport` assembles one data set from the charts already computed; `toMarkdown` or `JSON.stringify` renders it. The file is built in the browser and never sent anywhere.
 
 ### Texts follow the scene
@@ -126,8 +133,9 @@ description cannot guarantee.
 |---|---|---|
 | Birth input | name, local date and time, time known or not, place label, latitude, longitude, zone mode (IANA, manual offset or local mean time) | `localStorage`, share link |
 | Chart | UTC instant, place, sky (sidereal time, obliquity), houses (cusps, angles, system used), points (longitude, latitude, speed, house, altitude...), aspects with orb and phase, figures | memory only: recomputed on demand |
-| Preferences | house system, node type, orb factor, aspects, displayed bodies, wheel orientation, 3D layers, latitude exaggeration | `localStorage` |
-| Export | versioned data set (`format: "sky-chart-export"`, `version: 1`) with the reading conventions inside | file chosen by the user |
+| Preferences | house system, node type, orb factor, aspects, displayed bodies, wheel orientation, 3D layers, latitude exaggeration, dominance profile and the profile compared with | `localStorage` |
+| Dominance profile | versioned (`format: "sky-chart-dominance-config"`, `version: 1`): id, label, version, rulership system, family weights and the parameters of each family; no birth data. A fingerprint (FNV-1a of the canonical JSON, without id, label and version) identifies the parameters | `localStorage`, file chosen by the user |
+| Export | versioned data set (`format: "sky-chart-export"`, `version: 1`) with the reading conventions inside; optional dominance section (profile, ranking, contributions, dispositors, rank under each shipped profile) | file chosen by the user |
 
 A chart is never stored: it is a pure function of the birth input, the place and the settings, so
 there is nothing to migrate when a formula is corrected.
@@ -144,6 +152,8 @@ there is nothing to migrate when a formula is corrected.
 | SVG wheel | Crisp at any size, accessible (roles, titles), printable | Canvas: no accessibility tree |
 | IANA zones through `Intl` plus `@photostructure/tz-lookup` | Historical offsets without shipping a time-zone database | Fixed offsets: wrong before 1970 in many places |
 | GeoNames embedded at build time (Vite virtual module), loaded lazily | No geocoding service to call or to pay, no leak of the birth place | An online geocoder: sends the place of birth to a third party |
+| Dominance profiles as typed TypeScript presets plus a validated JSON import and export | `tsc` checks the presets; a file shares a method without code; the fingerprint ties a result to its exact parameters | Rule files loaded at run time with JSON Schemas: a second description of the types to keep in step, and no consumer for the schemas |
+| No call to an AI model from the page; the export carries the results and a prompt | Birth data stays in the browser and the CSP stays `'self'`; any assistant can read the file; the prompt forbids recomputing the scores | An API key in the browser or a backend: leaks a secret or the birth data, ties the app to one vendor |
 | One legend module shared by scene, legend and texts | Texts cannot drift from colours (section 3) | Hand-written descriptions |
 | TypeScript 5.9, Vite, Vitest, ESLint (flat config) | Same toolchain as the other front ends of the repository | A different bundler or test runner |
 | NGINX unprivileged image and GitHub Pages | Static hosting; one `BASE_PATH` build serves both | A Node server |
@@ -153,7 +163,7 @@ there is nothing to migrate when a formula is corrected.
 | Concern | Measure |
 |---|---|
 | Personal data | Never leaves the browser. The share link and the export contain the birth data and say so; the fragment of the link is not sent to a server |
-| Untrusted input | Storage, share link and form values go through validators (`parseBirth`, `parseStoredState`) that return defaults on any anomaly; coordinates, dates and zones are range-checked |
+| Untrusted input | Storage, share link, imported dominance profiles and form values go through validators (`parseBirth`, `parseStoredState`, `parseDominanceConfig`, which bounds every number and reports what it replaced) that return defaults on any anomaly; coordinates, dates and zones are range-checked |
 | Injection | React escapes text; the Markdown export escapes backslashes, pipes and line breaks in table cells and keeps the title on one line; no HTML is built from strings |
 | Content Security Policy | `default-src 'self'; img-src 'self' data:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'` in `nginx/security-headers.conf`; on GitHub Pages, which sends no headers, the build writes the same policy (without `frame-ancestors`) in a `<meta>` tag. A test keeps both in step |
 | Container | Unprivileged NGINX (UID 101), read-only root filesystem, no capabilities, base images pinned by digest, Grype scan, build provenance attestation |
@@ -187,7 +197,9 @@ Unit tests run in Node with `TZ=UTC` and no network; `make ci` runs them with li
 | 3D rendering | In a real browser (software WebGL), each construction step draws the colours of its legend: equator, ring of signs, meridian, aspect chords. The test fails with the former cache bug that left the ecliptic undrawn |
 | Chiron | Within 0.0005° of JPL Horizons between the table rows; speed, range, continuity across 0° |
 | Texts | Colours named in the explanations match the legend; counts match what is drawn; whole-sign and polar cases |
-| Export | Data matches the chart, survives a JSON round trip, Markdown tables stay rectangular and escaped |
+| Dignity tables | Terms cover each sign once with the Egyptian totals, faces follow the Chaldean order from Mars at 0° Aries, triplicity rulers by sect, known cases |
+| Dominance engine | Each family on synthetic charts and on two charts of the Swiss Ephemeris fixtures (angles, aspects, dispositor loops and mutual reception, domiciles by rulership system), bounds, weights, tie-break, determinism, monotony; results of three profiles on two charts compared with reviewed files (`src/dominance/fixtures`, never rewritten in CI); profile validation, fingerprint, graph layout, comparison |
+| Export | Data matches the chart, survives a JSON round trip, Markdown tables stay rectangular and escaped; the dominance section matches the engine and its profile imports back with the same fingerprint |
 | State | Validation of stored and shared data, time-travel arithmetic |
 
 The rendering test checks that layers are drawn, not that they are drawn in the right place: what can
@@ -200,6 +212,7 @@ picture is still checked by eye (camera presets, the solar view, mobile) before 
 - The true Lilith depends on the Moon's instantaneous velocity, which a truncated lunar theory gives less precisely: 3' from the Swiss Ephemeris in general, 12' at most. The mean Lilith, the default, is not affected.
 - Legal time before 1970 depends on the browser's IANA database; the form shows the UT instant and offers a manual offset.
 - Files stay small by rule: the largest ones (`SkyScene`, `EvolutionView`, `chartExport`) are about as long as the largest of the other apps (about 340 lines). A new layer goes into its own builder, not into `SkyScene`.
+- Dominance scores rank planets under explicit weights; they are not validated against anything and the interface says so. The method and its limits are in [dominance.md](dominance.md).
 - Possible next steps: progressions and solar returns, synastry (two charts), a printable report, a worker for the evolution scans.
 
 ## Sources

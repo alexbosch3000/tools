@@ -1,6 +1,7 @@
 // Browser persistence: current chart, saved charts and display preferences, validated on every read.
 import { ASPECTS, BODY_IDS, HOUSE_SYSTEMS, type AspectId, type BodyId, type HouseSystem } from '../astro/zodiac'
 import { DEFAULT_SETTINGS, type ChartSettings } from '../astro/chart'
+import { DEFAULT_CONFIG, parseDominanceConfig, presetById, type DominanceConfig } from '../dominance/config'
 import { parseBirth, type BirthInput } from './birth'
 
 export const STORAGE_KEY = 'sky-chart:v1'
@@ -24,7 +25,17 @@ export interface Preferences {
   layers: Layers
   /** Ecliptic latitudes are multiplied by this factor in 3D, to make them visible. */
   latitudeScale: number
+  dominance: DominancePreferences
 }
+
+export interface DominancePreferences {
+  /** Profile of the Dominantes view, a preset or edited. */
+  config: DominanceConfig
+  /** Preset the comparator sets against it. */
+  compareWith: string
+}
+
+export const DEFAULT_DOMINANCE: DominancePreferences = { config: DEFAULT_CONFIG, compareWith: 'traditional' }
 
 export const DEFAULT_LAYERS: Layers = {
   stars: true, ecliptic: true, equator: false, horizon: true, meridian: true,
@@ -37,6 +48,7 @@ export const DEFAULT_PREFERENCES: Preferences = {
   wheelOrientation: 'asc',
   layers: DEFAULT_LAYERS,
   latitudeScale: 4,
+  dominance: DEFAULT_DOMINANCE,
 }
 
 export interface SavedChart {
@@ -51,6 +63,14 @@ export interface StoredState {
 }
 
 const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v)
+
+function parseDominancePreferences(value: unknown): DominancePreferences {
+  if (!isRecord(value)) return DEFAULT_DOMINANCE
+  return {
+    config: parseDominanceConfig(value.config)?.config ?? DEFAULT_CONFIG,
+    compareWith: typeof value.compareWith === 'string' && presetById(value.compareWith) ? value.compareWith : DEFAULT_DOMINANCE.compareWith,
+  }
+}
 
 function parsePreferences(value: unknown): Preferences {
   if (!isRecord(value)) return DEFAULT_PREFERENCES
@@ -80,6 +100,7 @@ function parsePreferences(value: unknown): Preferences {
     layers,
     latitudeScale: typeof value.latitudeScale === 'number' && value.latitudeScale >= 1 && value.latitudeScale <= 8
       ? value.latitudeScale : DEFAULT_PREFERENCES.latitudeScale,
+    dominance: parseDominancePreferences(value.dominance),
   }
 }
 
