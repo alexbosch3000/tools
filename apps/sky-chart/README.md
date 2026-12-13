@@ -1,6 +1,6 @@
 # sky-chart
 
-Calculate, visualise in 3D and understand a natal chart (astral chart) for any date between 1 January 1900 and 31 December 2030. Static single-page application: every computation runs in the browser, no backend, no data sent anywhere. The interface is in French.
+Calculate, visualise in 3D and understand a natal chart (astral chart) for any date between 1 January 1900 and 31 December 2030. Static single-page application: every computation runs in the browser, no backend, no data sent anywhere. The interface is in French. Design and rationale: [docs/architecture.md](docs/architecture.md).
 
 | | |
 |---|---|
@@ -63,7 +63,7 @@ Settings: house system (Placidus, Koch, Porphyry, Regiomontanus, Campanus, equal
 - Security headers (CSP without inline scripts, `nosniff`, referrer and permissions policies) are defined in [`nginx/security-headers.conf`](nginx/security-headers.conf). Text assets are served gzip-compressed.
 - GitHub Pages sends none of these headers: the build also writes the same Content Security Policy, without `frame-ancestors`, into a `<meta>` tag of `index.html` ([`scripts/csp-plugin.js`](scripts/csp-plugin.js)). The `app-sky-chart` workflow owns the repository's Pages site; see [Hand over GitHub Pages](../../docs/ci-cd.md#hand-over-github-pages).
 - Fingerprinted files under `/assets/` are cached for one year; `index.html` is always revalidated, so a new deployment is picked up on the next page load.
-- First load: about 300 kB compressed for the application; the list of places (about 530 kB compressed) and the time-zone lookup (about 30 kB) load only when the birth form needs them. The 3D views need WebGL; without it they show a notice and the other views keep working.
+- First load: about 320 kB compressed for the application; the list of places (about 530 kB compressed) and the time-zone lookup (about 30 kB) load only when the birth form needs them. The 3D views need WebGL; without it they show a notice and the other views keep working.
 
 ## Data
 
@@ -79,7 +79,7 @@ Settings: house system (Placidus, Koch, Porphyry, Regiomontanus, Campanus, equal
 | True node (osculating), mean node, mean Lilith (mean apogee projected on the ecliptic) | Lunar state vector; Meeus, *Astronomical Algorithms* | within 0.05°, 0.01°, 0.05° |
 | Ascendant, Midheaven, cusps of every house system | Formulas of the Swiss Ephemeris, ported | within 0.01° |
 
-The reference values in [`src/astro/fixtures/swisseph.json`](src/astro/fixtures/swisseph.json) cover 1905 to 2029 and both hemispheres, including a place inside the Arctic Circle. They were produced with pyswisseph 2.10.3.2 by [`scripts/swisseph-fixtures.py`](scripts/swisseph-fixtures.py), an offline tool that CI does not run.
+The reference values in [`src/astro/fixtures/swisseph.json`](src/astro/fixtures/swisseph.json) cover 1905 to 2029 and both hemispheres, including a place inside the Arctic Circle. They were produced with pyswisseph 2.10.3.2 by [`scripts/swisseph-fixtures.py`](scripts/swisseph-fixtures.py), an offline tool that CI does not run: `uv run --no-project --with pyswisseph==2.10.3.2 python scripts/swisseph-fixtures.py > src/astro/fixtures/swisseph.json` regenerates the file identically.
 
 Limits:
 
@@ -108,6 +108,7 @@ src/
 ├── wheel/        # chart wheel geometry
 ├── three/        # Three.js scenes (celestial sphere, solar system) and their pure geometry
 └── components/   # React views and dialogs
+docs/             # architecture.md: design drivers, structure, choices, security, tests
 scripts/          # Vite plugins (list of places, CSP meta tag); Swiss Ephemeris fixture generator
 nginx/            # runtime web server configuration
 ```

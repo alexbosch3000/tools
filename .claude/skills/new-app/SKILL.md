@@ -12,7 +12,7 @@ Arguments: `$ARGUMENTS` (name, stack, optional description). Ask for any missing
 
 1. Read `docs/app-contract.md` and `docs/ci-cd.md`.
 2. Settle the kind (service, user interface, command-line tool) and the stack, then pick the reference:
-   - Static web app (React, Vite): copy the structure of `apps/my-todo-list` (Makefile, Dockerfile, `nginx/`, `.nvmrc`, ESLint and Vite configs), without its source code.
+   - Static web app (React, Vite): copy the structure of `apps/my-todo-list` (Makefile, Dockerfile, `nginx/`, `.nvmrc`, ESLint and Vite configs), without its source code. In TypeScript, also take `tsconfig.json`, the `typecheck` script and the ESLint config of `apps/sky-chart`.
    - Java command-line tool: copy the structure of `apps/dupscan` (Makefile, Dockerfile, `checkstyle.xml`, `.java-version`, Maven Wrapper), without its source code.
    - Other stacks: follow the matching baseline in `docs/app-contract.md`. If none exists, propose one to the user before writing code.
 
