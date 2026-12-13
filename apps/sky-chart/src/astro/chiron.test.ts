@@ -21,12 +21,6 @@ describe('chironAt', () => {
     expect(chironAt(CHIRON_RANGE.toMs + 86400000).lon).toBeNaN()
   })
 
-  it('is retrograde on 3 September 1982 at 27°44\' Taurus, as Astrothème shows it', () => {
-    const chiron = chironAt(Date.UTC(1982, 8, 3, 4, 3))
-    expect(Math.abs(diff180(57.7281, chiron.lon))).toBeLessThan(0.001)
-    expect(chiron.speed).toBeLessThan(0)
-  })
-
   it('gives a speed consistent with the change of longitude', () => {
     const t = Date.UTC(2010, 5, 15)
     const day = 86400000

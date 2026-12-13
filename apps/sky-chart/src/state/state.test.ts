@@ -49,7 +49,7 @@ describe('parseStoredState', () => {
 })
 
 describe('birthFormStart', () => {
-  const mine = { ...EXAMPLE_BIRTH, name: 'Moi', placeLabel: 'Le Puy-en-Velay (43), France', lat: 45.0437, lon: 3.8852 }
+  const mine = { ...EXAMPLE_BIRTH, name: 'Autre', placeLabel: 'Lyon (69), France', lat: 45.764, lon: 4.8357 }
 
   it('opens a blank form over the example, so that nothing of it is kept by mistake', () => {
     expect(birthFormStart(EXAMPLE_BIRTH, false, true)).toBe(BLANK_BIRTH)
@@ -65,7 +65,7 @@ describe('birthFormStart', () => {
 
   it('cannot be submitted blank', () => {
     expect(validateBirth(BLANK_BIRTH)).toBe('date')
-    expect(validateBirth({ ...BLANK_BIRTH, date: '1982-09-03', time: '06:03' })).toBe('place')
+    expect(validateBirth({ ...BLANK_BIRTH, date: '2000-01-01', time: '12:00' })).toBe('place')
   })
 })
 

@@ -56,17 +56,17 @@ describe('houseOf', () => {
 })
 
 describe('nearestCusp', () => {
-  const cusps = [147.17, 168.69, 195.76, 229.06, 265.31, 298.84, 327.17, 348.69, 15.76, 49.06, 85.31, 118.84]
+  const cusps = [150, 175, 200, 230, 260, 295, 330, 355, 20, 50, 80, 115]
 
   it('measures a body just before a cusp with a negative distance', () => {
-    const near = nearestCusp(228.76, cusps)
+    const near = nearestCusp(229.7, cusps)
     expect(near.house).toBe(4)
     expect(near.distance).toBeCloseTo(-0.3, 9)
-    expect(houseOf(228.76, cusps)).toBe(3)
+    expect(houseOf(229.7, cusps)).toBe(3)
   })
 
   it('measures a body just after a cusp with a positive distance, across 0 degrees', () => {
-    const near = nearestCusp(15.9, cusps)
+    const near = nearestCusp(20.14, cusps)
     expect(near).toEqual({ house: 9, distance: expect.closeTo(0.14, 9) as number })
     expect(nearestCusp(359.5, [0.2, ...cusps.slice(1)])).toEqual({ house: 1, distance: expect.closeTo(-0.7, 9) as number })
   })

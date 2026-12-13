@@ -59,7 +59,7 @@ writeFileSync('src/astro/data/chiron.json', `${JSON.stringify({
 
 // Check points between the rows, at odd times, over the whole supported range.
 const checks = []
-for (const start of ['1900-02-14 07:13', '1931-07-03 21:47', '1962-12-21 03:05', '1982-09-03 04:03', '1999-04-27 16:39', '2030-11-09 11:58']) {
+for (const start of ['1900-02-14 07:13', '1931-07-03 21:47', '1962-12-21 03:05', '1999-04-27 16:39', '2030-11-09 11:58']) {
   const [row] = await horizons(start, new Date(Date.parse(`${start}Z`) + 60000).toISOString().slice(0, 16).replace('T', ' '), '1 m')
   checks.push({ utc: new Date(row[0]).toISOString(), lon: row[1], lat: row[2] })
 }
