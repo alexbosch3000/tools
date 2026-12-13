@@ -38,7 +38,7 @@ export function LearnView({ onNavigate }: { onNavigate: (view: ViewId, step?: nu
           <h2 id="about-title">Précision et limites</h2>
           <ul className="plain-list">
             <li>Positions calculées par Astronomy Engine (VSOP87, théorie lunaire de Brown) : précision de l’ordre de la minute d’arc, vérifiée contre la Swiss Ephemeris.</li>
-            <li>Zodiaque tropical, positions géocentriques apparentes, écliptique vraie de la date. Pas de zodiaque sidéral ni de Chiron.</li>
+            <li>Zodiaque tropical, positions géocentriques apparentes, écliptique vraie de la date. Pas de zodiaque sidéral ni d’astéroïdes ; Chiron vient d’une table de positions de la NASA (JPL Horizons), interpolée à la seconde d’arc.</li>
             <li>Heure légale historique issue de la base IANA du navigateur ; avant 1970 elle peut être incomplète pour certains pays : vérifiez l’instant UT affiché et utilisez au besoin un décalage manuel.</li>
             <li>Les données saisies restent dans votre navigateur. Un lien partagé contient les données de naissance dans l’URL (partie après #, non transmise au serveur) ; un fichier exporté contient aussi ces données.</li>
             <li>L’astrologie est une tradition symbolique ; aucune étude contrôlée n’a démontré de pouvoir prédictif. Les textes proposés sont des mots-clés traditionnels.</li>

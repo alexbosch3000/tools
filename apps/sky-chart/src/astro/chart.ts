@@ -88,7 +88,8 @@ export function aspectPoints(chart: Chart, ids: readonly BodyId[], withAngles: b
   const points: AspectPoint[] = ids.map((id) => {
     const p = chart.points[id]
     const category = BODIES[id].category
-    return { id, lon: p.lon, speed: p.speed, kind: category === 'luminary' ? 'luminary' : category === 'point' ? 'point' : 'planet' }
+    // Chiron takes the reduced orbs of the calculated points: a small body, not a planet.
+    return { id, lon: p.lon, speed: p.speed, kind: category === 'luminary' ? 'luminary' : category === 'point' || category === 'minor' ? 'point' : 'planet' }
   })
   if (withAngles) {
     points.push({ id: 'asc', lon: chart.houses.asc, speed: NaN, kind: 'angle' })
@@ -111,6 +112,7 @@ export function computeChart(utcMs: number, place: GeoPlace, settings: ChartSett
 
   const raw: Record<BodyId, { lon: number; lat: number; speed: number; dist: number }> = {
     ...sky.planets,
+    chiron: sky.chiron,
     node: sky.node,
     lilith: sky.lilith,
     fortune: { lon: fortune, lat: 0, speed: NaN, dist: 0 },
@@ -130,7 +132,7 @@ export function computeChart(utcMs: number, place: GeoPlace, settings: ChartSett
   }
 
   const chart: Chart = { utcMs, place, settings, sky, houses, points, isDay, aspects: [], patterns: [] }
-  const ids: BodyId[] = [...PLANET_IDS, 'node', 'lilith', 'fortune']
+  const ids: BodyId[] = [...PLANET_IDS, 'chiron', 'node', 'lilith', 'fortune']
   chart.aspects = findAspects(aspectPoints(chart, ids, true), { aspects: settings.aspects, orbFactor: settings.orbFactor })
   const patternAspects = findAspects(aspectPoints(chart, PLANET_IDS, false), {
     aspects: ['conjunction', 'opposition', 'trine', 'square', 'sextile', 'quincunx'],
@@ -142,7 +144,7 @@ export function computeChart(utcMs: number, place: GeoPlace, settings: ChartSett
 
 /** Aspects of the transiting planets (moving chart) to the natal planets and angles. */
 export function transitAspects(transit: Chart, natal: Chart, settings: ChartSettings): Aspect[] {
-  const ids: BodyId[] = [...PLANET_IDS, 'node']
+  const ids: BodyId[] = [...PLANET_IDS, 'chiron', 'node']
   return findCrossAspects(
     aspectPoints(transit, ids, false),
     aspectPoints(natal, [...ids, 'lilith'], true),

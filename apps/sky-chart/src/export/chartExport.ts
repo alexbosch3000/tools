@@ -64,7 +64,7 @@ function pointsOf(chart: Chart): ExportPoint[] {
     return {
       id,
       name: pointName(id, chart.settings),
-      kind: planet ? 'planet' : 'point',
+      kind: planet ? 'planet' : BODIES[id].category === 'minor' ? 'minor' : 'point',
       position: exportPosition(p.lon),
       house: p.house,
       retrograde: Number.isFinite(p.speed) && id !== 'node' && id !== 'lilith' ? p.retrograde : null,

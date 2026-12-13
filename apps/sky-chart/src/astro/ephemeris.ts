@@ -1,6 +1,7 @@
 // Geocentric apparent positions of the planets and lunar points, from Astronomy Engine (VSOP87, ELP).
 import * as Astro from 'astronomy-engine'
 import { asind, atan2d, cosd, diff180, norm360, sind } from './angles'
+import { chironAt } from './chiron'
 import type { PlanetId } from './zodiac'
 
 const ENGINE_BODIES: Readonly<Record<PlanetId, Astro.Body>> = {
@@ -41,6 +42,8 @@ export interface SkyState {
   /** True obliquity of the ecliptic, degrees. */
   obliquity: number
   planets: Record<PlanetId, EclipticState>
+  /** Chiron from the JPL Horizons table; its distance is not kept (0). */
+  chiron: EclipticState
   node: EclipticState
   lilith: EclipticState
 }
@@ -140,6 +143,7 @@ export function computeSky(utcMs: number, nodeType: NodeType = 'true', lilithTyp
     gast: Astro.SiderealTime(time) * 15,
     obliquity: Astro.e_tilt(time).tobl,
     planets,
+    chiron: { ...chironAt(utcMs), dist: 0 },
     node,
     lilith: lilithType === 'true'
       ? { ...pointState((t) => trueApogee(t).lon, time), lat: trueApogee(time).lat }

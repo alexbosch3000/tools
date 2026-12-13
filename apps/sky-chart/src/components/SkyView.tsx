@@ -19,7 +19,7 @@ interface Props {
   onSelect: (id: string | null) => void
 }
 
-const SIZES: Partial<Record<BodyId, number>> = { sun: 1.9, moon: 1.45, node: 0.7, lilith: 0.7, fortune: 0.7 }
+const SIZES: Partial<Record<BodyId, number>> = { sun: 1.9, moon: 1.45, chiron: 0.75, node: 0.7, lilith: 0.7, fortune: 0.7 }
 
 export function SkyView({ chart, houses, bodies, layers, latitudeScale, selected, onSelect }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)

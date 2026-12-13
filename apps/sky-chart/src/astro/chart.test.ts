@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { computeChart, DEFAULT_SETTINGS, isAboveHorizon, partOfFortune } from './chart'
 import { findAspects, findPatterns, type AspectPoint } from './aspects'
 import { balance, dignityOf, hemispheres, houseRulers, moonPhase, stelliums } from './analysis'
-import { PLANET_IDS } from './zodiac'
+import { ASPECTS, PLANET_IDS } from './zodiac'
 
 const PARIS = { lat: 48.8566, lon: 2.3522 }
 const MILLENNIUM = Date.parse('2000-01-01T12:00:00Z')
@@ -107,5 +107,26 @@ describe('dignities and points', () => {
   it('finds stelliums', () => {
     const chart = computeChart(Date.parse('1962-02-04T12:00:00Z'), PARIS, DEFAULT_SETTINGS)
     expect(stelliums(chart).some((s) => s.by === 'sign' && s.index === 10 && s.members.length >= 5)).toBe(true)
+  })
+})
+
+describe('Chiron in a chart', () => {
+  const chart = computeChart(Date.UTC(1982, 8, 3, 4, 3), { lat: 45.0437, lon: 3.8852 }, DEFAULT_SETTINGS)
+
+  it('has a position, a house and a direction of motion', () => {
+    const chiron = chart.points.chiron
+    expect(chiron.sign).toBe(1)
+    expect(chiron.retrograde).toBe(true)
+    expect(chiron.house).toBe(10)
+  })
+
+  it('takes the reduced orbs of the calculated points in its aspects', () => {
+    const withChiron = chart.aspects.filter((a) => a.a === 'chiron' || a.b === 'chiron')
+    expect(withChiron.length).toBeGreaterThan(0)
+    for (const a of withChiron) {
+      const other = a.a === 'chiron' ? a.b : a.a
+      const full = ASPECTS.find((x) => x.id === a.type)!.orb + (['sun', 'moon'].includes(other) && a.type !== 'sextile' ? 2 : ['sun', 'moon'].includes(other) ? 1 : 0)
+      expect(a.maxOrb).toBeCloseTo(full * 0.6, 9)
+    }
   })
 })

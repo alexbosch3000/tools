@@ -19,6 +19,7 @@ export const BODY_MEANINGS: Readonly<Record<BodyId, BodyMeaning>> = {
   uranus: { keywords: 'liberté, rupture, originalité', text: 'Le besoin d’indépendance, l’innovation et les changements soudains.' },
   neptune: { keywords: 'idéal, imaginaire, dissolution', text: 'L’inspiration, la spiritualité, la compassion, mais aussi le flou et l’illusion.' },
   pluto: { keywords: 'transformation, intensité, pouvoir', text: 'Les crises qui transforment en profondeur, les forces cachées, la régénération.' },
+  chiron: { keywords: 'blessure, soin, transmission', text: 'Petit corps entre Saturne et Uranus (un centaure). Associé à la blessure qui ne se referme pas tout à fait, et à ce qu’elle permet de comprendre, de soigner ou d’enseigner.' },
   node: { keywords: 'direction, croissance, destinée', text: 'Point où l’orbite de la Lune croise l’écliptique en montant. Associé à la direction d’évolution ; le Nœud Sud, opposé, aux acquis.' },
   lilith: { keywords: 'part sauvage, refus, intensité', text: 'Apogée moyen de l’orbite lunaire (Lune noire). Associée à ce qui échappe aux conventions et au désir brut.' },
   fortune: { keywords: 'aisance, réussite naturelle', text: 'Point arabe calculé à partir de l’Ascendant, du Soleil et de la Lune : là où les choses viennent plus facilement.' },
@@ -124,5 +125,6 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   { term: 'Nœuds lunaires', text: 'Intersections de l’orbite de la Lune avec l’écliptique. Le nœud moyen avance régulièrement à rebours ; le nœud vrai oscille autour.' },
   { term: 'Maîtrise', text: 'Chaque signe est gouverné par une planète. Le maître de l’Ascendant est souvent considéré comme un fil conducteur du thème.' },
   { term: 'Transit', text: 'Position d’une planète à une date donnée, lue par rapport au thème natal (maisons et planètes de naissance).' },
+  { term: 'Chiron', text: 'Petit corps découvert en 1977, entre Saturne et Uranus. Sa position vient ici d’une table de la NASA (JPL Horizons), aucune théorie analytique ne le couvrant.' },
   { term: 'Stellium', text: 'Groupe d’au moins trois planètes dans un même signe ou une même maison.' },
 ]

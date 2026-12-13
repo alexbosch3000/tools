@@ -11,13 +11,17 @@ export const PLANET_IDS = [
 ] as const
 export type PlanetId = (typeof PLANET_IDS)[number]
 
+/** Small bodies, from tables rather than an analytical theory: see chiron.ts. */
+export const MINOR_IDS = ['chiron'] as const
+export type MinorId = (typeof MINOR_IDS)[number]
+
 export const POINT_IDS = ['node', 'lilith', 'fortune'] as const
 export type PointId = (typeof POINT_IDS)[number]
 
-export type BodyId = PlanetId | PointId
-export const BODY_IDS: readonly BodyId[] = [...PLANET_IDS, ...POINT_IDS]
+export type BodyId = PlanetId | MinorId | PointId
+export const BODY_IDS: readonly BodyId[] = [...PLANET_IDS, ...MINOR_IDS, ...POINT_IDS]
 
-export type BodyCategory = 'luminary' | 'personal' | 'social' | 'transpersonal' | 'point'
+export type BodyCategory = 'luminary' | 'personal' | 'social' | 'transpersonal' | 'minor' | 'point'
 
 export interface SignInfo {
   id: string
@@ -64,6 +68,7 @@ export const BODIES: Readonly<Record<BodyId, BodyInfo>> = {
   uranus: { id: 'uranus', glyph: text('♅'), name: 'Uranus', color: '#6fd6ea', category: 'transpersonal' },
   neptune: { id: 'neptune', glyph: text('♆'), name: 'Neptune', color: '#7f9bff', category: 'transpersonal' },
   pluto: { id: 'pluto', glyph: text('♇'), name: 'Pluton', color: '#c98ae0', category: 'transpersonal' },
+  chiron: { id: 'chiron', glyph: text('⚷'), name: 'Chiron', color: '#9ccc65', category: 'minor' },
   node: { id: 'node', glyph: text('☊'), name: 'Nœud Nord', color: '#a9b8cc', category: 'point' },
   lilith: { id: 'lilith', glyph: text('⚸'), name: 'Lilith', color: '#a78bc4', category: 'point' },
   fortune: { id: 'fortune', glyph: text('⊗'), name: 'Part de Fortune', color: '#e8d36b', category: 'point' },
@@ -74,6 +79,7 @@ export const CATEGORY_LABELS: Readonly<Record<BodyCategory, string>> = {
   personal: 'Planètes personnelles',
   social: 'Planètes sociales',
   transpersonal: 'Planètes transpersonnelles',
+  minor: 'Petits corps',
   point: 'Points calculés',
 }
 

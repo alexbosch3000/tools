@@ -7,6 +7,7 @@ export const READING_NOTES: readonly string[] = [
   'Les positions sont tronquées, à la minute dans `text` et à la seconde dans `textSeconds` : un logiciel qui arrondit à la minute peut afficher une minute de plus.',
   'Nœud lunaire vrai ou moyen selon `settings.nodeType` ; Lilith moyenne (apogée moyen) ou vraie (apogée osculateur) selon `settings.lilithType`. La Lilith vraie diffère souvent de quelques minutes d’un logiciel à l’autre.',
   '`nearCusp` signale un astre à moins de 1° d’une cuspide (distance négative avant la cuspide) : certains logiciels, comme Astrothème par défaut, le rattachent alors à la maison voisine.',
+  'Chiron vient d’une table de positions JPL Horizons (NASA) interpolée ; ses aspects prennent les orbes réduits des points calculés (×0,6).',
   'Un astre est rétrograde quand sa vitesse en longitude est négative. Les points calculés (nœud, Lilith, Part de Fortune) ne sont jamais déclarés rétrogrades.',
   'Les maisons sont celles du système indiqué ; Placidus et Koch sont remplacés par Porphyre au-delà des cercles polaires (champ housesUsed).',
   'L’orbe d’un aspect est l’écart à l’angle exact, en degrés ; « appliquant » signifie que l’astre le plus rapide se rapproche de l’angle exact, « séparant » qu’il s’en éloigne.',

@@ -92,7 +92,7 @@ export function SettingsDialog({ prefs, onChange, onClose }: Props) {
           <label htmlFor="orb-factor">Tolérance des orbes : ×{formatNumber(chart.orbFactor, 2)}</label>
           <input id="orb-factor" type="range" min={0.5} max={1.5} step={0.05} value={chart.orbFactor}
             onChange={(e) => setChart({ orbFactor: Number(e.target.value) })} />
-          <p className="field__hint">Aspects majeurs : orbe +2° avec le Soleil ou la Lune (+1° pour le sextile) ; ×0,6 pour les points calculés et les angles ; ×0,3 en transit.</p>
+          <p className="field__hint">Aspects majeurs : orbe +2° avec le Soleil ou la Lune (+1° pour le sextile) ; ×0,6 pour Chiron, les points calculés et les angles ; ×0,3 en transit.</p>
         </Section>
 
         <Section title="Roue">

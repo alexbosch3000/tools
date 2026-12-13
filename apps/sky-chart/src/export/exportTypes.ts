@@ -21,7 +21,7 @@ export interface ExportPosition {
 export interface ExportPoint {
   id: string
   name: string
-  kind: 'planet' | 'point' | 'angle'
+  kind: 'planet' | 'minor' | 'point' | 'angle'
   position: ExportPosition
   house: number | null
   retrograde: boolean | null
