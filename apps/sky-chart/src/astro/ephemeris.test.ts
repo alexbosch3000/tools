@@ -7,6 +7,11 @@ import reference from './fixtures/swisseph.json'
 
 /** Astronomy Engine is accurate to about one arcminute: 0.02 degree leaves room for both models. */
 const PLANET_TOLERANCE = 0.02
+/**
+ * The osculating apogee magnifies small differences in the Moon's velocity between lunar theories.
+ * Measured against the Swiss Ephemeris at 400 instants from 1900 to 2030: median 0.05, maximum 0.2 degree.
+ */
+const TRUE_LILITH_TOLERANCE = 0.15
 
 describe.each(reference)('sky at $utc', (ref) => {
   const sky = computeSky(Date.parse(ref.utc), 'true')
@@ -32,6 +37,12 @@ describe.each(reference)('sky at $utc', (ref) => {
 
   it('mean Lilith (lunar apogee)', () => {
     expect(Math.abs(diff180(ref.bodies.lilith.lon, sky.lilith.lon))).toBeLessThan(0.05)
+  })
+
+  it('true Lilith (osculating lunar apogee)', () => {
+    const lilith = computeSky(Date.parse(ref.utc), 'true', 'true').lilith
+    expect(Math.abs(diff180(ref.bodies.trueLilith.lon, lilith.lon))).toBeLessThan(TRUE_LILITH_TOLERANCE)
+    expect(Math.abs(ref.bodies.trueLilith.lat - lilith.lat)).toBeLessThan(TRUE_LILITH_TOLERANCE)
   })
 
   it('true obliquity', () => {

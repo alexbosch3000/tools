@@ -12,7 +12,7 @@
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit",
-    "lint": "npm run typecheck && eslint .",
+    "lint": "npm run typecheck && eslint . && node scripts/import-cycles.js src",
     "test": "vitest run",
     "test:watch": "vitest"
   },
@@ -38,6 +38,7 @@
     "eslint-plugin-react-hooks": "^7.1.1",
     "eslint-plugin-react-refresh": "^0.5.8",
     "globals": "^17.15.0",
+    "playwright-core": "^1.66.0",
     "typescript": "~5.9.3",
     "typescript-eslint": "^8.75.0",
     "vite": "^8.4.2",

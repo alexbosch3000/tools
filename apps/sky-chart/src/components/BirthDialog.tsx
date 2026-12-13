@@ -103,8 +103,8 @@ export function BirthDialog({ open, initial, onSubmit, onClose, onExample }: Pro
           <label htmlFor="birth-place">Lieu de naissance</label>
           <PlaceSearch value={draft.placeLabel} onChange={choosePlace} />
           <p className="field__hint">
-            {formatCoordinate(draft.lat, 'N', 'S')}, {formatCoordinate(draft.lon, 'E', 'O')}
-            {' '}· liste GeoNames : villes de plus de 15 000 habitants dans le monde, plus de 1 000 en pays francophones.
+            {Number.isFinite(draft.lat) && Number.isFinite(draft.lon) ? `${formatCoordinate(draft.lat, 'N', 'S')}, ${formatCoordinate(draft.lon, 'E', 'O')} · ` : ''}
+            liste GeoNames : villes de plus de 15 000 habitants dans le monde, plus de 1 000 en pays francophones.
           </p>
         </div>
 

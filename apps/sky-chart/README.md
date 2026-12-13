@@ -15,18 +15,20 @@ Calculate, visualise in 3D and understand a natal chart (astral chart) for any d
 ```bash
 make install     # npm ci
 make run         # dev server on http://localhost:5173
-make ci          # lint (tsc + ESLint), test, audit, build: same checks as CI
+make ci          # lint (tsc, ESLint, import cycles), test, audit, build: same checks as CI
 make image       # build the container image sky-chart:local
 make image-run   # serve the image on http://localhost:8080
 make smoke       # start the hardened image and check /healthz
 ```
+
+`make test` includes a browser test of the 3D rendering ([`e2e/render.test.js`](e2e/render.test.js)): at each construction step it counts the pixels of the legend colours, so that a layer that stops being drawn fails the build. It uses `CHROME_PATH`, or an installed Chrome; without a browser it is skipped, except in CI (`CI=true`), where GitHub's Ubuntu runners provide Chrome.
 
 ## Features
 
 | View | What it shows |
 |---|---|
 | Explorer en 3D | The celestial sphere around the Earth, built in six steps (bodies, ecliptic and zodiac, horizon and angles, houses, aspects, free view) with explanations computed from the chart. Every circle is named in the scene (equator, ecliptic, horizon, meridian) and a legend under the view gives the colour of each layer; in the free view the legend toggles the layers. Camera presets: overview, facing the ecliptic, from the birth place; sky-fixed or horizon-fixed frame. |
-| Carte du ciel | Chart wheel, positions (sign, house, speed, altitude, dignity), angles and cusps, aspect grid. Bi-wheel in transit mode. |
+| Carte du ciel | Chart wheel, positions to the arc second (sign, house, speed, altitude, dignity), angles and cusps, aspect grid. A body less than 1° from a cusp is flagged (`III ≈ IV`): programs place it differently. Bi-wheel in transit mode. |
 | Système solaire | Heliocentric view with one coloured orbit per planet (to scale), the Moon's orbit around the Earth (distance exaggerated 60 times), the zodiac ring and the geocentric lines of sight: retrograde motion as a perspective effect. Legend under the view. |
 | Analyse | Sun, Moon, Ascendant and its ruler; balance of elements and modes; hemispheres; Moon phase; figures (grand trine, T-square, grand cross, yod) and stelliums; dignities; tightest aspects; house rulers; planet-by-planet keywords. |
 | Évolution | Sensitivity of the Ascendant, Midheaven, Moon and houses to the birth time; planetary longitudes over time with retrograde loops; dated events (ingresses, stations, angle changes, house ingresses and exact transits). |
@@ -35,9 +37,9 @@ make smoke       # start the hardened image and check /healthz
 
 The time bar moves the displayed moment by steps (minute to year), plays it forward or backward at 1 min/s to 1 year/s, or jumps to a date. Two modes: *Thème recalculé* recomputes the whole chart for the moment at the birth place (the houses turn once a day); *Transits* keeps the natal chart and moves the current planets around it. Keyboard: `Space` play/pause, `←`/`→` one step, `Home` back to birth.
 
-Birth input: place search over GeoNames (cities over 15,000 inhabitants worldwide, over 1,000 in French-speaking countries) or coordinates (`48.85, 2.35`, `48°51'N 2°21'E`); time zone detected from the coordinates, historical IANA offsets with daylight-saving gaps and overlaps reported, manual UTC offset or local mean time when the database is wrong for the period.
+Birth input: *Nouveau thème* opens a blank form (the summary in the header edits the current birth instead); place search over GeoNames (cities over 15,000 inhabitants worldwide, over 1,000 in French-speaking countries) or coordinates (`48.85, 2.35`, `48°51'N 2°21'E`); time zone detected from the coordinates, historical IANA offsets with daylight-saving gaps and overlaps reported, manual UTC offset or local mean time when the database is wrong for the period.
 
-Settings: house system (Placidus, Koch, Porphyry, Regiomontanus, Campanus, equal, whole sign), true or mean node, displayed bodies and points (planets, node, Lilith, Part of Fortune), aspects and orb tolerance, wheel orientation, 3D layers and latitude exaggeration.
+Settings: house system (Placidus, Koch, Porphyry, Regiomontanus, Campanus, equal, whole sign), true or mean node, mean or true Lilith, displayed bodies and points (planets, Chiron, node, Lilith, Part of Fortune), aspects and orb tolerance, wheel orientation, 3D layers and latitude exaggeration.
 
 ## Configuration
 
@@ -63,7 +65,7 @@ Settings: house system (Placidus, Koch, Porphyry, Regiomontanus, Campanus, equal
 - Security headers (CSP without inline scripts, `nosniff`, referrer and permissions policies) are defined in [`nginx/security-headers.conf`](nginx/security-headers.conf). Text assets are served gzip-compressed.
 - GitHub Pages sends none of these headers: the build also writes the same Content Security Policy, without `frame-ancestors`, into a `<meta>` tag of `index.html` ([`scripts/csp-plugin.js`](scripts/csp-plugin.js)). The `app-sky-chart` workflow owns the repository's Pages site; see [Hand over GitHub Pages](../../docs/ci-cd.md#hand-over-github-pages).
 - Fingerprinted files under `/assets/` are cached for one year; `index.html` is always revalidated, so a new deployment is picked up on the next page load.
-- First load: about 320 kB compressed for the application; the list of places (about 530 kB compressed) and the time-zone lookup (about 30 kB) load only when the birth form needs them. The 3D views need WebGL; without it they show a notice and the other views keep working.
+- First load: about 345 kB compressed for the application, Chiron's table included; the list of places (about 530 kB compressed) and the time-zone lookup (about 30 kB) load only when the birth form needs them. The 3D views need WebGL; without it they show a notice and the other views keep working.
 
 ## Data
 
@@ -77,13 +79,16 @@ Settings: house system (Placidus, Koch, Porphyry, Regiomontanus, Campanus, equal
 |---|---|---|
 | Sun, Moon, planets (apparent geocentric, true ecliptic of date) | [Astronomy Engine](https://github.com/cosinekitty/astronomy) (VSOP87, Brown lunar theory, Pluto by numerical integration) | within 0.02° |
 | True node (osculating), mean node, mean Lilith (mean apogee projected on the ecliptic) | Lunar state vector; Meeus, *Astronomical Algorithms* | within 0.05°, 0.01°, 0.05° |
+| True Lilith (apogee of the osculating lunar orbit) | Lunar state vector of Astronomy Engine | median 0.05°, maximum 0.2° over 400 instants from 1900 to 2030: the osculating apogee magnifies the small velocity errors of a truncated lunar theory, so sites that use the full Swiss Ephemeris can show a few arcminutes more or less |
+| Chiron | [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) table every 10 days, cubic interpolation | within 0.0005° of Horizons between the table rows (not in the Swiss Ephemeris fixtures) |
 | Ascendant, Midheaven, cusps of every house system | Formulas of the Swiss Ephemeris, ported | within 0.01° |
 
-The reference values in [`src/astro/fixtures/swisseph.json`](src/astro/fixtures/swisseph.json) cover 1905 to 2029 and both hemispheres, including a place inside the Arctic Circle. They were produced with pyswisseph 2.10.3.2 by [`scripts/swisseph-fixtures.py`](scripts/swisseph-fixtures.py), an offline tool that CI does not run: `uv run --no-project --with pyswisseph==2.10.3.2 python scripts/swisseph-fixtures.py > src/astro/fixtures/swisseph.json` regenerates the file identically.
+The reference values in [`src/astro/fixtures/swisseph.json`](src/astro/fixtures/swisseph.json) cover 1905 to 2029 and both hemispheres, including a place inside the Arctic Circle and a chart of 1982 also checked against Astrothème and iCalendrier. They were produced with pyswisseph 2.10.3.2 by [`scripts/swisseph-fixtures.py`](scripts/swisseph-fixtures.py), an offline tool that CI does not run: `uv run --no-project --with pyswisseph==2.10.3.2 python scripts/swisseph-fixtures.py > src/astro/fixtures/swisseph.json` regenerates the file identically.
 
 Limits:
 
-- Tropical zodiac and geocentric positions only; no sidereal zodiac, no asteroids or Chiron.
+- Tropical zodiac and geocentric positions only; no sidereal zodiac, no asteroids other than Chiron.
+- Positions are truncated (to the minute on the wheel, to the second in the tables), as in printed ephemerides: a site that rounds to the minute can show one minute more.
 - Placidus and Koch are undefined inside the polar circles: Porphyry is used and the interface says so.
 - Legal time comes from the browser's IANA database. Before 1970 it can be incomplete for some countries (for example Alsace-Moselle 1900-1918, wartime offsets): check the UT instant shown in the birth form and use a manual offset when needed.
 - In 3D, latitudes are exaggerated by default (setting), the Moon's distance and planet sizes are not to scale, and the far star field is decorative; the 40 bright stars are placed from their J2000 coordinates, precessed to the date.
@@ -96,6 +101,7 @@ Limits:
 | Places: [GeoNames](https://www.geonames.org) via `all-the-cities`, embedded at build time | CC BY 4.0, credited in the page footer |
 | Time zone boundaries: `@photostructure/tz-lookup` (timezone-boundary-builder) | CC0 / ODbL data, MIT code |
 | Land outlines: [Natural Earth](https://www.naturalearthdata.com) via `world-atlas` | Public domain |
+| Positions of Chiron: [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) (NASA), tabulated by [`scripts/chiron-table.mjs`](scripts/chiron-table.mjs) into `src/astro/data/chiron.json` | NASA/JPL data, credited in the course |
 
 ## Layout
 
@@ -109,6 +115,8 @@ src/
 ├── three/        # Three.js scenes (celestial sphere, solar system) and their pure geometry
 └── components/   # React views and dialogs
 docs/             # architecture.md: design drivers, structure, choices, security, tests
-scripts/          # Vite plugins (list of places, CSP meta tag); Swiss Ephemeris fixture generator
+e2e/              # browser test of the 3D rendering, run by `make test`
+scripts/          # Vite plugins (list of places, CSP meta tag); import cycle check; offline generators of the
+                  # Swiss Ephemeris fixtures and of the Chiron table
 nginx/            # runtime web server configuration
 ```

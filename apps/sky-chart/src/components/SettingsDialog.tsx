@@ -51,6 +51,12 @@ export function SettingsDialog({ prefs, onChange, onClose }: Props) {
             <option value="true">Nœud vrai (osculateur)</option>
             <option value="mean">Nœud moyen</option>
           </select>
+          <label htmlFor="lilith-type">Lilith (Lune noire)</label>
+          <select id="lilith-type" value={chart.lilithType} onChange={(e) => setChart({ lilithType: e.target.value === 'true' ? 'true' : 'mean' })}>
+            <option value="mean">Lilith moyenne (apogée moyen)</option>
+            <option value="true">Lilith vraie (apogée osculateur)</option>
+          </select>
+          <p className="field__hint">La Lilith vraie oscille jusqu’à 30° autour de la moyenne. Calculée ici à 3′ près en général (12′ au plus) de la Swiss Ephemeris qu’utilisent Astro.com ou Astrothème.</p>
         </Section>
 
         <Section title="Astres et points affichés">
@@ -86,7 +92,7 @@ export function SettingsDialog({ prefs, onChange, onClose }: Props) {
           <label htmlFor="orb-factor">Tolérance des orbes : ×{formatNumber(chart.orbFactor, 2)}</label>
           <input id="orb-factor" type="range" min={0.5} max={1.5} step={0.05} value={chart.orbFactor}
             onChange={(e) => setChart({ orbFactor: Number(e.target.value) })} />
-          <p className="field__hint">Aspects majeurs : orbe +2° avec le Soleil ou la Lune (+1° pour le sextile) ; ×0,6 pour les points calculés et les angles ; ×0,3 en transit.</p>
+          <p className="field__hint">Aspects majeurs : orbe +2° avec le Soleil ou la Lune (+1° pour le sextile) ; ×0,6 pour Chiron, les points calculés et les angles ; ×0,3 en transit.</p>
         </Section>
 
         <Section title="Roue">

@@ -189,6 +189,22 @@ export function computeHouses(system: HouseSystem, armc: number, latitude: numbe
   return { system: used, requested: system, cusps, asc, mc, armc: norm360(armc) }
 }
 
+/** Below this distance in degrees, a body is reported as close to a cusp: conventions then differ between programs. */
+export const CUSP_PROXIMITY = 1
+
+/**
+ * Cusp nearest to a longitude, with the signed distance in degrees: negative before the cusp (the body
+ * is still in the previous house), positive after it.
+ */
+export function nearestCusp(lon: number, cusps: readonly number[]): { house: number; distance: number } {
+  let best = { house: 1, distance: Infinity }
+  cusps.forEach((cusp, i) => {
+    const distance = diff180(cusp, lon)
+    if (Math.abs(distance) < Math.abs(best.distance)) best = { house: i + 1, distance }
+  })
+  return best
+}
+
 /** House number (1 to 12) containing an ecliptic longitude. */
 export function houseOf(lon: number, cusps: readonly number[]): number {
   for (let i = 0; i < 12; i++) {

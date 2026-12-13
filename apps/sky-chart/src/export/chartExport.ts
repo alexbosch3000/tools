@@ -2,14 +2,14 @@
 import { balance, dignityOf, hemispheres, houseRulers, moonPhase, stelliums } from '../astro/analysis'
 import { norm360, zodiacPosition } from '../astro/angles'
 import { transitAspects, type Chart, type ChartSettings } from '../astro/chart'
-import { houseOf } from '../astro/houses'
+import { CUSP_PROXIMITY, houseOf, nearestCusp } from '../astro/houses'
 import type { SkyEvent } from '../astro/timeline'
 import { formatOffset } from '../astro/time'
 import {
   ASPECTS, BODIES, BODY_IDS, ELEMENTS, HOUSE_SYSTEM_LABELS, MODALITIES, PLANET_IDS, SIGNS, type PlanetId,
 } from '../astro/zodiac'
 import { DIGNITY_LABELS, MOON_PHASES, PATTERN_MEANINGS } from '../content/meanings'
-import { formatLocal } from '../format'
+import { formatLocal, pointName } from '../format'
 import type { ZoneMode } from '../astro/time'
 import type { BirthInput, ResolvedBirth } from '../state/birth'
 import { EXPORT_FORMAT, EXPORT_VERSION, type ChartExport, type ExportAspect, type ExportPoint, type ExportPosition } from './exportTypes'
@@ -42,8 +42,15 @@ export function exportPosition(lon: number): ExportPosition {
     signName: SIGNS[z.sign].name,
     degree: z.degree,
     minute: z.minute,
+    second: z.second,
     text: `${z.degree}°${String(z.minute).padStart(2, '0')}' ${SIGNS[z.sign].name}`,
+    textSeconds: `${z.degree}°${String(z.minute).padStart(2, '0')}'${String(z.second).padStart(2, '0')}" ${SIGNS[z.sign].name}`,
   }
+}
+
+function nearCuspOf(lon: number, cusps: readonly number[]): ExportPoint['nearCusp'] {
+  const near = nearestCusp(lon, cusps)
+  return Math.abs(near.distance) < CUSP_PROXIMITY ? { house: near.house, distance: round(near.distance, 4) } : null
 }
 
 /** UTC instant to the second, `2000-01-01T11:00:00Z`: events come from a search and carry fractions of a second. */
@@ -56,8 +63,8 @@ function pointsOf(chart: Chart): ExportPoint[] {
     const dignity = planet ? dignityOf(id as PlanetId, p.sign) : null
     return {
       id,
-      name: BODIES[id].name,
-      kind: planet ? 'planet' : 'point',
+      name: pointName(id, chart.settings),
+      kind: planet ? 'planet' : BODIES[id].category === 'minor' ? 'minor' : 'point',
       position: exportPosition(p.lon),
       house: p.house,
       retrograde: Number.isFinite(p.speed) && id !== 'node' && id !== 'lilith' ? p.retrograde : null,
@@ -67,6 +74,7 @@ function pointsOf(chart: Chart): ExportPoint[] {
       rightAscension: finite(p.ra, 4),
       distanceAu: p.dist > 0 ? round(p.dist, 5) : null,
       altitude: finite(p.altitude, 2),
+      nearCusp: nearCuspOf(p.lon, chart.houses.cusps),
       dignity: dignity ? DIGNITY_LABELS[dignity].name : null,
     }
   })
@@ -78,6 +86,7 @@ function anglesOf(chart: Chart): ExportPoint[] {
     ([id, name, lon]): ExportPoint => ({
       id, name, kind: 'angle', position: exportPosition(lon), house: houseOf(lon, cusps),
       retrograde: null, speed: null, latitude: null, declination: null, rightAscension: null, distanceAu: null, altitude: null, dignity: null,
+      nearCusp: null,
     }),
   )
 }
@@ -159,6 +168,7 @@ export function buildExport(input: ExportInput): ChartExport {
       houseSystem: settings.houseSystem,
       housesUsed: natal.houses.system,
       nodeType: settings.nodeType,
+      lilithType: settings.lilithType,
       orbFactor: settings.orbFactor,
       aspects: [...settings.aspects],
       bodies: [...input.bodies],

@@ -39,7 +39,7 @@ Non-goals: sidereal zodiac, asteroids and Chiron, predictions presented as facts
 
 | Directory | Responsibility | Depends on |
 |---|---|---|
-| `src/astro` | Pure computation: ephemeris, sidereal time and houses, aspects and figures, analysis, time zones, places, timeline events | `astronomy-engine` only |
+| `src/astro` | Pure computation: ephemeris, Chiron (interpolated JPL Horizons table in `astro/data`), sidereal time and houses, aspects and figures, analysis, time zones, places, timeline events | `astronomy-engine` only |
 | `src/state` | Birth input and validation, browser persistence, share link, time-travel model and its one React hook | `astro` |
 | `src/content` | French texts (meanings, lessons, glossary), the 3D legend and the step explanations built from it, colour names | `astro`, `format`, `state` (types), `three/sceneAspects` |
 | `src/export` | The export data set, its Markdown writer, file names | `astro`, `content`, `state`, `format` |
@@ -47,7 +47,8 @@ Non-goals: sidereal zodiac, asteroids and Chiron, predictions presented as facts
 | `src/three` | Three.js scenes: `SkyScene` (camera, controls, render loop, picking) assembled from layer builders (`skyLayers`, `skyOverlays`, `skyBodies`, `lines`), and `SolarScene`; pure geometry and selections (`geometry`, `sceneAspects`, `camera`) | `astro`, `content/legend`, `state` (types) |
 | `src/components` | React views and dialogs; no astronomy of their own | all of the above |
 | `src/format.ts`, `src/App.tsx`, `src/main.tsx` | French display formats; the application shell (state, navigation, dialogs); entry point | |
-| `scripts` | Build plugins (list of places, CSP meta tag) and the offline fixture generator | none |
+| `scripts` | Build plugins (list of places, CSP meta tag), the import cycle check, and the offline generators of the Swiss Ephemeris fixtures and of the Chiron table | none |
+| `e2e` | Browser test of the 3D rendering, run by `make test` | `content/legend` (colours) |
 
 ## 3. Architecture
 
@@ -82,8 +83,8 @@ flowchart TB
 
 `astro` is a leaf: it knows nothing of React, Three.js or the DOM, so it is tested in Node and could
 run in a worker. Components hold no astronomy; the scenes only draw, and what they say about
-the picture lives in `content`. There is no import cycle between the source files (true when this
-document was written; no tool enforces it yet).
+the picture lives in `content`. No source file imports another that imports it back: `make lint`
+fails on an import cycle (`scripts/import-cycles.js`).
 
 ### Main flows
 
@@ -137,6 +138,7 @@ there is nothing to migrate when a formula is corrected.
 |---|---|---|
 | Computation in the browser, no backend | Birth data stays private; free to host; works offline once loaded | Server-side ephemeris: needs hosting and receives personal data |
 | Astronomy Engine (VSOP87, Brown lunar theory, Pluto by numerical integration) | Pure TypeScript, small, MIT, accuracy of an arc minute over 1900 to 2030 | Swiss Ephemeris: reference quality, but a native or WebAssembly build with its own licence; used offline only, to produce the reference values of the tests |
+| Chiron from a JPL Horizons table (every 10 days, cubic interpolation), bundled | No analytical theory covers Chiron and Astronomy Engine has none; Horizons is the reference source and its quantity 31 matches the app's convention (Mars agrees to the arc second); about 21 kB compressed | Swiss Ephemeris asteroid files: not shipped with the app, licence of their own |
 | Houses ported from published formulas (Placidus, Koch, Porphyry, Regiomontanus, Campanus, equal, whole sign) | No dependency, tested against the Swiss Ephemeris, polar fallback explained to the user | A library that does not cover the polar cases |
 | Three.js with render-on-demand and `OrbitControls` | The sphere is the point of the app; idle scenes cost no battery | A canvas 2D projection: no real camera, no depth |
 | SVG wheel | Crisp at any size, accessible (roles, titles), printable | Canvas: no accessibility tree |
@@ -168,7 +170,7 @@ user and a read-only root filesystem; metrics, traces and graceful shutdown do n
 |---|---|
 | Operability | The standard `Makefile` targets; one image, no runtime configuration (`BASE_PATH` is a build-time choice) |
 | Observability | NGINX writes one JSON object per request on stdout. The page sends nothing to any server, so there is deliberately no client telemetry: usage and errors are not observable, which is the price of the privacy constraint |
-| Availability | Static files: any number of replicas behind a load balancer, no state, no warm-up. First load is about 320 kB compressed; the 3D views need WebGL and say so when it is missing, the other views keep working |
+| Availability | Static files: any number of replicas behind a load balancer, no state, no warm-up. First load is about 345 kB compressed; the 3D views need WebGL and say so when it is missing, the other views keep working |
 | Disaster recovery | Nothing to restore server-side. The site is rebuilt from `main` (image by digest, Pages by workflow). The only data worth keeping is on the user's side: an export or a share link recreates a chart anywhere |
 | Auditability | Every image carries OCI labels and a provenance attestation; the numbers are traceable to a documented source and tolerance (README, *Accuracy*) |
 
@@ -182,18 +184,20 @@ Unit tests run in Node with `TZ=UTC` and no network; `make ci` runs them with li
 | Time zones | Historical offsets, daylight-saving gaps and overlaps, local mean time, with explicit zones |
 | Aspects, figures, analysis | Orbs, applying and separating, grand trine, T-square, grand cross, yod, dignities, balances |
 | Scene geometry | The ecliptic frame lands on the right directions; the cache check builds on first use; label anchors keep clear of bodies |
+| 3D rendering | In a real browser (software WebGL), each construction step draws the colours of its legend: equator, ring of signs, meridian, aspect chords. The test fails with the former cache bug that left the ecliptic undrawn |
+| Chiron | Within 0.0005° of JPL Horizons between the table rows; speed, range, continuity across 0° |
 | Texts | Colours named in the explanations match the legend; counts match what is drawn; whole-sign and polar cases |
 | Export | Data matches the chart, survives a JSON round trip, Markdown tables stay rectangular and escaped |
 | State | Validation of stored and shared data, time-travel arithmetic |
 
-Gap, stated plainly: the WebGL rendering itself is not covered by automated tests. What can be
-computed (frames, anchors, selections, colours) is extracted into pure modules and tested; the
-picture is checked by eye in a browser (each explorer step, camera presets, the solar view, mobile)
-before a change that touches a scene.
+The rendering test checks that layers are drawn, not that they are drawn in the right place: what can
+be computed (frames, anchors, selections, colours) is extracted into pure modules and tested, and the
+picture is still checked by eye (camera presets, the solar view, mobile) before a change to a scene.
 
 ## 9. Limits and possible evolutions
 
 - Tropical zodiac and geocentric positions only; Placidus and Koch are undefined inside the polar circles (Porphyry is used and the interface says so).
+- The true Lilith depends on the Moon's instantaneous velocity, which a truncated lunar theory gives less precisely: 3' from the Swiss Ephemeris in general, 12' at most. The mean Lilith, the default, is not affected.
 - Legal time before 1970 depends on the browser's IANA database; the form shows the UT instant and offers a manual offset.
 - Files stay small by rule: the largest ones (`SkyScene`, `EvolutionView`, `chartExport`) are about as long as the largest of the other apps (about 340 lines). A new layer goes into its own builder, not into `SkyScene`.
 - Possible next steps: progressions and solar returns, synastry (two charts), a printable report, a worker for the evolution scans.

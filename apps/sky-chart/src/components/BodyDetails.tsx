@@ -4,9 +4,9 @@ import type { Chart } from '../astro/chart'
 import { dignityOf } from '../astro/analysis'
 import { signOf } from '../astro/angles'
 import { ASPECTS, BODIES, PLANET_IDS, SIGNS, type BodyId, type PlanetId } from '../astro/zodiac'
-import { ASPECT_MEANINGS, BODY_MEANINGS, DIGNITY_LABELS, HOUSE_MEANINGS, SIGN_KEYWORDS } from '../content/meanings'
-import { bodyGlyph, bodyLabel, formatArc, formatNumber, formatPosition, roman } from '../format'
-import { houseOf } from '../astro/houses'
+import { ASPECT_MEANINGS, BODY_MEANINGS, DIGNITY_LABELS, HOUSE_MEANINGS, SIGN_KEYWORDS, TRUE_LILITH_TEXT } from '../content/meanings'
+import { bodyGlyph, bodyLabel, formatArc, formatNumber, formatPositionPrecise, pointName, roman } from '../format'
+import { CUSP_PROXIMITY, houseOf, nearestCusp } from '../astro/houses'
 
 interface Props {
   chart: Chart
@@ -25,16 +25,25 @@ export function BodyDetails({ chart, id, aspects, onClose }: Props) {
   const dignity = point && PLANET_IDS.includes(id as PlanetId) ? dignityOf(id as PlanetId, sign) : null
   const own = aspects.filter((a) => a.a === id || a.b === id)
   const color = (BODIES as Record<string, { color: string }>)[id]?.color ?? '#8bcaff'
+  const near = point ? nearestCusp(lon, chart.houses.cusps) : null
+  const meaning = id === 'lilith' && chart.settings.lilithType === 'true' ? TRUE_LILITH_TEXT : BODY_MEANINGS[id as BodyId]?.text
 
   return (
     <section className="panel details" aria-labelledby="details-title">
       <header className="details__header">
-        <h3 id="details-title"><span className="glyph" style={{ color }}>{bodyGlyph(id)}</span> {bodyLabel(id)}</h3>
+        <h3 id="details-title"><span className="glyph" style={{ color }}>{bodyGlyph(id)}</span> {isAngle ? bodyLabel(id) : pointName(id, chart.settings)}</h3>
         <button type="button" className="icon-button" onClick={onClose} aria-label="Fermer le détail">×</button>
       </header>
       <p className="details__position">
-        {formatPosition(lon)}{point?.retrograde ? ' · rétrograde ℞' : ''} · maison {roman(house)}
+        {formatPositionPrecise(lon)}{point?.retrograde ? ' · rétrograde ℞' : ''} · maison {roman(house)}
       </p>
+      {near && Math.abs(near.distance) < CUSP_PROXIMITY && (
+        <p className="details__note">
+          {near.distance < 0
+            ? `À ${formatArc(near.distance)} avant la cuspide de la maison ${roman(near.house)} : certains logiciels le placent déjà dans cette maison.`
+            : `À ${formatArc(near.distance)} après la cuspide de la maison ${roman(near.house)} : certains logiciels le placent encore dans la maison précédente.`}
+        </p>
+      )}
       {point && (
         <dl className="details__facts">
           <div><dt>Latitude écliptique</dt><dd>{formatNumber(point.lat, 2, true)}°</dd></div>
@@ -54,7 +63,7 @@ export function BodyDetails({ chart, id, aspects, onClose }: Props) {
           </p>
         ) : (
           <>
-            <p><strong>{BODIES[id as BodyId].name}</strong> ({BODY_MEANINGS[id as BodyId].keywords}). {BODY_MEANINGS[id as BodyId].text}</p>
+            <p><strong>{pointName(id, chart.settings)}</strong> ({BODY_MEANINGS[id as BodyId].keywords}). {meaning}</p>
             <p>En <strong>{SIGNS[sign].name}</strong> : {SIGN_KEYWORDS[sign]}. En <strong>{HOUSE_MEANINGS[house - 1].title}</strong> : {HOUSE_MEANINGS[house - 1].domain}.</p>
             {dignity && <p>{DIGNITY_LABELS[dignity].name} : {DIGNITY_LABELS[dignity].text}.</p>}
           </>

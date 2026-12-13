@@ -81,6 +81,23 @@ export function decodeShare(token: string): BirthInput | null {
   }
 }
 
+/** Starting point of the form for a new chart: nothing typed, the place to be chosen. */
+export const BLANK_BIRTH: BirthInput = {
+  name: '',
+  date: '',
+  time: '',
+  timeUnknown: false,
+  placeLabel: '',
+  lat: NaN,
+  lon: NaN,
+  zone: { kind: 'iana', zone: 'Europe/Paris' },
+}
+
+/** Values the birth form opens with: the current birth to edit it, a blank form for a new chart or over the example. */
+export function birthFormStart(current: BirthInput, editing: boolean, isExample: boolean): BirthInput {
+  return editing && !isExample ? current : BLANK_BIRTH
+}
+
 export const EXAMPLE_BIRTH: BirthInput = {
   name: 'Exemple',
   date: '2000-01-01',

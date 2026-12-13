@@ -19,7 +19,12 @@ export default tseslint.config(
     },
   },
   {
-    files: ['*.{js,ts}', 'scripts/**/*.js'],
+    files: ['*.{js,ts}', 'scripts/**/*.{js,mjs}'],
     languageOptions: { ecmaVersion: 'latest', globals: globals.node },
+  },
+  {
+    // Browser tests run in Node and send functions to the page.
+    files: ['e2e/**/*.js'],
+    languageOptions: { ecmaVersion: 'latest', globals: { ...globals.node, ...globals.browser } },
   },
 )

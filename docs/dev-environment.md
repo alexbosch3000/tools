@@ -14,6 +14,7 @@ Ubuntu LTS, set up by two idempotent scripts in [`scripts/dev-setup/`](../script
 | Docker Engine, Buildx, Compose | `make image`, `smoke`, `image-run`, `observe`, `whisper` | Docker APT repository |
 | GitHub CLI (`gh`) | Sign-in, Git credentials over HTTPS, pull requests | GitHub APT repository |
 | Tesseract with French data (optional) | `family-hub`: `make run` reading photos, `make test-ocr` | Ubuntu |
+| Google Chrome or Chromium (optional) | `sky-chart`: browser test of the 3D rendering in `make test`, skipped without a browser (`CHROME_PATH` points to a Chromium) | Not installed by the setup scripts |
 | uv, Python (3.14 by default) | Python projects and tools, isolated per project or per tool; `sky-chart` regenerates its Swiss Ephemeris reference values with it | uv release, checksum pinned in `provision.sh` |
 | Ansible Development Tools (optional) | `ansible`, `ansible-lint`, `ansible-navigator`, `molecule`... for the VS Code Ansible extension | PyPI, through `uv tool` |
 | zsh and DevOps tools (optional, see [Shell and tools](#shell-and-tools)) | Prompt, navigation, Kubernetes, IaC, security scanners, diagrams | Ubuntu, and mise (APT repository) for the command-line tools |
