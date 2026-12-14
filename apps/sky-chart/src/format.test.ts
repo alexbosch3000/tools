@@ -24,8 +24,8 @@ describe('position formats', () => {
 
 describe('formatPositionPrecise', () => {
   it('writes the position to the second, truncated like the minutes', () => {
-    expect(formatPositionPrecise(144.16133)).toBe(`24°09'40" ${'♌︎'} Lion`)
-    expect(formatPositionPrecise(144.16133, false)).toBe(`24°09'40" ${'♌︎'}`)
+    expect(formatPositionPrecise(131.5345)).toBe(`11°32'04" ${'♌︎'} Lion`)
+    expect(formatPositionPrecise(131.5345, false)).toBe(`11°32'04" ${'♌︎'}`)
   })
 
   it('never rounds into the next sign', () => {
@@ -34,7 +34,7 @@ describe('formatPositionPrecise', () => {
   })
 
   it('keeps the minute of the truncated display', () => {
-    for (const lon of [0, 12.3456, 199.894, 264.2756, 359.5]) {
+    for (const lon of [0, 12.3456, 203.3317, 264.2756, 359.5]) {
       const { minute } = zodiacPosition(lon)
       expect(formatPosition(lon)).toContain(`°${String(minute).padStart(2, '0')}'`)
     }

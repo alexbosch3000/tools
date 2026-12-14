@@ -127,4 +127,8 @@ export const GLOSSARY: readonly GlossaryEntry[] = [
   { term: 'Transit', text: 'Position d’une planète à une date donnée, lue par rapport au thème natal (maisons et planètes de naissance).' },
   { term: 'Chiron', text: 'Petit corps découvert en 1977, entre Saturne et Uranus. Sa position vient ici d’une table de la NASA (JPL Horizons), aucune théorie analytique ne le couvrant.' },
   { term: 'Stellium', text: 'Groupe d’au moins trois planètes dans un même signe ou une même maison.' },
+  { term: 'Dispositeur', text: 'Maître du signe où se trouve une planète. Mercure en Balance a pour dispositeur Vénus, maîtresse de la Balance.' },
+  { term: 'Termes et décans', text: 'Subdivisions traditionnelles des signes, chacune attribuée à une planète : cinq termes (ou bornes) de longueurs inégales, trois décans (ou faces) de 10°. Une planète dans son terme ou son décan reçoit une petite dignité.' },
+  { term: 'Secte', text: 'Thème diurne (Soleil au-dessus de l’horizon) ou nocturne. Elle désigne le maître de triplicité retenu : maître de jour ou maître de nuit de l’élément.' },
+  { term: 'Planète dominante', text: 'Planète qui ressort du thème selon des critères pondérés : angularité, aspects, maîtrises, dignités. Le classement dépend des pondérations choisies.' },
 ]

@@ -1,8 +1,13 @@
 // Tests of the chart export: the data matches the chart, is JSON-safe and carries what a later analysis needs.
 import { describe, expect, it } from 'vitest'
+import { diff180 } from '../astro/angles'
 import { computeChart, DEFAULT_SETTINGS } from '../astro/chart'
+import reference from '../astro/fixtures/swisseph.json'
+import { nearestCusp } from '../astro/houses'
 import { findEvents } from '../astro/timeline'
 import { BODY_IDS, PLANET_IDS } from '../astro/zodiac'
+import { configFingerprint, DEFAULT_CONFIG, parseDominanceConfig, PRESETS, presetById, toConfigFile } from '../dominance/config'
+import { computeDominance, ranksOf } from '../dominance/engine'
 import { EXAMPLE_BIRTH, resolveBirth, type BirthInput } from '../state/birth'
 import { buildExport, type ExportInput } from './chartExport'
 import { AI_PROMPT, READING_NOTES } from './readingNotes'
@@ -102,6 +107,7 @@ describe('buildExport', () => {
     expect(data.moment).toBeUndefined()
     expect(data.events).toBeUndefined()
     expect(data.prompt).toBeUndefined()
+    expect(data.dominance).toBeUndefined()
   })
 
   it('survives a JSON round trip unchanged, so it holds no NaN or undefined value', () => {
@@ -116,6 +122,59 @@ describe('buildExport', () => {
 describe('buildExport options', () => {
   it('adds the analysis prompt on request', () => {
     expect(buildExport(input({ withPrompt: true })).prompt).toBe(AI_PROMPT)
+    expect(AI_PROMPT).toMatch(/dominantes.*sans recalculer ni modifier aucun score/)
+  })
+
+  describe('dominants', () => {
+    const data = buildExport(input({ dominance: DEFAULT_CONFIG }))
+    const dominance = data.dominance!
+    const result = computeDominance(natal, DEFAULT_CONFIG)
+
+    it('ranks the natal planets with the profile given, to four decimals', () => {
+      expect(dominance.methodology).toEqual(result.methodology)
+      expect(dominance.planets.map((p) => p.id)).toEqual(result.planets.map((p) => p.id))
+      dominance.planets.forEach((p, i) => {
+        expect(p.rank).toBe(i + 1)
+        expect(p.total).toBe(Number(result.planets[i].total.toFixed(4)))
+        expect(p.contributions).toHaveLength(result.planets[i].contributions.length)
+      })
+    })
+
+    it('explains every contribution in words', () => {
+      for (const p of dominance.planets) {
+        for (const c of p.contributions) {
+          expect(c.text.length).toBeGreaterThan(5)
+          expect(c.text).not.toMatch(/undefined|NaN/)
+        }
+      }
+      expect(dominance.dispositors.text.length).toBeGreaterThan(1)
+    })
+
+    it('gives the rank of each planet under every shipped profile', () => {
+      expect(dominance.presets.map((p) => p.id)).toEqual(PRESETS.map((p) => p.id))
+      const traditional = ranksOf(computeDominance(natal, presetById('traditional')!))
+      for (const p of dominance.planets) {
+        expect(Object.keys(p.presetRanks)).toEqual(PRESETS.map((x) => x.id))
+        expect(p.presetRanks[DEFAULT_CONFIG.id]).toBe(p.rank)
+        expect(p.presetRanks.traditional).toBe(traditional[p.id as keyof typeof traditional])
+      }
+    })
+
+    it('carries the exact profile, which imports back with the same fingerprint', () => {
+      const parsed = parseDominanceConfig(JSON.parse(JSON.stringify(toConfigFile(dominance.config))))!
+      expect(parsed.issues).toEqual([])
+      expect(configFingerprint(parsed.config)).toBe(dominance.methodology.fingerprint)
+    })
+
+    it('survives a JSON round trip unchanged', () => {
+      expect(JSON.parse(JSON.stringify(data))).toEqual(data)
+    })
+
+    it('warns when the birth time is unknown', () => {
+      const unknown = buildExport(input({ birth: { ...EXAMPLE_BIRTH, timeUnknown: true }, dominance: DEFAULT_CONFIG }))
+      expect(unknown.dominance!.warnings.join(' ')).toMatch(/Heure de naissance inconnue/)
+      expect(dominance.warnings.join(' ')).not.toMatch(/Heure de naissance inconnue/)
+    })
   })
 
   it('adds the displayed moment read against the natal houses, with transit aspects', () => {
@@ -171,42 +230,50 @@ describe('buildExport options', () => {
   })
 })
 
-describe('buildExport on the 1982 reference chart', () => {
-  const birth: BirthInput = {
-    name: '', date: '1982-09-03', time: '06:03', timeUnknown: false, placeLabel: 'Le Puy-en-Velay (43), France',
-    lat: 45.0437, lon: 3.8852, zone: { kind: 'iana', zone: 'Europe/Paris' },
-  }
-  const at = resolveBirth(birth)!
-  const exportWith = (lilithType: 'mean' | 'true') => {
+describe('buildExport on the Swiss Ephemeris reference charts', () => {
+  type Reference = (typeof reference)[number]
+  const exportOf = (ref: Reference, lilithType: 'mean' | 'true') => {
+    const birth: BirthInput = {
+      name: '', date: ref.utc.slice(0, 10), time: ref.utc.slice(11, 16), timeUnknown: false, placeLabel: 'Référence',
+      lat: ref.lat, lon: ref.lon, zone: { kind: 'offset', minutes: 0 },
+    }
+    const at = resolveBirth(birth)!
     const settings = { ...DEFAULT_SETTINGS, lilithType }
-    const chart = computeChart(at.utcMs, { lat: birth.lat, lon: birth.lon }, settings)
-    return buildExport({ ...input(), birth, resolved: at, natal: chart, settings })
+    const chart = computeChart(at.utcMs, { lat: ref.lat, lon: ref.lon }, settings)
+    return { chart, data: buildExport({ ...input(), birth, resolved: at, natal: chart, settings }) }
   }
   const point = (data: ReturnType<typeof buildExport>, id: string) => data.points.find((p) => p.id === id)!
 
-  it('flags Mars, 18 arcminutes before the cusp of house IV', () => {
-    const mars = point(exportWith('mean'), 'mars')
-    expect(mars.house).toBe(3)
-    expect(mars.nearCusp?.house).toBe(4)
-    expect(mars.nearCusp!.distance).toBeCloseTo(-0.3, 1)
-    expect(point(exportWith('mean'), 'sun').nearCusp).toBeNull()
+  it.each(reference)('flags exactly the points less than 1° from a cusp at $utc', (ref) => {
+    const { chart, data } = exportOf(ref, 'mean')
+    for (const p of data.points) {
+      const near = nearestCusp(chart.points[p.id as keyof typeof chart.points].lon, chart.houses.cusps)
+      expect(p.nearCusp !== null, p.id).toBe(Math.abs(near.distance) < 1)
+    }
   })
 
-  it('names and computes the Lilith variant of the settings', () => {
-    const mean = exportWith('mean')
-    const real = exportWith('true')
+  it('flags Mars 6 arcminutes before the cusp of house VIII in Reykjavik on 3 November 2029', () => {
+    const mars = point(exportOf(reference.find((r) => r.utc.startsWith('2029'))!, 'mean').data, 'mars')
+    expect(mars.house).toBe(7)
+    expect(mars.nearCusp?.house).toBe(8)
+    expect(mars.nearCusp!.distance).toBeCloseTo(-0.1, 1)
+  })
+
+  it.each(reference)('names and computes the Lilith variant of the settings at $utc', (ref) => {
+    const mean = exportOf(ref, 'mean').data
+    const real = exportOf(ref, 'true').data
     expect(point(mean, 'lilith').name).toBe('Lilith moyenne')
-    expect(Math.abs(point(mean, 'lilith').position.longitude - 278.2466)).toBeLessThan(0.05)
+    expect(Math.abs(diff180(ref.bodies.lilith.lon, point(mean, 'lilith').position.longitude))).toBeLessThan(0.05)
     expect(point(real, 'lilith').name).toBe('Lilith vraie')
-    expect(point(real, 'lilith').position.sign).toBe('capricorn')
-    expect(Math.abs(point(real, 'lilith').position.longitude - 271.296)).toBeLessThan(0.15)
+    expect(Math.abs(diff180(ref.bodies.trueLilith.lon, point(real, 'lilith').position.longitude))).toBeLessThan(0.2)
     expect(real.settings.lilithType).toBe('true')
     expect(point(mean, 'node').name).toBe('Nœud Nord vrai')
   })
 
   it('writes positions to the second as well', () => {
-    const venus = point(exportWith('mean'), 'venus').position
-    expect(venus.textSeconds).toMatch(/^24°09'\d{2}" Lion$/)
-    expect(venus.second).toBeGreaterThanOrEqual(0)
+    for (const p of exportOf(reference[0], 'mean').data.points) {
+      expect(p.position.textSeconds).toMatch(/^\d{1,2}°\d{2}'\d{2}" \S+$/)
+      expect(p.position.textSeconds.startsWith(p.position.text.split(' ')[0])).toBe(true)
+    }
   })
 })

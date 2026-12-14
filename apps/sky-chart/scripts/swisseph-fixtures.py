@@ -8,7 +8,6 @@ cases = [
   ("1905-03-21T23:10:00Z", -33.8688, 151.2093),
   ("2029-11-03T17:45:00Z", 64.1466, -21.9426),
   ("1969-07-20T20:17:00Z", 69.6492, 18.9553),
-  ("1982-09-03T04:03:00Z", 45.0437, 3.8852),
 ]
 bodies = [("sun",swe.SUN),("moon",swe.MOON),("mercury",swe.MERCURY),("venus",swe.VENUS),("mars",swe.MARS),("jupiter",swe.JUPITER),("saturn",swe.SATURN),("uranus",swe.URANUS),("neptune",swe.NEPTUNE),("pluto",swe.PLUTO),("meanNode",swe.MEAN_NODE),("trueNode",swe.TRUE_NODE),("lilith",swe.MEAN_APOG),("trueLilith",swe.OSCU_APOG)]
 out=[]

@@ -11,7 +11,9 @@ import {
 import { DIGNITY_LABELS, MOON_PHASES, PATTERN_MEANINGS } from '../content/meanings'
 import { formatLocal, pointName } from '../format'
 import type { ZoneMode } from '../astro/time'
+import type { DominanceConfig } from '../dominance/config'
 import type { BirthInput, ResolvedBirth } from '../state/birth'
+import { buildDominanceExport } from './dominanceExport'
 import { EXPORT_FORMAT, EXPORT_VERSION, type ChartExport, type ExportAspect, type ExportPoint, type ExportPosition } from './exportTypes'
 import { AI_PROMPT, READING_NOTES } from './readingNotes'
 
@@ -29,6 +31,8 @@ export interface ExportInput {
   offsetAt?: (utcMs: number) => number
   generatedAt: Date
   withPrompt: boolean
+  /** Dominance profile to rank the natal planets with; the section is left out without one. */
+  dominance?: DominanceConfig | null
 }
 
 const round = (value: number, digits: number) => Number(value.toFixed(digits))
@@ -216,6 +220,7 @@ export function buildExport(input: ExportInput): ChartExport {
     notes: [...READING_NOTES],
   }
 
+  if (input.dominance) data.dominance = buildDominanceExport(natal, input.dominance, birth.timeUnknown)
   if (moment) {
     data.moment = {
       utc: iso(moment.chart.utcMs),

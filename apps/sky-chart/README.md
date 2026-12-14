@@ -31,9 +31,10 @@ make smoke       # start the hardened image and check /healthz
 | Carte du ciel | Chart wheel, positions to the arc second (sign, house, speed, altitude, dignity), angles and cusps, aspect grid. A body less than 1° from a cusp is flagged (`III ≈ IV`): programs place it differently. Bi-wheel in transit mode. |
 | Système solaire | Heliocentric view with one coloured orbit per planet (to scale), the Moon's orbit around the Earth (distance exaggerated 60 times), the zodiac ring and the geocentric lines of sight: retrograde motion as a perspective effect. Legend under the view. |
 | Analyse | Sun, Moon, Ascendant and its ruler; balance of elements and modes; hemispheres; Moon phase; figures (grand trine, T-square, grand cross, yod) and stelliums; dignities; tightest aspects; house rulers; planet-by-planet keywords. |
+| Dominantes | Planets ranked by a weighted, explainable score over four families: angularity (distance to the angles, house type), aspects (orb decay, figures), rulerships (rulers of the angles and luminaries, dispositors, mutual receptions) and dignities (domicile, exaltation, triplicity, term, face, debilities, motion, Sun). Three profiles (40/25/25/10 hypothesis, traditional with Lilly's points, modern), weight sliders and the main orbs; a profile is copied, downloaded or imported as validated JSON and identified by a fingerprint. Stacked bars with a table view, every contribution with its data, the angle orbs on the wheel, the dispositor graph and a comparison with another profile. Method: [docs/dominance.md](docs/dominance.md). |
 | Évolution | Sensitivity of the Ascendant, Midheaven, Moon and houses to the birth time; planetary longitudes over time with retrograde loops; dated events (ingresses, stations, angle changes, house ingresses and exact transits). |
 | Apprendre | A-to-Z course linked to the views, glossary, precision and limits. |
-| Exporter (header button) | The whole chart as Markdown (to read or paste into an AI assistant) or JSON, copied or downloaded: birth data and time zone, angles, cusps with their rulers, positions (sign, degree, house, speed, latitude, declination, distance, altitude, dignity), aspects with orb and phase, figures, elements, modes and hemispheres, Moon phase, ruler of the Ascendant, reading conventions. Options: the displayed moment read against the natal houses, transit events for the next 3 or 12 months, an optional analysis prompt. |
+| Exporter (header button) | The whole chart as Markdown (to read or paste into an AI assistant) or JSON, copied or downloaded: birth data and time zone, angles, cusps with their rulers, positions (sign, degree, house, speed, latitude, declination, distance, altitude, dignity), aspects with orb and phase, figures, elements, modes and hemispheres, Moon phase, ruler of the Ascendant, reading conventions. Options: the dominant planets of the natal chart with the current profile (contributions, dispositors, rank under each shipped profile), the displayed moment read against the natal houses, transit events for the next 3 or 12 months, an optional analysis prompt that asks to explain the dominants without recomputing them. |
 
 The time bar moves the displayed moment by steps (minute to year), plays it forward or backward at 1 min/s to 1 year/s, or jumps to a date. Two modes: *Thème recalculé* recomputes the whole chart for the moment at the birth place (the houses turn once a day); *Transits* keeps the natal chart and moves the current planets around it. Keyboard: `Space` play/pause, `←`/`→` one step, `Home` back to birth.
 
@@ -69,8 +70,9 @@ Settings: house system (Placidus, Koch, Porphyry, Regiomontanus, Campanus, equal
 
 ## Data
 
-- The current chart, the saved charts and the settings live in the browser under the `localStorage` key `sky-chart:v1`, validated on every read. Clearing site data deletes them; they are not shared across browsers or devices.
+- The current chart, the saved charts and the settings, including the dominance profile and the profile compared with, live in the browser under the `localStorage` key `sky-chart:v1`, validated on every read. Clearing site data deletes them; they are not shared across browsers or devices.
 - *Exporter* builds the file in the browser and sends it nowhere; it contains the birth data, so handle it like the link below. The JSON layout is versioned (`format: "sky-chart-export"`, `version: 1`) and the reading conventions travel inside the file (`notes`), so an export stays interpretable on its own.
+- A dominance profile file (`format: "sky-chart-dominance-config"`, `version: 1`) holds only method parameters, never birth data; an imported file is validated field by field and out-of-range values are reported and replaced by the defaults.
 - *Partager* copies a link carrying the birth data in the URL fragment (`#t=...`, base64url JSON). Browsers never send the fragment to the server, but whoever receives the link reads the birth data: share it knowingly. The fragment is removed from the address bar once read.
 
 ## Accuracy
@@ -83,7 +85,7 @@ Settings: house system (Placidus, Koch, Porphyry, Regiomontanus, Campanus, equal
 | Chiron | [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) table every 10 days, cubic interpolation | within 0.0005° of Horizons between the table rows (not in the Swiss Ephemeris fixtures) |
 | Ascendant, Midheaven, cusps of every house system | Formulas of the Swiss Ephemeris, ported | within 0.01° |
 
-The reference values in [`src/astro/fixtures/swisseph.json`](src/astro/fixtures/swisseph.json) cover 1905 to 2029 and both hemispheres, including a place inside the Arctic Circle and a chart of 1982 also checked against Astrothème and iCalendrier. They were produced with pyswisseph 2.10.3.2 by [`scripts/swisseph-fixtures.py`](scripts/swisseph-fixtures.py), an offline tool that CI does not run: `uv run --no-project --with pyswisseph==2.10.3.2 python scripts/swisseph-fixtures.py > src/astro/fixtures/swisseph.json` regenerates the file identically.
+The reference values in [`src/astro/fixtures/swisseph.json`](src/astro/fixtures/swisseph.json) cover 1905 to 2029 and both hemispheres, including a place inside the Arctic Circle. They were produced with pyswisseph 2.10.3.2 by [`scripts/swisseph-fixtures.py`](scripts/swisseph-fixtures.py), an offline tool that CI does not run: `uv run --no-project --with pyswisseph==2.10.3.2 python scripts/swisseph-fixtures.py > src/astro/fixtures/swisseph.json` regenerates the file identically.
 
 Limits:
 
@@ -107,14 +109,15 @@ Limits:
 
 ```
 src/
-├── astro/        # pure computation: ephemeris, houses, time zones, aspects, analysis, timeline; *.test.ts
+├── astro/        # pure computation: ephemeris, houses, time zones, aspects, dignity tables, analysis, timeline; *.test.ts
 ├── state/        # birth input, persistence, time travel
 ├── content/      # French texts: meanings, lessons, glossary; the 3D legend and the step explanations built from it
-├── export/       # chart export: data set, Markdown writer, file names
+├── dominance/    # pure dominance engine: profiles, scoring families, dispositors, graph layout; reference results in fixtures/
+├── export/       # chart export: data set, dominance section, Markdown writer, file names
 ├── wheel/        # chart wheel geometry
 ├── three/        # Three.js scenes (celestial sphere, solar system) and their pure geometry
 └── components/   # React views and dialogs
-docs/             # architecture.md: design drivers, structure, choices, security, tests
+docs/             # architecture.md: design drivers, structure, choices, security, tests; dominance.md: scoring method
 e2e/              # browser test of the 3D rendering, run by `make test`
 scripts/          # Vite plugins (list of places, CSP meta tag); import cycle check; offline generators of the
                   # Swiss Ephemeris fixtures and of the Chiron table

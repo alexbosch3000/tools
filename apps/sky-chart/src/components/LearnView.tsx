@@ -4,7 +4,7 @@ import { LESSONS, type ViewId } from '../content/lessons'
 
 const VIEW_LABELS: Record<ViewId, string> = {
   explorer: 'Explorer en 3D', chart: 'Voir la carte', solar: 'Voir le système solaire', analysis: 'Voir l’analyse',
-  evolution: 'Voir l’évolution', learn: 'Apprendre',
+  dominance: 'Voir les dominantes', evolution: 'Voir l’évolution', learn: 'Apprendre',
 }
 
 export function LearnView({ onNavigate }: { onNavigate: (view: ViewId, step?: number) => void }) {

@@ -111,13 +111,13 @@ describe('dignities and points', () => {
 })
 
 describe('Chiron in a chart', () => {
-  const chart = computeChart(Date.UTC(1982, 8, 3, 4, 3), { lat: 45.0437, lon: 3.8852 }, DEFAULT_SETTINGS)
+  const chart = computeChart(Date.UTC(1950, 6, 15, 6, 30), { lat: 40.7128, lon: -74.006 }, DEFAULT_SETTINGS)
 
   it('has a position, a house and a direction of motion', () => {
     const chiron = chart.points.chiron
-    expect(chiron.sign).toBe(1)
+    expect(chiron.sign).toBe(8)
     expect(chiron.retrograde).toBe(true)
-    expect(chiron.house).toBe(10)
+    expect(chiron.house).toBe(7)
   })
 
   it('takes the reduced orbs of the calculated points in its aspects', () => {

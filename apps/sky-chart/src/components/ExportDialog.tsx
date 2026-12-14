@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChartExport } from '../export/exportTypes'
 import { exportFileName } from '../export/files'
 import { toMarkdown } from '../export/markdown'
+import { download } from './download'
 
 export type ExportPeriod = 0 | 3 | 12
 
@@ -11,6 +12,7 @@ export interface ExportOptions {
   /** Months of transit events after the displayed moment; 0 for none. */
   months: ExportPeriod
   withPrompt: boolean
+  withDominance: boolean
 }
 
 interface Props {
@@ -20,6 +22,8 @@ interface Props {
   localDate: string
   /** Local date of the displayed moment when it differs from the birth, otherwise null. */
   momentLabel: string | null
+  /** Name of the dominance profile in use, shown next to its option. */
+  dominanceLabel: string
   onToast: (message: string) => void
   onClose: () => void
 }
@@ -30,18 +34,7 @@ const PERIODS: readonly { months: ExportPeriod; label: string }[] = [
   { months: 0, label: 'Aucun' }, { months: 3, label: '3 mois' }, { months: 12, label: '1 an' },
 ]
 
-function download(fileName: string, text: string, type: string): void {
-  const url = URL.createObjectURL(new Blob([text], { type }))
-  const link = document.createElement('a')
-  link.href = url
-  link.download = fileName
-  document.body.appendChild(link)
-  link.click()
-  link.remove()
-  URL.revokeObjectURL(url)
-}
-
-export function ExportDialog({ build, name, localDate, momentLabel, onToast, onClose }: Props) {
+export function ExportDialog({ build, name, localDate, momentLabel, dominanceLabel, onToast, onClose }: Props) {
   const ref = useRef<HTMLDialogElement>(null)
   useEffect(() => {
     if (ref.current && !ref.current.open) ref.current.showModal()
@@ -52,11 +45,12 @@ export function ExportDialog({ build, name, localDate, momentLabel, onToast, onC
   const [withMoment, setWithMoment] = useState(momentLabel !== null)
   const [months, setMonths] = useState<ExportPeriod>(0)
   const [withPrompt, setWithPrompt] = useState(false)
+  const [withDominance, setWithDominance] = useState(true)
 
   const text = useMemo(() => {
-    const data = frozenBuild({ withMoment: withMoment && momentLabel !== null, months, withPrompt })
+    const data = frozenBuild({ withMoment: withMoment && momentLabel !== null, months, withPrompt, withDominance })
     return format === 'md' ? toMarkdown(data) : `${JSON.stringify(data, null, 2)}\n`
-  }, [frozenBuild, format, withMoment, momentLabel, months, withPrompt])
+  }, [frozenBuild, format, withMoment, momentLabel, months, withPrompt, withDominance])
 
   const kilobytes = Math.max(1, Math.round(new Blob([text]).size / 1024))
   const fileName = exportFileName(name, localDate, format)
@@ -77,7 +71,7 @@ export function ExportDialog({ build, name, localDate, momentLabel, onToast, onC
         </header>
         <p className="muted">
           Toutes les données utiles à une analyse : naissance, angles, maisons et maîtres, positions, aspects, figures, équilibres, phase lunaire,
-          notes de lecture. Le fichier est produit dans votre navigateur ; il contient les données de naissance.
+          dominantes, notes de lecture. Le fichier est produit dans votre navigateur ; il contient les données de naissance.
         </p>
 
         <fieldset className="settings__section">
@@ -104,6 +98,10 @@ export function ExportDialog({ build, name, localDate, momentLabel, onToast, onC
             </div>
           </div>
           <p className="field__hint">Changements de signe, stations, entrées en maison et aspects exacts des planètes (Lune exclue) aux points natals.</p>
+          <label className="check">
+            <input type="checkbox" checked={withDominance} onChange={(e) => setWithDominance(e.target.checked)} />
+            Dominantes planétaires du thème natal (profil « {dominanceLabel} »), avec le rang selon chaque profil fourni
+          </label>
           <label className="check">
             <input type="checkbox" checked={withPrompt} onChange={(e) => setWithPrompt(e.target.checked)} />
             Ajouter une consigne d’analyse pour un assistant IA

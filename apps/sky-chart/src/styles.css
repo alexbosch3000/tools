@@ -374,9 +374,74 @@ fieldset.field { gap: 0.5rem; }
 .saved-list li div { display: flex; flex-direction: column; min-width: 0; }
 .saved-list li span { font-size: 0.85rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 
+/* Dominantes */
+.dominance { display: flex; flex-direction: column; gap: 1rem; }
+.dominance__layout { display: grid; grid-template-columns: minmax(260px, 320px) minmax(0, 1fr); gap: 1rem; align-items: start; }
+.dominance__main { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
+.dominance__pair { display: grid; grid-template-columns: repeat(auto-fit, minmax(320px, 1fr)); gap: 1rem; align-items: start; }
+.dominance-config { display: flex; flex-direction: column; gap: 0.5rem; position: sticky; top: 0.5rem; }
+.dominance-config h3 { margin: 0; }
+.dominance-config__actions { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.dominance-config details summary { cursor: pointer; color: var(--focus); }
+.dominance-config input[type='number'] { width: 4.5rem; background: var(--bg); border: 1px solid var(--border); border-radius: 6px; padding: 0.15rem 0.3rem; }
+.weight { display: flex; flex-direction: column; }
+.weight label { display: flex; align-items: center; gap: 0.4rem; font-size: 0.9rem; }
+.family-legend { list-style: none; margin: 0 0 0.6rem; padding: 0; display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.88rem; }
+.family-legend li { display: flex; align-items: center; gap: 0.35rem; }
+.family-legend__swatch { display: inline-block; width: 12px; height: 12px; border-radius: 3px; flex: none; }
+.dominance-bars { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 0.25rem; }
+.dominance-bars__row {
+  display: grid; grid-template-columns: 1.6rem 7.5rem minmax(0, 1fr); align-items: center; gap: 0.5rem; width: 100%;
+  background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 0.2rem 0.4rem; cursor: pointer; text-align: left;
+}
+.dominance-bars__row:hover, .dominance-bars__row[aria-pressed='true'] { background: var(--panel-2); border-color: var(--border); }
+.dominance-bars__rank { color: var(--muted); font-variant-numeric: tabular-nums; text-align: right; }
+.dominance-bars__track { display: flex; align-items: center; gap: 2px; height: 18px; }
+.dominance-bars__seg { display: block; height: 18px; min-width: 2px; }
+.dominance-bars__seg:nth-last-child(2) { border-radius: 0 4px 4px 0; }
+.dominance-bars__value { margin-left: 0.4rem; font-variant-numeric: tabular-nums; font-size: 0.9rem; }
+.dominance-table { margin-top: 0.75rem; }
+.dominance-table summary { cursor: pointer; color: var(--focus); }
+.dominance-detail h3 { margin: 0; }
+.dominance-detail__family { border-top: 1px solid var(--border); padding-top: 0.5rem; margin-top: 0.5rem; }
+.dominance-detail__family h4 { display: flex; align-items: center; gap: 0.4rem; margin: 0 0 0.2rem; font-size: 0.95rem; }
+.contributions { list-style: none; margin: 0.3rem 0 0; padding: 0; display: flex; flex-direction: column; gap: 0.2rem; font-size: 0.88rem; }
+.contributions li { display: grid; grid-template-columns: 9rem minmax(0, 1fr) auto; gap: 0.5rem; }
+.contributions__points { font-variant-numeric: tabular-nums; }
+.contributions__points.is-negative { color: var(--warn); }
+.wheel__angular-zone { fill: var(--accent); }
+.wheel__angular-ring { fill: none; stroke: var(--accent); stroke-width: 1.5; }
+.dispositor-graph__canvas { overflow-x: auto; }
+.dispositor-graph svg { display: block; width: 100%; min-width: 420px; height: auto; }
+.dispositor-graph__edge { fill: none; stroke: var(--muted); stroke-width: 1.5; }
+.dispositor-graph__edge.is-loop, .dispositor-graph__edge.is-self { stroke: var(--accent); stroke-width: 2; }
+.dispositor-graph__head.is-chain { fill: var(--muted); }
+.dispositor-graph__head.is-cycle { fill: var(--accent); }
+.dispositor-graph__node { cursor: pointer; }
+.dispositor-graph__node:focus { outline: none; }
+.dispositor-graph__disc { fill: var(--panel-2); stroke: var(--border); stroke-width: 1.5; }
+.dispositor-graph__node.is-cycle .dispositor-graph__disc { stroke: var(--accent); }
+.dispositor-graph__node[aria-pressed='true'] .dispositor-graph__disc { fill: rgba(228, 181, 78, 0.2); }
+.dispositor-graph__node:focus-visible .dispositor-graph__disc { stroke: var(--focus); stroke-width: 2.5; }
+.dispositor-graph__final { fill: none; stroke: var(--accent); stroke-width: 1.5; stroke-dasharray: 3 3; }
+.dispositor-graph__glyph { font-family: var(--symbol-font); font-size: 20px; text-anchor: middle; dominant-baseline: central; }
+.dispositor-graph__name { fill: var(--muted); font-size: 12px; text-anchor: middle; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
+.dispositor-graph__text { margin: 0.5rem 0 0; padding-left: 1.1rem; font-size: 0.88rem; display: flex; flex-direction: column; gap: 0.15rem; }
+.dominance-compare__pick { display: flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; }
+.dominance-compare__legend { list-style: none; display: flex; gap: 1rem; margin: 0 0 0.4rem; padding: 0; font-size: 0.85rem; color: var(--muted); }
+.dominance-compare__legend li { display: flex; align-items: center; gap: 0.35rem; }
+.dominance-compare__legend .dumbbell__dot { position: static; transform: none; }
+.dominance-compare__table td { white-space: nowrap; }
+.dominance-compare__plot { width: 40%; min-width: 120px; }
+.dumbbell { position: relative; display: block; height: 14px; background: linear-gradient(var(--border), var(--border)) center / 100% 1px no-repeat; }
+.dumbbell__bar { position: absolute; top: 6px; height: 2px; background: var(--muted); }
+.dumbbell__dot { position: absolute; top: 50%; display: inline-block; width: 10px; height: 10px; border-radius: 50%; background: var(--text); transform: translate(-50%, -50%); }
+.dumbbell__dot.is-other { background: var(--panel); border: 2px solid var(--accent); }
+
 /* Responsive */
 @media (max-width: 1100px) {
-  .explorer__main, .chart-view, .solar, .learn { grid-template-columns: minmax(0, 1fr); }
+  .explorer__main, .chart-view, .solar, .learn, .dominance__layout { grid-template-columns: minmax(0, 1fr); }
+  .dominance-config { position: static; }
   .chart-view__wheel { position: static; }
   .timebar { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
   .timebar__moment { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
@@ -388,6 +453,10 @@ fieldset.field { gap: 0.5rem; }
   .main { padding: 0.6rem; }
   .field-row { grid-template-columns: 1fr; }
   .events__item button { grid-template-columns: 1fr; gap: 0.1rem; }
+  .dominance-bars__row { grid-template-columns: 1.4rem 5.5rem minmax(0, 1fr); }
+  .contributions li { grid-template-columns: minmax(0, 1fr) auto; }
+  .contributions li .muted { grid-column: 1 / -1; grid-row: 2; }
+  .dominance-compare__plot, .dominance-compare__plot-head, .dominance-compare__legend { display: none; }
   .timebar { position: static; }
 }
 @media (prefers-reduced-motion: reduce) {
