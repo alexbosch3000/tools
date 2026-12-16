@@ -69,8 +69,10 @@ services:
       - ALL
     security_opt:
       - no-new-privileges:true
-    # Bounded so that a transcription never starves the NAS: threads, CPU share and memory.
-    cpus: ${WHISPER_CPUS:-2}
+    # Bounded so that a transcription never starves the NAS: threads, CPU priority and memory.
+    # A relative weight (default 1024) rather than a `cpus` quota: Synology kernels lack the CFS scheduler
+    # quota and refuse to create a container that asks for one.
+    cpu_shares: 512
     mem_limit: ${WHISPER_MEM_LIMIT:-1g}
     pids_limit: 100
     volumes:

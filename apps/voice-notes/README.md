@@ -83,7 +83,7 @@ The first visit asks for the owner's login and password. Do this before exposing
 | `OTEL_JAVAAGENT_ENABLED` | `true` | `false` keeps the agent detached even when an endpoint is set. |
 | `OTEL_SERVICE_NAME`, `OTEL_RESOURCE_ATTRIBUTES`, `OTEL_EXPORTER_OTLP_HEADERS`, … | set by the image | Standard OpenTelemetry settings. The image sets `service.name=voice-notes`, `service.namespace=tools` and `service.version` to the image tag (`sha-<commit>`). |
 
-`docker-compose.yml` passes the `AI_*` variables through, also reads `IMAGE_TAG`, `HOST_PORT` (default `8082`), `PUID`, `PGID`, `DATA_DIR`, `MEM_LIMIT`, and for the engine `MODELS_DIR`, `WHISPER_THREADS` (2), `WHISPER_CPUS` (2) and `WHISPER_MEM_LIMIT` (`1g`); see [`.env.example`](.env.example).
+`docker-compose.yml` passes the `AI_*` variables through, also reads `IMAGE_TAG`, `HOST_PORT` (default `8082`), `PUID`, `PGID`, `DATA_DIR`, `MEM_LIMIT`, and for the engine `MODELS_DIR`, `WHISPER_THREADS` (2) and `WHISPER_MEM_LIMIT` (`1g`); see [`.env.example`](.env.example).
 
 ## Deploy on a Synology NAS
 

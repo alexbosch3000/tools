@@ -118,7 +118,7 @@ sudo sh -c 'umask 077 && cat > /volume1/docker/voice-notes/secrets/anthropic_api
 sudo chown 1026:100 /volume1/docker/voice-notes/secrets/anthropic_api_key               # your PUID:PGID
 ```
 
-Memory: `MEM_LIMIT` (`512m`) bounds the service and `WHISPER_MEM_LIMIT` (`1g`) the engine, which also gets `WHISPER_CPUS` and `WHISPER_THREADS` (2 each). `small-q5_1` needs about 0.5 GB while transcribing; raise `WHISPER_MEM_LIMIT` for a larger model, and lower the CPU settings if transcriptions slow the NAS down.
+Memory: `MEM_LIMIT` (`512m`) bounds the service and `WHISPER_MEM_LIMIT` (`1g`) the engine, which runs `WHISPER_THREADS` (2) threads at a lower CPU priority than other containers. `small-q5_1` needs about 0.5 GB while transcribing; raise `WHISPER_MEM_LIMIT` for a larger model, and lower `WHISPER_THREADS` if transcriptions slow the NAS down.
 
 Backups: *Réglages* offers a consistent copy of the database, recordings included, which also restores a fresh instance (see the app README). With Hyper Backup, back up `DATA_DIR` while the containers are stopped: a copy of a running SQLite database can miss its latest changes, which are still in `voice-notes.db-wal`. `MODELS_DIR` needs no backup: download the models again.
 
@@ -140,6 +140,8 @@ sudo docker compose up -d        # not needed for dupscan: the next run uses the
 | `Cannot open index at /data/index.db` | `PUID:PGID` cannot write `DATA_DIR` | `chown` the folder to that account, or fix the ids in `.env`. |
 | voice-notes: *Réglages* says the transcription engine does not answer | A model file is missing from `MODELS_DIR`, or the engine ran out of memory | `sudo docker compose logs whisper`; download the model, or raise `WHISPER_MEM_LIMIT`. |
 | voice-notes: recording asks for a secure connection | The page is served over plain HTTP, where browsers hide the microphone | Use the reverse proxy address `https://<hostname>`. |
+| `NanoCPUs can not be set` | The Synology kernel has no CPU quota support | Remove the `cpus:` line from `docker-compose.yml`. |
+| `PIDs limit discarded` warning at start | The Synology kernel cannot limit the number of processes | Nothing to do: the containers start, without that limit. |
 | `port is already allocated` | Another service uses `HOST_PORT` | Set another `HOST_PORT` in `.env`. |
 | `dupscan` exits with code `1` | Duplicates were found | Expected: the reports list them. `2` is a usage error, `3` a runtime error. |
 
