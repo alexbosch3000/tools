@@ -27,7 +27,7 @@ services:
       # Attaches the OpenTelemetry agent when set (see the README for the other OTEL_* variables).
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     volumes:
-      - ${DATA_DIR:-/volume1/docker/family-hub/data}:/data
+      - ${DATA_DIR:-/volume1/docker/volumes/family-hub/data}:/data
     # Keep the NAS volume from filling up: Docker does not rotate container logs by default.
     logging:
       driver: json-file

@@ -84,7 +84,7 @@ No secrets are needed: the tool makes no outbound network connection.
 | `IMAGE_TAG` | `latest` | Image tag to run; use a `sha-<commit>` tag to pin a version. |
 | `PUID`, `PGID` | `1026`, `100` | NAS user and group the scan runs as. It must read `PHOTOS_DIR` and write `DATA_DIR`. |
 | `PHOTOS_DIR` | `/volume1/photo` | Folder to scan, mounted read-only. |
-| `DATA_DIR` | `/volume1/docker/dupscan` | Folder receiving the index and the reports. |
+| `DATA_DIR` | `/volume1/docker/volumes/dupscan` | Folder receiving the index and the reports. |
 | `MEM_LIMIT` | `2g` | Container memory cap; the JVM uses up to 75% of it. |
 
 ## Deploy on a Synology NAS
@@ -92,7 +92,7 @@ No secrets are needed: the tool makes no outbound network connection.
 [`docker-compose.yml`](docker-compose.yml) runs one scan on demand with the same hardening as `make image-run`. Setup, scheduling and permissions are in [docs/synology.md](../../docs/synology.md). Each run writes `duplicates.xlsx` and `duplicates.csv` to `DATA_DIR` and keeps the index there, so the next run only hashes new and changed files:
 
 ```bash
-cd /volume1/docker/dupscan
+cd /volume1/docker/volumes/dupscan
 sudo docker compose run --rm dupscan
 ```
 

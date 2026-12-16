@@ -34,7 +34,7 @@ services:
       # Attaches the OpenTelemetry agent when set (see the README for the other OTEL_* variables).
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
     volumes:
-      - ${DATA_DIR:-/volume1/docker/voice-notes/data}:/data
+      - ${DATA_DIR:-/volume1/docker/volumes/voice-notes/data}:/data
     # secrets:
     #   - anthropic_api_key
     networks:
@@ -76,7 +76,7 @@ services:
     mem_limit: ${WHISPER_MEM_LIMIT:-1g}
     pids_limit: 100
     volumes:
-      - ${MODELS_DIR:-/volume1/docker/voice-notes/models}:/models:ro
+      - ${MODELS_DIR:-/volume1/docker/volumes/voice-notes/models}:/models:ro
     networks:
       - stt
     logging: *logging
@@ -84,7 +84,7 @@ services:
 # File holding the Anthropic API key alone, readable by PUID only; needed only with AI_ENABLED=true.
 # secrets:
 #   anthropic_api_key:
-#     file: /volume1/docker/voice-notes/secrets/anthropic_api_key
+#     file: /volume1/docker/volumes/voice-notes/secrets/anthropic_api_key
 
 networks:
   # No route outside: the engine reaches nothing and only voice-notes reaches it.
