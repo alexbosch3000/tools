@@ -1,4 +1,4 @@
-# Standard targets shared by every app in this repository (see docs/app-contract.md).
+# Standard targets shared by every app in this repository (see docs/development/app-contract.md).
 # Run `make help` to list them.
 
 APP   := my-todo-list

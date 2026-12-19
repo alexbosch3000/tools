@@ -1,6 +1,7 @@
 # CLAUDE.md
 
 @AGENTS.md
+@CONTRIBUTING.md
 
 ## Claude Code specifics
 

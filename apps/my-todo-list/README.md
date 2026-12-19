@@ -28,9 +28,11 @@ make smoke       # start the hardened image and check /healthz
 | `IMAGE_TAG` | `docker-compose.yml` | `latest` | Image tag to run; use a `sha-<commit>` tag to pin a version. |
 | `HOST_PORT` | `docker-compose.yml` | `8080` | Port published on the Docker host. |
 
-## Deploy on a Synology NAS
+## Installation
 
-[`docker-compose.yml`](docker-compose.yml) runs the published image with the same hardening as `make image-run` (read-only filesystem, no capabilities, log rotation). Copy it with [`.env.example`](.env.example) renamed to `.env` to the NAS and follow [docs/synology.md](../../docs/synology.md). The app then answers on `http://<nas>:8080`. Tasks stay in each browser's `localStorage`: they are not shared between browsers, and tasks created when the app was on GitHub Pages do not appear there.
+[`docker-compose.yml`](docker-compose.yml) runs the published image with the same hardening as `make image-run` (read-only filesystem, no capabilities, log rotation). Install it on a Synology NAS as [docs/installation.md](../../docs/installation.md) describes; no folder needs to be created. It then answers on `http://<nas>:8080` (`HOST_PORT`), and Docker reports its health in Container Manager from `GET /healthz`. To reach it from outside the local network, follow [Expose an app over HTTPS](../../docs/installation.md#expose-an-app-over-https), to port `8080`.
+
+Tasks stay in each browser's `localStorage`: they are not shared between browsers or devices, and tasks created when the app was on GitHub Pages do not appear there.
 
 ## Operations
 

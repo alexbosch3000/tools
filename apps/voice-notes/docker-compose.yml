@@ -1,5 +1,6 @@
 # Runs voice-notes and its transcription engine on a Docker host such as a Synology NAS (Container Manager).
-# Setup, update and rollback: docs/synology.md. Variables are read from .env, see .env.example.
+# Setup: docs/installation.md of this app; update and rollback: docs/deployment.md at the repository root.
+# Variables are read from .env, see .env.example.
 name: voice-notes
 
 services:
@@ -25,11 +26,18 @@ services:
       APP_AUDIO_RETENTION_DAYS: ${APP_AUDIO_RETENTION_DAYS:-30}
       STT_URL: http://whisper:8080
       WHISPER_MODEL: ${WHISPER_MODEL:-small-q5_1}
-      # Optional AI, see the README for every AI_* variable. With AI_ENABLED=true, uncomment the secrets lines.
+      # Optional AI, see the README for every AI_* variable; defaults are the service's own.
       AI_ENABLED: ${AI_ENABLED:-false}
       AI_CLARIFY: ${AI_CLARIFY:-manual}
       AI_CLASSIFY: ${AI_CLASSIFY:-auto}
+      AI_MODEL: ${AI_MODEL:-claude-haiku-5-5}
+      AI_EFFORT: ${AI_EFFORT:-low}
+      AI_MAX_TOKENS: ${AI_MAX_TOKENS:-2048}
+      AI_MIN_WORDS: ${AI_MIN_WORDS:-8}
       AI_MAX_CALLS_PER_DAY: ${AI_MAX_CALLS_PER_DAY:-50}
+      AI_REDACT: ${AI_REDACT:-true}
+      AI_TIMEOUT: ${AI_TIMEOUT:-60s}
+      # The key is read from the secret below, and only when AI_ENABLED=true.
       ANTHROPIC_API_KEY_FILE: /run/secrets/anthropic_api_key
       # Attaches the OpenTelemetry agent when set (see the README for the other OTEL_* variables).
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
@@ -81,10 +89,11 @@ services:
       - stt
     logging: *logging
 
-# File holding the Anthropic API key alone, readable by PUID only; needed only with AI_ENABLED=true.
+# File holding the Anthropic API key alone, readable by PUID only. Docker refuses to start the service when
+# the file is missing, AI or not: with AI_ENABLED=false, an empty file is enough.
 secrets:
   anthropic_api_key:
-    file: /volume1/docker/volumes/voice-notes/secrets/anthropic_api_key
+    file: ${SECRETS_DIR:-/volume1/docker/volumes/voice-notes/secrets}/anthropic_api_key
 
 networks:
   # No route outside: the engine reaches nothing and only voice-notes reaches it.

@@ -174,7 +174,7 @@ there is nothing to migrate when a formula is corrected.
 
 This is a *user interface*: it owes the port (`8080`), `GET /healthz`, JSON access logs, a non-root
 user and a read-only root filesystem; metrics, traces and graceful shutdown do not apply (see
-[app contract](../../../docs/app-contract.md#app-kinds)).
+[app contract](../../../docs/development/app-contract.md#app-kinds)).
 
 | Quality | How it is met |
 |---|---|

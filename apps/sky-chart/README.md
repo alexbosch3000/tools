@@ -10,19 +10,6 @@ Calculate, visualise in 3D and understand a natal chart (astral chart) for any d
 | Live | https://alexbosch3000.github.io/tools/ (GitHub Pages, deployed from `main`) |
 | CI/CD | [`.github/workflows/app-sky-chart.yml`](../../.github/workflows/app-sky-chart.yml) |
 
-## Usage
-
-```bash
-make install     # npm ci
-make run         # dev server on http://localhost:5173
-make ci          # lint (tsc, ESLint, import cycles), test, audit, build: same checks as CI
-make image       # build the container image sky-chart:local
-make image-run   # serve the image on http://localhost:8080
-make smoke       # start the hardened image and check /healthz
-```
-
-`make test` includes a browser test of the 3D rendering ([`e2e/render.test.js`](e2e/render.test.js)): at each construction step it counts the pixels of the legend colours, so that a layer that stops being drawn fails the build. It uses `CHROME_PATH`, or an installed Chrome; without a browser it is skipped, except in CI (`CI=true`), where GitHub's Ubuntu runners provide Chrome.
-
 ## Features
 
 | View | What it shows |
@@ -42,6 +29,19 @@ Birth input: *Nouveau thème* opens a blank form (the summary in the header edit
 
 Settings: house system (Placidus, Koch, Porphyry, Regiomontanus, Campanus, equal, whole sign), true or mean node, mean or true Lilith, displayed bodies and points (planets, Chiron, node, Lilith, Part of Fortune), aspects and orb tolerance, wheel orientation, 3D layers and latitude exaggeration.
 
+## Usage
+
+```bash
+make install     # npm ci
+make run         # dev server on http://localhost:5173
+make ci          # lint (tsc, ESLint, import cycles), test, audit, build: same checks as CI
+make image       # build the container image sky-chart:local
+make image-run   # serve the image on http://localhost:8080
+make smoke       # start the hardened image and check /healthz
+```
+
+`make test` includes a browser test of the 3D rendering ([`e2e/render.test.js`](e2e/render.test.js)): at each construction step it counts the pixels of the legend colours, so that a layer that stops being drawn fails the build. It uses `CHROME_PATH`, or an installed Chrome; without a browser it is skipped, except in CI (`CI=true`), where GitHub's Ubuntu runners provide Chrome.
+
 ## Configuration
 
 | Variable | Scope | Default | Description |
@@ -50,9 +50,11 @@ Settings: house system (Placidus, Koch, Porphyry, Regiomontanus, Campanus, equal
 | `IMAGE_TAG` | `docker-compose.yml` | `latest` | Image tag to run; use a `sha-<commit>` tag to pin a version. |
 | `HOST_PORT` | `docker-compose.yml` | `8083` | Port published on the Docker host. |
 
-## Deploy on a Synology NAS
+## Installation
 
-[`docker-compose.yml`](docker-compose.yml) runs the published image with the same hardening as `make image-run` (read-only filesystem, no capabilities, log rotation). Copy it with [`.env.example`](.env.example) renamed to `.env` to the NAS and follow [docs/synology.md](../../docs/synology.md). The app then answers on `http://<nas>:8083`.
+[`docker-compose.yml`](docker-compose.yml) runs the published image with the same hardening as `make image-run` (read-only filesystem, no capabilities, log rotation). Install it on a Synology NAS as [docs/installation.md](../../docs/installation.md) describes; no folder needs to be created. It then answers on `http://<nas>:8083` (`HOST_PORT`), and Docker reports its health in Container Manager from `GET /healthz`. To reach it from outside the local network, follow [Expose an app over HTTPS](../../docs/installation.md#expose-an-app-over-https), to port `8083`.
+
+The same site is published on GitHub Pages (https://alexbosch3000.github.io/tools/). Charts and settings stay in each browser's `localStorage`, separately for the NAS and for GitHub Pages.
 
 ## Operations
 
@@ -64,7 +66,7 @@ Settings: house system (Placidus, Koch, Porphyry, Regiomontanus, Campanus, equal
 - Access logs: one JSON object per request on stdout; errors on stderr.
 - The container runs as UID `101` and works with a read-only root filesystem when `/tmp` is writable (`emptyDir` on Kubernetes).
 - Security headers (CSP without inline scripts, `nosniff`, referrer and permissions policies) are defined in [`nginx/security-headers.conf`](nginx/security-headers.conf). Text assets are served gzip-compressed.
-- GitHub Pages sends none of these headers: the build also writes the same Content Security Policy, without `frame-ancestors`, into a `<meta>` tag of `index.html` ([`scripts/csp-plugin.js`](scripts/csp-plugin.js)). The `app-sky-chart` workflow owns the repository's Pages site; see [Hand over GitHub Pages](../../docs/ci-cd.md#hand-over-github-pages).
+- GitHub Pages sends none of these headers: the build also writes the same Content Security Policy, without `frame-ancestors`, into a `<meta>` tag of `index.html` ([`scripts/csp-plugin.js`](scripts/csp-plugin.js)). The `app-sky-chart` workflow owns the repository's Pages site; see [Hand over GitHub Pages](../../docs/deployment.md#hand-over-github-pages).
 - Fingerprinted files under `/assets/` are cached for one year; `index.html` is always revalidated, so a new deployment is picked up on the next page load.
 - First load: about 345 kB compressed for the application, Chiron's table included; the list of places (about 530 kB compressed) and the time-zone lookup (about 30 kB) load only when the birth form needs them. The 3D views need WebGL; without it they show a notice and the other views keep working.
 

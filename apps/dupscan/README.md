@@ -8,7 +8,7 @@ renames or deletes anything.
 
 | | |
 |---|---|
-| Kind | [Command-line tool](../../docs/app-contract.md#app-kinds): runs to completion, listens on nothing |
+| Kind | [Command-line tool](../../docs/development/app-contract.md#app-kinds): runs to completion, listens on nothing |
 | Stack | Java 25, Maven, picocli, TwelveMonkeys ImageIO, metadata-extractor, Apache POI, SQLite |
 | Runtime | Command-line tool on a Temurin JRE, non-root UID `10001` |
 | Image | `ghcr.io/alexbosch3000/tools/dupscan` |
@@ -87,19 +87,36 @@ No secrets are needed: the tool makes no outbound network connection.
 | `DATA_DIR` | `/volume1/docker/volumes/dupscan` | Folder receiving the index and the reports. |
 | `MEM_LIMIT` | `2g` | Container memory cap; the JVM uses up to 75% of it. |
 
-## Deploy on a Synology NAS
+## Installation
 
-[`docker-compose.yml`](docker-compose.yml) runs one scan on demand with the same hardening as `make image-run`. Setup, scheduling and permissions are in [docs/synology.md](../../docs/synology.md). Each run writes `duplicates.xlsx` and `duplicates.csv` to `DATA_DIR` and keeps the index there, so the next run only hashes new and changed files:
+[`docker-compose.yml`](docker-compose.yml) runs one scan on demand with the same hardening as `make image-run`: a scan runs to completion and exits, so the project is started when needed rather than kept running. On a Synology NAS, prepare it as [docs/installation.md](../../docs/installation.md) describes, with `PUID:PGID` set to the account that owns the photos, then:
+
+1. Create the output folder and give it to that account:
+
+   ```bash
+   sudo mkdir -p /volume1/docker/volumes/dupscan
+   sudo chown 1026:100 /volume1/docker/volumes/dupscan     # your PUID:PGID
+   ```
+
+2. Run a scan:
+
+   ```bash
+   cd /volume1/docker/volumes/dupscan
+   sudo docker compose run --rm dupscan
+   ```
+
+Each run writes `duplicates.xlsx` and `duplicates.csv` to `DATA_DIR` and keeps the index `index.db` there, so the next run only hashes new and changed files. The photos are mounted read-only and are never modified. Thumbnails in `@eaDir` are skipped.
+
+To schedule it, create a user-defined script in Control Panel → Task Scheduler running as `root`. The tool exits with `1` when it finds duplicates, which Task Scheduler would report as a failure, so accept that code:
 
 ```bash
-cd /volume1/docker/volumes/dupscan
-sudo docker compose run --rm dupscan
+cd /volume1/docker/volumes/dupscan && docker compose run --rm dupscan || [ $? -eq 1 ]
 ```
 
 ## Operations
 
 A command-line tool, not a service: no HTTP port, no health endpoint, no metrics
-(see [app kinds](../../docs/app-contract.md#app-kinds)).
+(see [app kinds](../../docs/development/app-contract.md#app-kinds)).
 
 | Exit code | Meaning |
 |---|---|
@@ -115,6 +132,7 @@ A command-line tool, not a service: no HTTP port, no health endpoint, no metrics
   `--user UID:GID` when a volume belongs to another account, as `docker-compose.yml` does.
 - Interrupting a scan is safe: every batch is committed to the index, so the next run resumes
   instead of re-hashing.
+- `Cannot open index at /data/index.db`: `PUID:PGID` cannot write `DATA_DIR`. `chown` the folder to that account, or fix the ids in `.env`.
 
 ## Reports
 

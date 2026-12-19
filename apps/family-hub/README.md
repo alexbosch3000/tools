@@ -4,7 +4,7 @@ Family organizer shared by every member of the household: planning at minute pre
 
 | | |
 |---|---|
-| Kind | [Service](../../docs/app-contract.md#app-kinds): listens on port `8080`, health, metrics and traces |
+| Kind | [Service](../../docs/development/app-contract.md#app-kinds): listens on port `8080`, health, metrics and traces |
 | Stack | Java 25, Spring Boot 4.1 (Web MVC, Security, JDBC, Actuator), Spring Modulith, Flyway, SQLite, JSpecify, springdoc; TypeScript, React 19, TanStack Query and Router, Vite, Tailwind CSS 4 |
 | Runtime | Temurin JRE, non-root UID `10001`, database in `/data` |
 | Image | `ghcr.io/alexbosch3000/tools/family-hub` |
@@ -63,8 +63,6 @@ Real documents make the import parsers right. They live in `src/test/resources/s
 | 1 | `make ci` | Replays the committed Tesseract output (`<name>.tsv`, recorded by `make ocr-fixtures`) through the parsers: deterministic, no Tesseract needed. |
 | 2 | `make test-ocr` | Reads every photo and PDF with the local Tesseract, including the git-ignored `samples/private/` folder for real bank statements, which never enter git. |
 
-The first visit asks for the first parent's name, login and password. Do this before exposing the service: until then, anyone reaching it can create that account. Parents then add the other members in *Famille*; a member without login only appears as an assignee.
-
 ## Configuration
 
 | Variable | Default | Description |
@@ -81,82 +79,13 @@ The first visit asks for the first parent's name, login and password. Do this be
 
 `docker-compose.yml` also reads `IMAGE_TAG`, `HOST_PORT` (default `8081`), `PUID`, `PGID`, `DATA_DIR` and `MEM_LIMIT` (default `768m`: Tesseract runs beside the JVM when a photo is read); see [`.env.example`](.env.example).
 
-### Interface on GitHub Pages
+## Installation and operations
 
-The repository's GitHub Pages site belongs to one app at a time, currently `sky-chart`, so the interface is not published there; use the one served by the service. To take Pages back, follow [Hand over GitHub Pages](../../docs/ci-cd.md#hand-over-github-pages): the `app-family-hub` workflow then publishes the interface built by `make pages`. At first use it asks for the address of the family's server and keeps it in the browser, with the access token. The server must:
-
-- be reached over HTTPS (an HTTPS page cannot call an HTTP server), for example through the NAS reverse proxy;
-- list `https://alexbosch3000.github.io` in `APP_ALLOWED_ORIGINS`.
-
-The Pages build carries a Content Security Policy that only allows calls to HTTPS servers. Sessions use a Bearer token rather than a cookie: browsers block third-party cookies, and a token in a header is not sent automatically, so no CSRF protection is needed.
-
-## Deploy on a Synology NAS
-
-[`docker-compose.yml`](docker-compose.yml) runs the published image with a read-only filesystem, no capabilities and log rotation, and keeps the database in `DATA_DIR`. Follow [docs/synology.md](../../docs/synology.md#family-hub).
-
-## Operations
-
-| Endpoint | Purpose |
+| Document | Content |
 |---|---|
-| `GET /healthz` | Liveness probe. |
-| `GET /readyz` | Readiness probe: database and free disk space in `APP_DATA_DIR` (50 MB at least). |
-| `GET /actuator/prometheus` | Prometheus metrics, including the business metrics below. |
-| `GET /actuator/info` | Version, build time and Java runtime. |
-| `GET /api/admin/backup` | Parents only: consistent copy of the database (`VACUUM INTO`), taken while the service runs. |
-| `POST /api/admin/restore` | Parents only: replaces the whole database with the uploaded backup file (`application/octet-stream`, 200 MB at most). The file is checked first (integrity, schema not newer than the service, at least one parent), then Flyway upgrades an older backup. Everyone is signed out afterwards. |
-| `POST /api/setup/restore` | Same body, without signing in, and only while no member exists (like `/api/setup`): sets up a fresh instance from a backup. `409` otherwise. |
-| `GET /api/ocr/status` | Whether this server can read photos (`photos: true` when Tesseract and its language data are installed). |
-| `POST /api/shopping/imports/read` | Reads a shopping list (`photo` as base64, 10 MB at most, or `text`) and returns proposals matched to the catalog; nothing is saved. |
-| `POST /api/shopping/lists/{id}/import` | Adds the checked lines, creating the catalog items that do not exist yet. |
-| `POST /api/accounting/imports/read` | Parents only: reads a bank statement (`file` as base64: OFX, CSV, PDF or photo) and returns its operations with a suggested category, whether each was already imported and a possible duplicate already recorded; nothing is saved. |
-| `POST /api/accounting/imports` | Parents only: records the checked operations (approved or to approve), creating the new categories typed on the way; operations already imported are skipped. |
-| `POST /api/todo/imports/read` | Reads tasks (`photo` as base64, 10 MB at most, or `text`, one task per line) and returns the proposed title, due date and priority of each; nothing is saved. |
-| `POST /api/todo/lists/{id}/import` | Adds the checked tasks to the list, all or none. |
-| `GET /api/planning/feed/{token}.ics` | iCalendar feed; the token is created in *Famille* and can be revoked. |
-| `POST /api/auth/login` | Returns an access token for `Authorization: Bearer <token>`, valid 30 days after its last use. Five failures for a username within 15 minutes answer `429` with `Retry-After`. |
-| `/api/**` | JSON API used by the UI, Bearer token required. Contract: [`web/src/api/openapi.json`](web/src/api/openapi.json) (OpenAPI 3.1), checked by `OpenApiContractTest`. |
-
-- Logs: ECS JSON on stdout, with `trace.id` and `span.id` when the agent is attached; key-value pairs (`member.id`, …) become log attributes in OTLP. No passwords, tokens or amounts are logged. Errors are answered as RFC 9457 problem details with a French message.
-- Tokens are stored hashed (SHA-256); changing a password revokes every token of the member, logging out revokes the token of the device.
-- The container runs as UID `10001` with a read-only root filesystem. `/tmp` must allow `exec`: the SQLite driver loads its native library from there.
-- Shutdown is graceful (30 seconds). The database is migrated by Flyway at startup.
-- Backup: download `/api/admin/backup` from the UI (*Famille*), or copy `DATA_DIR` while the container is stopped. Do not copy `family-hub.db` alone while it runs: recent changes may still be in `family-hub.db-wal`.
-
-### Backup, restore and automation
-
-The backup file holds the whole configuration (members and password hashes, lists, planning, budget), so it is the way to move or rebuild an instance. Restore it from *Famille* (*Restaurer une sauvegarde*), from the first-run screen, or by script:
-
-```bash
-TOKEN=$(curl -fsS -X POST https://nas.example/api/auth/login -H 'Content-Type: application/json' \
-  -d '{"username":"alex","password":"…"}' | jq -r .token)
-curl -fsS -H "Authorization: Bearer $TOKEN" https://nas.example/api/admin/backup -o family-hub.db
-curl -fsS -X POST --data-binary @family-hub.db -H 'Content-Type: application/octet-stream' \
-  https://nas.example/api/setup/restore   # fresh instance only, before exposing it
-```
-
-Every other setting can be scripted through the documented API (`/v3/api-docs`).
-
-## Observability
-
-With `OTEL_EXPORTER_OTLP_ENDPOINT` set, the agent exports:
-
-| Signal | Content |
-|---|---|
-| Traces | HTTP requests, JDBC queries, and business spans (`ShoppingService.complete`, `AccountingService.approve`, …) carrying ids such as `familyhub.shopping.list_id` |
-| Logs | Application logs correlated with their trace |
-| Metrics | HTTP server, JVM and connection pool metrics, and the business metrics below |
-
-| Metric | Type | Meaning |
-|---|---|---|
-| `familyhub.auth.logins{outcome}` | counter | Logins: `success`, `failure`, `throttled` |
-| `familyhub.planning.entries.created{entry_type}` | counter | Planning entries created, per type |
-| `familyhub.shopping.lists.open` | gauge | Shopping lists not completed yet |
-| `familyhub.shopping.trips` | counter | Shopping lists completed |
-| `familyhub.shopping.spent{store_type}` | summary (euros) | Amounts paid per kind of shop |
-| `familyhub.todo.items.completed`, `familyhub.todo.items.overdue` | counter, gauge | To-do throughput and backlog |
-| `familyhub.accounting.transactions.approved`, `familyhub.accounting.approvals.pending` | counter, gauge | Budget approvals |
-
-`make observe` starts the image next to `grafana/otel-lgtm` (Grafana on http://localhost:3000 with Tempo, Loki and Prometheus) and provisions the [family-hub dashboard](observability/grafana/family-hub.json). [`observability/prometheus/alerts.yml`](observability/prometheus/alerts.yml) holds alert rules for a Prometheus or Mimir ruler: service down, error rate, latency, password guessing, disk almost full, approvals piling up.
+| [docs/installation.md](docs/installation.md) | Install on a Synology NAS: data folder, first parent account, HTTPS, interface on GitHub Pages |
+| [docs/operations.md](docs/operations.md) | Endpoints, runtime behaviour, metrics, dashboard and alerts, backup and restore |
+| [docs/architecture.md](docs/architecture.md) | Design and rationale |
 
 ## Data
 

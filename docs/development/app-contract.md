@@ -20,13 +20,14 @@ runtime depends on its kind, not on its language.
 | User interface | Built assets served by a web server, or a packaged desktop or mobile bundle. | All but metrics, traces and shutdown. |
 | Command-line tool | Runs to completion and listens on nothing: CLI, batch, scheduled job. | All but port, health, metrics and traces. Documents its exit codes in its README instead. |
 
-An app's kind is stated in the table of the root [README.md](../README.md).
+An app's kind is stated in the table of the root [README.md](../../README.md).
 
 ## Directory layout
 
 ```
 apps/<app>/
-├── README.md          # purpose, usage, configuration, endpoints
+├── README.md          # entry point, see App documentation below
+├── docs/              # optional: architecture.md, installation.md, operations.md
 ├── Makefile           # standard targets, see below
 ├── Dockerfile         # multi-stage, non-root, pinned base images
 ├── .dockerignore
@@ -34,11 +35,30 @@ apps/<app>/
 ├── .env.example       # optional: variables read by docker-compose.yml
 ├── <manifest>         # package.json + package-lock.json, pom.xml, ...
 ├── <toolchain pin>    # .nvmrc, .java-version, ...
-├── docs/              # optional: architecture.md (design drivers, structure, choices) once an app is too large for its README
 └── src/               # code and tests, following the stack's conventions
 ```
 
 `<app>` is lowercase kebab-case, short, without a type suffix (`my-todo-list`, not `my-todo-list-app`). The same name is used for the directory, the image (`ghcr.io/<owner>/<repo>/<app>`) and the workflow (`app-<app>.yml`).
+
+
+## App documentation
+
+Each app documents itself, by audience, without repeating what the repository documents once: shared installation steps ([installation.md](../installation.md)), deployment ([deployment.md](../deployment.md)) and the quality conventions ([quality/](../quality)) are linked, not copied.
+
+The README has these sections, in this order:
+
+| Section | Content | Read by |
+|---|---|---|
+| Title, summary and table | What the app is; kind, stack, runtime, image, workflow | Everyone |
+| Features | What its users can do (optional for a small app) | Users |
+| Usage | `make` targets, local development, test samples | Developers |
+| Configuration | Every environment variable with its default, and what `docker-compose.yml` reads | Operators, developers |
+| Installation | Steps on a host beyond the shared ones | Operators |
+| Operations | Endpoints (or exit codes), runtime behaviour, observability, backup and restore, troubleshooting | Operators |
+| Data | What the app stores and where | Operators, developers |
+| Layout | Where the code lives | Developers |
+
+When Installation and Operations make the README long (a service, typically), they move to `docs/installation.md` and `docs/operations.md`, and the README replaces them with an "Installation and operations" section linking those files. Design and rationale go to `docs/architecture.md`.
 
 ## Makefile targets
 
@@ -82,17 +102,17 @@ every app whatever its kind.
 
 ### Static web app (Node.js build, NGINX runtime)
 
-Reference implementation: [`apps/my-todo-list`](../apps/my-todo-list).
+Reference implementation: [`apps/my-todo-list`](../../apps/my-todo-list).
 
 - Node.js version pinned in `.nvmrc`, dependencies locked in `package-lock.json`.
 - Vite for the build, Vitest for tests, ESLint flat config for linting.
 - Runtime image `nginxinc/nginx-unprivileged`, JSON access logs, `/healthz`, security headers including a Content Security Policy without `unsafe-inline` scripts.
 - `make build BASE_PATH=/sub/path/` builds the site for a sub-path (default `/`) into `dist/`. This is what makes the app deployable on GitHub Pages.
-- TypeScript variant (references: [`apps/sky-chart`](../apps/sky-chart) and the `web/` interfaces): `tsconfig.json` with `strict` and `typescript-eslint` in the ESLint flat config; the npm scripts are `typecheck` (`tsc --noEmit`), `lint` (`npm run typecheck && eslint .`) and `build` (`tsc --noEmit && vite build`), so `make lint` and `make build` both fail on a type error. TypeScript stays on the 5.9 line in every app: Dependabot skips its major versions (see [ci-cd.md](ci-cd.md#workflows)).
+- TypeScript variant (references: [`apps/sky-chart`](../../apps/sky-chart) and the `web/` interfaces): `tsconfig.json` with `strict` and `typescript-eslint` in the ESLint flat config; the npm scripts are `typecheck` (`tsc --noEmit`), `lint` (`npm run typecheck && eslint .`) and `build` (`tsc --noEmit && vite build`), so `make lint` and `make build` both fail on a type error. TypeScript stays on the 5.9 line in every app: Dependabot skips its major versions (see [ci-cd.md](ci-cd.md#workflows)).
 
 ### Java service (Spring Boot, Maven)
 
-Reference implementation: [`apps/family-hub`](../apps/family-hub).
+Reference implementation: [`apps/family-hub`](../../apps/family-hub).
 
 - Maven Wrapper (`mvnw`) committed, Java version pinned in `.java-version` and in `maven.compiler.release`.
 - `make test` runs `./mvnw -B verify`; `make audit` runs the OWASP `dependency-check-maven` plugin or an equivalent scanner.
@@ -106,7 +126,7 @@ Reference implementation: [`apps/family-hub`](../apps/family-hub).
 
 ### Java command-line tool (Maven)
 
-Reference implementation: [`apps/dupscan`](../apps/dupscan).
+Reference implementation: [`apps/dupscan`](../../apps/dupscan).
 
 - Maven Wrapper (`mvnw`) committed. `.java-version` pins the JDK used by CI and by the image build, and matches the JRE of the runtime image; `maven.compiler.release` sets the bytecode level, the oldest Java the tool supports.
 - `make lint` runs Checkstyle against the app's own `checkstyle.xml`; `make test` runs `./mvnw -B verify`.
@@ -124,7 +144,7 @@ request as the app that needs it:
 1. Write its baseline above: toolchain pin, how each `Makefile` target maps to the stack's tools, and the runtime image.
 2. Add `.github/workflows/reusable-<stack>.yml` — set up the toolchain from the pin file, then run `make ci` — and list it in the workflow table of [ci-cd.md](ci-cd.md).
 3. Add the language to the CodeQL matrix and the package ecosystem to `.github/dependabot.yml`, where each supports it.
-4. Add the app, with its kind, to the table of the root [README.md](../README.md).
+4. Add the app, with its kind, to the table of the root [README.md](../../README.md).
 
 A stack that CodeQL or Dependabot does not cover is still allowed: record the gap in its baseline so
 that it reads as a deliberate choice rather than an oversight.
