@@ -23,7 +23,7 @@ services:
       JAVA_TOOL_OPTIONS: -XX:MaxRAMPercentage=75
     volumes:
       - ${PHOTOS_DIR:-/volume1/photo}:/photos:ro
-      - ${DATA_DIR:-/volume1/docker/dupscan}:/data
+      - ${DATA_DIR:-/volume1/docker/volumes/dupscan}:/data
     # The index in /data makes the next scans incremental; @eaDir holds Synology thumbnails.
     command:
       - scan

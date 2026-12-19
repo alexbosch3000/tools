@@ -117,7 +117,7 @@ The engine is the official image `ghcr.io/ggml-org/whisper.cpp:main`, pinned by 
   - no published port, because the server has no authentication;
   - an `internal: true` network shared with the service only;
   - `read_only`, `cap_drop: ALL`, `no-new-privileges`;
-  - capped `cpus`, `mem_limit` and threads;
+  - low `cpu_shares`, capped `mem_limit` and threads;
   - models mounted read-only, and a tmpfs on `/tmp` for the converted files.
 - **Availability:** `/readyz` does not depend on Whisper, so capture keeps working and notes wait. The `stt` health indicator sits outside the readiness group.
 
