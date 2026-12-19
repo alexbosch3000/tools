@@ -11,11 +11,13 @@ How to install voice-notes on a Synology NAS. The steps every app shares (prereq
 
 ## 1. Folders
 
-Create `/volume1/docker/volumes/voice-notes` with `docker-compose.yml` and `.env` as described in [Install an app](../../../docs/installation.md#install-an-app), then the data and model folders:
+Create `/volume1/docker/volumes/voice-notes` with `docker-compose.yml` and `.env` as described in [Install an app](../../../docs/installation.md#install-an-app), then the data, model and secret folders. Docker mounts the API key file as a secret and refuses to start the service when it is missing, so create it empty even if the AI stays off:
 
 ```bash
-sudo mkdir -p /volume1/docker/volumes/voice-notes/data /volume1/docker/volumes/voice-notes/models
-sudo chown 1026:100 /volume1/docker/volumes/voice-notes/data /volume1/docker/volumes/voice-notes/models   # your PUID:PGID
+cd /volume1/docker/volumes/voice-notes
+sudo mkdir -p data models secrets
+sudo touch secrets/anthropic_api_key && sudo chmod 600 secrets/anthropic_api_key   # empty while the AI is off
+sudo chown 1026:100 data models secrets secrets/anthropic_api_key                 # your PUID:PGID
 ```
 
 ## 2. Models
@@ -53,15 +55,13 @@ curl -fsS http://localhost:8082/readyz; echo
 
 ## 5. AI (optional)
 
-The AI is off by default and nothing leaves the NAS. To enable it, put the Anthropic API key in a file readable by `PUID` only, never in `.env`:
+The AI is off by default and nothing leaves the NAS. To enable it, write the Anthropic API key, alone, into the file created in step 1, never into `.env`:
 
 ```bash
-sudo mkdir -p /volume1/docker/volumes/voice-notes/secrets
-sudo sh -c 'umask 077 && cat > /volume1/docker/volumes/voice-notes/secrets/anthropic_api_key'   # paste the key, then Ctrl-D
-sudo chown 1026:100 /volume1/docker/volumes/voice-notes/secrets/anthropic_api_key               # your PUID:PGID
+sudo sh -c 'cat > /volume1/docker/volumes/voice-notes/secrets/anthropic_api_key'   # paste the key, then Ctrl-D
 ```
 
-`docker-compose.yml` already mounts that file as the Docker secret `anthropic_api_key` and points `ANTHROPIC_API_KEY_FILE` at it. Set `AI_ENABLED=true` in `.env`, and run `sudo docker compose up -d`. voice-notes then reaches `api.anthropic.com` over HTTPS; the service refuses to start when the AI is enabled without a key. The `AI_*` settings are in the [README](../README.md#configuration).
+The file keeps its owner and its `600` mode. `docker-compose.yml` mounts it as the Docker secret `anthropic_api_key`, from `SECRETS_DIR`, and points `ANTHROPIC_API_KEY_FILE` at it; the service reads it only when the AI is enabled. Set `AI_ENABLED=true` in `.env`, and run `sudo docker compose up -d`. voice-notes then reaches `api.anthropic.com` over HTTPS; the service refuses to start when the AI is enabled without a key. The `AI_*` settings are in the [README](../README.md#configuration).
 
 ## Resources
 

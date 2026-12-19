@@ -35,7 +35,7 @@ The [runtime contract](../development/app-contract.md#runtime-contract) requires
 | my-todo-list | UID `101` (NGINX unprivileged) | none | `HOST_PORT`, published over HTTPS by the NAS reverse proxy |
 | sky-chart | UID `101` (NGINX unprivileged) | none | `HOST_PORT`, published over HTTPS by the NAS reverse proxy; also served by GitHub Pages |
 | family-hub | UID `10001` | none in the image; tokens and password hashes in the database | `HOST_PORT`, published over HTTPS; CORS limited to `APP_ALLOWED_ORIGINS` |
-| voice-notes | UID `10001` | Anthropic API key as a Docker secret file, only when the AI is enabled | `HOST_PORT`, published over HTTPS; the transcription engine on an internal network with no published port and no route outside |
+| voice-notes | UID `10001` | Anthropic API key in a Docker secret file, always mounted and read only when the AI is enabled | `HOST_PORT`, published over HTTPS; the transcription engine on an internal network with no published port and no route outside |
 | dupscan | UID `10001`, overridden by `PUID:PGID` | none | none: no port, no outbound connection |
 
 Apps are published beyond the local network only through the reverse proxy, never through a port forwarded on the router: see [Expose an app over HTTPS](../installation.md#expose-an-app-over-https).

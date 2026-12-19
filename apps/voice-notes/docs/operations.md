@@ -75,5 +75,6 @@ To rebuild an instance (new NAS, lost volume): install it as [installation.md](i
 | A note stays in progress, then shows as failed | The engine was unavailable for every retry (1, 5 and 15 minutes, 1 and 3 hours) | Bring the engine back, then press *Réessayer* on the note |
 | Recording asks for a secure connection | The page is served over plain HTTP, where browsers hide the microphone | Use the reverse proxy address `https://<hostname>` |
 | *Micro refusé* | The browser denied the microphone | Site settings → Microphone → Allow |
+| `bind source path does not exist` for `anthropic_api_key` | The API key file is missing from `SECRETS_DIR`; Docker needs it even while the AI is off | Create it, empty if the AI stays off, as [installation.md](installation.md#1-folders) shows |
 | The service does not start after `AI_ENABLED=true` | No key, or a key file `PUID` cannot read | Check the secret file `secrets/anthropic_api_key` and its owner |
 | Notes *en attente d'envoi* on the phone | Offline, or signed out | They are sent when the network returns; otherwise sign in again |
