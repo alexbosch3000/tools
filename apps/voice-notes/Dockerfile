@@ -9,7 +9,7 @@ RUN npm ci --no-audit --no-fund --ignore-scripts
 COPY web/ ./
 RUN npm run build
 
-FROM maven:3.10.0-eclipse-temurin-27@sha256:a83dca2f65c72ace081f55a63231adbd6d88741caa4fdc68f7d5c9e450d1070c AS build
+FROM maven:3.10.2-eclipse-temurin-27@sha256:f290c21ed5f807f94c4d9cb4bfd7d73fa2be3b3905ee508130352935eea0e23f AS build
 WORKDIR /build
 # Warm the dependency cache from the manifest alone, so editing sources does not re-download the
 # world. Best-effort: the package step below is what must succeed.
