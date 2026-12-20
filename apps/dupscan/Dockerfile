@@ -1,7 +1,7 @@
 # Builds the runnable jar, then runs the CLI on a JRE-only image as a non-root user.
 # Base images are pinned by digest; Dependabot keeps them up to date.
 
-FROM maven:3.10.0-eclipse-temurin-27@sha256:a83dca2f65c72ace081f55a63231adbd6d88741caa4fdc68f7d5c9e450d1070c AS build
+FROM maven:3.10.2-eclipse-temurin-27@sha256:f290c21ed5f807f94c4d9cb4bfd7d73fa2be3b3905ee508130352935eea0e23f AS build
 WORKDIR /build
 # Warm the dependency cache from the manifests alone, so editing sources does not
 # re-download the world. Best-effort: the package step below is what must succeed.
