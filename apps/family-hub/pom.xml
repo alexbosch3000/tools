@@ -7,7 +7,7 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>4.2.0</version>
+    <version>4.2.1</version>
     <relativePath/>
   </parent>
 
@@ -30,7 +30,7 @@
     <pdfbox.version>3.0.8</pdfbox.version>
     <sqlite-jdbc.version>3.55.0.0</sqlite-jdbc.version>
     <spring-modulith.version>2.2.0</spring-modulith.version>
-    <springdoc.version>3.2.1</springdoc.version>
+    <springdoc.version>3.3.0</springdoc.version>
     <!-- Agent and annotations are released together. -->
     <opentelemetry-instrumentation.version>2.34.0</opentelemetry-instrumentation.version>
 

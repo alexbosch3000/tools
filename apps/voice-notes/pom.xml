@@ -7,7 +7,7 @@
   <parent>
     <groupId>org.springframework.boot</groupId>
     <artifactId>spring-boot-starter-parent</artifactId>
-    <version>4.2.0</version>
+    <version>4.2.1</version>
     <relativePath/>
   </parent>
 
@@ -28,8 +28,8 @@
 
     <!-- Versions not managed by Spring Boot (pinned for reproducible, auditable builds) -->
     <sqlite-jdbc.version>3.55.0.0</sqlite-jdbc.version>
-    <springdoc.version>3.2.1</springdoc.version>
-    <anthropic-java.version>3.19.0</anthropic-java.version>
+    <springdoc.version>3.3.0</springdoc.version>
+    <anthropic-java.version>3.24.0</anthropic-java.version>
     <!-- Agent and annotations are released together. -->
     <opentelemetry-instrumentation.version>2.34.0</opentelemetry-instrumentation.version>
 
