@@ -7,6 +7,7 @@ R2. Une figure ou une relation absente de la section « Figures et concentration
 R3. Si une donnée nécessaire est absente, écris exactement « Non fourni dans l'export. » et passe à la suite. Ne supprime jamais une section.
 R4. Si tu relèves une incohérence entre deux parties de l'export, signale-la en section 12.3. Ne la corrige pas.
 R5. Si l'heure de naissance est inconnue (midi utilisé), signale en section 12.1 que l'Ascendant, les maisons, la Lune, la Part de Fortune et l'angularité ne sont pas fiables, et ajoute « (non fiable) » à chaque mention de ces éléments.
+R6. La lecture porte uniquement sur le thème natal. N'utilise pas les sections « Moment affiché (transits) » et « Événements », si elles sont présentes.
 
 Règles de forme
 
@@ -170,7 +171,9 @@ Toutes les lignes de la table des aspects de l'export qui impliquent cette plan�
 - Potentiel symbolique : 3 mots ou groupes de mots.
 - Excès possible : 2 à 3 mots ou groupes de mots.
 
-Rappel fixe, une seule fois en tête de section 5 : l'absence de dignité dans l'export ne signifie pas pérégrinité complète, les dignités mineures (termes, décans) n'étant pas fournies.
+Rappel fixe, une seule fois en tête de section 5 : l'absence de dignité dans la table des astres ne signifie pas pérégrinité complète : cette table n'indique pas les dignités mineures (triplicité, termes, décans).
+
+Dignités mineures (instruction, ne pas recopier ce paragraphe) : si les contributions de dominance en listent, cite-les dans la sous-section de la planète.
 
 ## 6. Points complémentaires
 
@@ -303,7 +306,7 @@ Valeur du facteur, aspects de priorité « À relativiser » ou « Secondaire »
 | Constat | Parties de l'export concernées | Conséquence pour la lecture |
 | --- | --- | --- |
 
-Exemples de points à vérifier : aspects présents dans les contributions de dominance mais absents de la table des aspects (et inversement), écart entre poids annoncés et points attribués, maîtrises modernes et traditionnelles, populations différentes entre éléments et hémisphères. Si aucun constat : une ligne « Aucune incohérence relevée ».
+Exemples de points à vérifier : écart entre poids annoncés et points attribués, maîtrises modernes et traditionnelles, populations différentes entre éléments et hémisphères. Un écart expliqué par le « Barème du profil » n'est pas une incohérence. Si aucun constat : une ligne « Aucune incohérence relevée ».
 
 ### 12.4. Dominance, dignité, angularité et facilité
 

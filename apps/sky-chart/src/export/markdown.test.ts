@@ -112,10 +112,11 @@ describe('toMarkdown', () => {
     })
 
     it('names sections that exist in the export', () => {
-      const text = toMarkdown(buildExport({ ...base, withPrompt: true }))
-      for (const title of ['Données', 'Figures et concentrations', 'Dominantes planétaires']) {
+      const text = toMarkdown(buildExport({ ...base, withPrompt: true, moment: { chart: natal, offsetMinutes: 60 }, events: [] }))
+      const titles = ['Données', 'Figures et concentrations', 'Dominantes planétaires', 'Barème du profil', 'Moment affiché (transits)', 'Événements']
+      for (const title of titles) {
         expect(AI_PROMPT, title).toContain(`« ${title} »`)
-        expect(text, title).toContain(`\n## ${title}\n`)
+        expect(text, title).toMatch(new RegExp(`^###? ${title.replace(/[()]/g, '\\$&')}$`, 'm'))
       }
     })
   })
