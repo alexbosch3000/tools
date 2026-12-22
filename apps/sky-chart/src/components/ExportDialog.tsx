@@ -44,7 +44,7 @@ export function ExportDialog({ build, name, localDate, momentLabel, dominanceLab
   const [format, setFormat] = useState<Format>('md')
   const [withMoment, setWithMoment] = useState(momentLabel !== null)
   const [months, setMonths] = useState<ExportPeriod>(0)
-  const [withPrompt, setWithPrompt] = useState(false)
+  const [withPrompt, setWithPrompt] = useState(true)
   const [withDominance, setWithDominance] = useState(true)
 
   const text = useMemo(() => {

@@ -199,7 +199,7 @@ Unit tests run in Node with `TZ=UTC` and no network; `make ci` runs them with li
 | Texts | Colours named in the explanations match the legend; counts match what is drawn; whole-sign and polar cases |
 | Dignity tables | Terms cover each sign once with the Egyptian totals, faces follow the Chaldean order from Mars at 0° Aries, triplicity rulers by sect, known cases |
 | Dominance engine | Each family on synthetic charts and on two charts of the Swiss Ephemeris fixtures (angles, aspects, dispositor loops and mutual reception, domiciles by rulership system), bounds, weights, tie-break, determinism, monotony; results of three profiles on two charts compared with reviewed files (`src/dominance/fixtures`, never rewritten in CI); profile validation, fingerprint, graph layout, comparison |
-| Export | Data matches the chart, survives a JSON round trip, Markdown tables stay rectangular and escaped; the dominance section matches the engine and its profile imports back with the same fingerprint |
+| Export | Data matches the chart, survives a JSON round trip, Markdown tables stay rectangular and escaped; the dialog includes the analysis prompt by default and the prompt opens with the portrait; the dominance section matches the engine and its profile imports back with the same fingerprint |
 | State | Validation of stored and shared data, time-travel arithmetic |
 
 The rendering test checks that layers are drawn, not that they are drawn in the right place: what can
