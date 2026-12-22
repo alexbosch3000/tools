@@ -1,7 +1,8 @@
 // Markdown rendering of a chart export: readable by a person and easy to paste into an AI assistant.
 import { ASPECTS, HOUSE_SYSTEM_LABELS, type HouseSystem } from '../astro/zodiac'
 import { DOMINANCE_DISCLAIMER, FAMILY_INFO } from '../content/dominance'
-import { FAMILIES, weightShares } from '../dominance/config'
+import { FAMILIES, weightShares, type Decay, type DominanceConfig, type Family } from '../dominance/config'
+import { familyBounds } from '../dominance/engine'
 import { bodyName, ELEMENT_NAMES, MODALITY_NAMES } from './chartExport'
 import type { ChartExport, ExportAspect, ExportDominance, ExportPoint } from './exportTypes'
 
@@ -49,7 +50,35 @@ function aspectRows(aspects: ExportAspect[], first: string, second: string) {
   )
 }
 
-/** Ranking table, contributions of each planet and dispositors of the dominance section. */
+const DECAY_NAMES: Readonly<Record<Decay, string>> = { linear: 'linéaire', step: 'aucune' }
+
+/** Scale of a profile: what turns the points of the contributions into the parts of the ranking table. */
+function scaleBlocks(config: DominanceConfig): string[] {
+  const shares = weightShares(config)
+  const aspectOrbs = ASPECTS.flatMap(({ id, name }) => {
+    const orb = config.aspects.types[id]?.orb ?? 0
+    return orb > 0 ? [`${name} ${orb}°`] : []
+  })
+  const orbs: Partial<Record<Family, [string, string]>> = {
+    angularity: [`${config.angularity.maxOrb}° autour de chaque angle`, DECAY_NAMES[config.angularity.decay]],
+    aspects: [aspectOrbs.join(', ') || 'aucun aspect compté', DECAY_NAMES[config.aspects.decay]],
+  }
+  return [
+    '### Barème du profil',
+    table(
+      ['Critère', 'Poids (%)', 'Plancher (points)', 'Plafond (points)', 'Orbes maximaux (angles, aspects)', 'Décroissance avec l’orbe'],
+      FAMILIES.map((f) => {
+        const { floor, cap } = familyBounds(config, f)
+        return [FAMILY_INFO[f].name, Number(shares[f].toFixed(2)), floor, cap, ...(orbs[f] ?? [null, null])]
+      }),
+    ),
+    'Part d’un critère = poids × (somme des points - plancher) / (plafond - plancher), ramenée entre 0 et le poids. '
+    + 'Décroissance linéaire : les points diminuent jusqu’à zéro à l’orbe maximal.',
+    'Les orbes de ce barème appartiennent au profil et ne dépendent pas des réglages d’affichage : les aspects comptés ici peuvent donc différer de ceux de la section « Aspects ».',
+  ]
+}
+
+/** Ranking table, scale of the profile, contributions of each planet and dispositors of the dominance section. */
 function dominanceBlocks(d: ExportDominance): string[] {
   const shares = weightShares(d.config)
   const weights = FAMILIES.map((f) => `${FAMILY_INFO[f].name.toLowerCase()} ${Math.round(shares[f])} %`).join(', ')
@@ -63,6 +92,7 @@ function dominanceBlocks(d: ExportDominance): string[] {
         p.rank, p.name, fixed(p.total, 2), ...FAMILIES.map((f) => fixed(p.families[f].weighted, 2)), ...d.presets.map((preset) => p.presetRanks[preset.id]),
       ]),
     ),
+    ...scaleBlocks(d.config),
     ...d.planets.map((p) => [
       `### ${p.rank}. ${p.name} (${fixed(p.total, 2)})`,
       p.contributions.length

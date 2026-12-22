@@ -124,6 +124,12 @@ describe('buildExport options', () => {
     expect(buildExport(input({ withPrompt: true })).prompt).toBe(AI_PROMPT)
   })
 
+  it('asks for a portrait of the person ahead of the numbered sections', () => {
+    const headings = AI_PROMPT.match(/^## .+$/gm)!
+    expect(headings.slice(0, 2)).toEqual(['## Portrait', '## 1. Vue d\'ensemble'])
+    expect(AI_PROMPT).toMatch(/N'invente ni fait biographique/)
+  })
+
   it('sends a prompt with the thirteen sections of the answer, its placeholders and its glyphs', () => {
     const sections = [...AI_PROMPT.matchAll(/^## (\d+)\. /gm)].map((match) => Number(match[1]))
     expect(sections).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])

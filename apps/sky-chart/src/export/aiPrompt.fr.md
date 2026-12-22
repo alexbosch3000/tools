@@ -74,6 +74,10 @@ Gabarit de réponse
 
 Deux phrases fixes : la lecture repose uniquement sur les données de l'export, sans recalcul ; l'astrologie est une tradition symbolique sans validation scientifique, cette lecture est une grille d'introspection et non un diagnostic.
 
+## Portrait
+
+Section sans numéro, obligatoire, placée avant toute analyse détaillée. Deux ou trois paragraphes rédigés, sans jargon, sans tableau ni figure, qui désignent la personne par son nom s'il est indiqué. Ils synthétisent son tempérament, sa manière de penser, de ressentir, d'agir et d'entrer en relation, ses forces et ses tensions. Appuie-toi sur les facteurs les plus marquants du thème, sans utiliser ceux que l'heure de naissance rend peu fiables (R5). Commence chaque paragraphe par « Hypothèse : » (F6). N'invente ni fait biographique, ni apparence physique, ni diagnostic.
+
 ## 1. Vue d'ensemble
 
 ### 1.1. Fiche signalétique
@@ -343,4 +347,4 @@ Un paragraphe de fil conducteur, puis une phrase fixe : la lecture dépend de la
 
 Fin du gabarit.
 
-Contrôle avant envoi (ne pas afficher) : 13 sections numérotées présentes ; 10 sous-sections planètes ; tous les tableaux obligatoires présents ; aucune valeur recalculée ; aucun tiret cadratin ou demi-cadratin ; figures V1 à V9 présentes et conformes aux valeurs de l'export ; chaque glyphe suivi de son nom ; aucun emoji ; chaque paragraphe interprétatif porte une étiquette F6.
+Contrôle avant envoi (ne pas afficher) : portrait présent avant la section 1 ; 13 sections numérotées présentes ; 10 sous-sections planètes ; tous les tableaux obligatoires présents ; aucune valeur recalculée ; aucun tiret cadratin ou demi-cadratin ; figures V1 à V9 présentes et conformes aux valeurs de l'export ; chaque glyphe suivi de son nom ; aucun emoji ; chaque paragraphe interprétatif porte une étiquette F6.

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { computeChart, DEFAULT_SETTINGS } from '../astro/chart'
 import { BODY_IDS } from '../astro/zodiac'
-import { DEFAULT_CONFIG } from '../dominance/config'
+import { DEFAULT_CONFIG, FAMILIES, PRESETS } from '../dominance/config'
 import { EXAMPLE_BIRTH, resolveBirth, type BirthInput } from '../state/birth'
 import { buildExport, type ExportInput } from './chartExport'
 import { escapeCell, toMarkdown } from './markdown'
@@ -138,6 +138,43 @@ describe('toMarkdown', () => {
     expect(markdown).toMatch(/^### 1\. \S+ \(\d+\.\d{2}\)$/m)
     expect(markdown).toMatch(/^- Angularité : /m)
     expect(markdown).toContain('### Dispositeurs (maîtrises traditionnelles)')
+  })
+
+  describe('scale of the profile', () => {
+    const scaleOf = (text: string) => {
+      const lines = text.slice(text.indexOf('### Barème du profil')).split('\n')
+      return lines.slice(4, 4 + FAMILIES.length).map((line) => line.slice(2, -2).split(' | '))
+    }
+
+    it.each(PRESETS)('gives what it takes to find every part again from the points: $label', (preset) => {
+      const data = buildExport({ ...base, dominance: preset })
+      const rows = scaleOf(toMarkdown(data))
+      for (const planet of data.dominance!.planets) {
+        FAMILIES.forEach((family, i) => {
+          const [weight, floor, cap] = rows[i].slice(1, 4).map(Number)
+          const points = planet.contributions.filter((c) => c.family === family).reduce((sum, c) => sum + c.points, 0)
+          const part = weight * Math.min(1, Math.max(0, (points - floor) / (cap - floor)))
+          expect(part, `${planet.name}, ${family}`).toBeCloseTo(planet.families[family].weighted, 2)
+        })
+      }
+    })
+
+    it('lists the orbs of the profile, whatever the orbs of the display', () => {
+      const settings = { ...DEFAULT_SETTINGS, orbFactor: 1.3 }
+      const wide = computeChart(resolved.utcMs, place, settings)
+      const rows = scaleOf(toMarkdown(buildExport({ ...base, settings, natal: wide, dominance: PRESETS[1] })))
+      expect(rows).toEqual([
+        ['Angularité', '30', '0', '15', '10° autour de chaque angle', 'linéaire'],
+        ['Aspects', '15', '0', '3', 'Conjonction 8°, Opposition 8°, Trigone 7°, Carré 7°, Sextile 5°', 'linéaire'],
+        ['Maîtrises', '25', '0', '20', '-', '-'],
+        ['Dignités', '30', '-15', '15', '-', '-'],
+      ])
+    })
+
+    it('says when a profile keeps its points up to the orb or counts no aspect', () => {
+      const dominance = { ...DEFAULT_CONFIG, aspects: { ...DEFAULT_CONFIG.aspects, decay: 'step' as const, types: { trine: { orb: 0, weight: 1 } } } }
+      expect(scaleOf(toMarkdown(buildExport({ ...base, dominance })))[1].slice(4)).toEqual(['aucun aspect compté', 'aucune'])
+    })
   })
 
   it('leaves the dominants out when no profile is given', () => {
