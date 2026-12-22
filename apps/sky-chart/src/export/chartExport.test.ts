@@ -125,6 +125,13 @@ describe('buildExport options', () => {
     expect(AI_PROMPT).toMatch(/dominantes.*sans recalculer ni modifier aucun score/)
   })
 
+  it('opens the reading with a portrait of the person, ahead of the detailed points', () => {
+    const points = AI_PROMPT.split('\n').filter((line) => /^\d+\)/.test(line))
+    expect(points.map((line) => Number.parseInt(line, 10))).toEqual([1, 2, 3, 4, 5, 6, 7])
+    expect(points[0]).toMatch(/^1\) en ouverture.*un portrait de la personne/)
+    expect(points[0]).toMatch(/n’invente ni fait biographique/)
+  })
+
   describe('dominants', () => {
     const data = buildExport(input({ dominance: DEFAULT_CONFIG }))
     const dominance = data.dominance!

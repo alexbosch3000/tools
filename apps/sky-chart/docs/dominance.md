@@ -211,7 +211,7 @@ Paris chart has a final dispositor with modern rulers, Uranus in Aquarius.
 |---|---|
 | *Dominantes* tab | Profile choice, weight sliders, rulership system, angle orb, orbs and points of each aspect; copy, download or import a profile as JSON. Planets as stacked bars (one segment per family, its share of the total) with a table view; contributions of the selected planet; the wheel with the orb zones around the angles; the dispositor graph (loops on top, chains below, final dispositor ringed) with the same facts as sentences; the ranks and scores under another profile. |
 | Export (`dominance`) | Profile, fingerprint and exact configuration; for each planet the total, the family scores, every contribution with its data (`evidence`) and its sentence (`text`), and its rank under each shipped profile (`presetRanks`); the dispositors; the warnings. Results are rounded to 4 decimals, the configuration is not, so it imports back with the same fingerprint. |
-| Analysis prompt | Point 6 asks the assistant to explain the ranking from the listed contributions, without recomputing or changing any score, and to say what depends on the weights. |
+| Analysis prompt | Point 7 asks the assistant to explain the ranking from the listed contributions, without recomputing or changing any score, and to say what depends on the weights. |
 
 ## 8. Limits
 
