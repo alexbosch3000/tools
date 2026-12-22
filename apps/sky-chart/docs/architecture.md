@@ -45,7 +45,7 @@ Non-goals: sidereal zodiac, asteroids and Chiron, predictions presented as facts
 | `src/dominance` | Pure dominance engine: profiles and their validation, the four scoring families, dispositors, ranking, layout of the dispositor graph, comparison of two results ([dominance.md](dominance.md)) | `astro` |
 | `src/state` | Birth input and validation, browser persistence, share link, time-travel model and its one React hook | `astro`, `dominance/config` |
 | `src/content` | French texts (meanings, lessons, glossary, explanations of the dominance rules), the 3D legend and the step explanations built from it, colour names | `astro`, `dominance` (types), `format`, `state` (types), `three/sceneAspects` |
-| `src/export` | The export data set and its dominance section, its Markdown writer, file names | `astro`, `dominance`, `content`, `state`, `format` |
+| `src/export` | The export data set and its dominance section, its Markdown writer, the AI prompt, file names | `astro`, `dominance`, `content`, `state`, `format` |
 | `src/wheel` | Geometry of the chart wheel (label spreading) | `astro` |
 | `src/three` | Three.js scenes: `SkyScene` (camera, controls, render loop, picking) assembled from layer builders (`skyLayers`, `skyOverlays`, `skyBodies`, `lines`), and `SolarScene`; pure geometry and selections (`geometry`, `sceneAspects`, `camera`) | `astro`, `content/legend`, `state` (types) |
 | `src/components` | React views and dialogs; no astronomy of their own | all of the above |
@@ -199,7 +199,7 @@ Unit tests run in Node with `TZ=UTC` and no network; `make ci` runs them with li
 | Texts | Colours named in the explanations match the legend; counts match what is drawn; whole-sign and polar cases |
 | Dignity tables | Terms cover each sign once with the Egyptian totals, faces follow the Chaldean order from Mars at 0° Aries, triplicity rulers by sect, known cases |
 | Dominance engine | Each family on synthetic charts and on two charts of the Swiss Ephemeris fixtures (angles, aspects, dispositor loops and mutual reception, domiciles by rulership system), bounds, weights, tie-break, determinism, monotony; results of three profiles on two charts compared with reviewed files (`src/dominance/fixtures`, never rewritten in CI); profile validation, fingerprint, graph layout, comparison |
-| Export | Data matches the chart, survives a JSON round trip, Markdown tables stay rectangular and escaped; the dialog includes the analysis prompt by default and the prompt opens with the portrait; the dominance section matches the engine and its profile imports back with the same fingerprint |
+| Export | Data matches the chart, survives a JSON round trip, Markdown tables stay rectangular and escaped; the dialog includes the analysis prompt by default; the prompt keeps its thirteen sections, placeholders and glyphs, names sections that exist, and leaves the data unchanged; the dominance section matches the engine and its profile imports back with the same fingerprint |
 | State | Validation of stored and shared data, time-travel arithmetic |
 
 The rendering test checks that layers are drawn, not that they are drawn in the right place: what can

@@ -122,14 +122,15 @@ describe('buildExport', () => {
 describe('buildExport options', () => {
   it('adds the analysis prompt on request', () => {
     expect(buildExport(input({ withPrompt: true })).prompt).toBe(AI_PROMPT)
-    expect(AI_PROMPT).toMatch(/dominantes.*sans recalculer ni modifier aucun score/)
   })
 
-  it('opens the reading with a portrait of the person, ahead of the detailed points', () => {
-    const points = AI_PROMPT.split('\n').filter((line) => /^\d+\)/.test(line))
-    expect(points.map((line) => Number.parseInt(line, 10))).toEqual([1, 2, 3, 4, 5, 6, 7])
-    expect(points[0]).toMatch(/^1\) en ouverture.*un portrait de la personne/)
-    expect(points[0]).toMatch(/n’invente ni fait biographique/)
+  it('sends a prompt with the thirteen sections of the answer, its placeholders and its glyphs', () => {
+    const sections = [...AI_PROMPT.matchAll(/^## (\d+)\. /gm)].map((match) => Number(match[1]))
+    expect(sections).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])
+    for (const text of ['<prénom>', '<signe>', '☉ Soleil', '♈ Bélier', '⚹ Sextile', '⚸ Lilith']) expect(AI_PROMPT, text).toContain(text)
+    expect(AI_PROMPT).toMatch(/^Tu es un astrologue pédagogue\./)
+    expect(AI_PROMPT).toBe(AI_PROMPT.trim())
+    expect(AI_PROMPT).not.toMatch(/[\u2013\u2014]/)
   })
 
   describe('dominants', () => {

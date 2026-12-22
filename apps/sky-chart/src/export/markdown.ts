@@ -80,7 +80,11 @@ export function toMarkdown(data: ChartExport): string {
   const section = (title: string, ...blocks: string[]) => out.push(`## ${title}`, ...blocks)
 
   out.push(`# Thème natal : ${birth.name.replace(/\s+/g, ' ').trim() || 'sans nom'}`)
-  if (data.prompt) section('Consigne', data.prompt)
+  // The prompt refers to the data by the name of this heading.
+  if (data.prompt) {
+    section('Consigne', data.prompt)
+    section('Données')
+  }
   out.push(`> Export généré le ${data.generatedAt} par Carte du ciel (sky-chart), format ${data.format} v${data.version}. Calculs effectués localement dans le navigateur.`)
 
   section(

@@ -6,6 +6,7 @@ import { DEFAULT_CONFIG } from '../dominance/config'
 import { EXAMPLE_BIRTH, resolveBirth, type BirthInput } from '../state/birth'
 import { buildExport, type ExportInput } from './chartExport'
 import { escapeCell, toMarkdown } from './markdown'
+import { AI_PROMPT } from './readingNotes'
 
 const resolved = resolveBirth(EXAMPLE_BIRTH)!
 const place = { lat: EXAMPLE_BIRTH.lat, lon: EXAMPLE_BIRTH.lon }
@@ -91,10 +92,32 @@ describe('toMarkdown', () => {
     expect(text.split('\n').find((line) => line.startsWith('| Lieu |'))).toBe('| Lieu | Paris \\| faux \\| |')
   })
 
-  it('opens with the analysis prompt when asked', () => {
-    const text = toMarkdown(buildExport({ ...base, withPrompt: true }))
-    expect(text).toMatch(/^## Consigne\n\nTu es un astrologue/m)
-    expect(markdown).not.toContain('## Consigne')
+  describe('analysis prompt', () => {
+    const cases: [string, Partial<ExportInput>][] = [
+      ['a full export', {}],
+      ['an export without dominants', { dominance: null }],
+      ['an unknown birth time', { birth: { ...EXAMPLE_BIRTH, timeUnknown: true } }],
+    ]
+
+    it.each(cases)('comes word for word between the title and unchanged data, for %s', (_, patch) => {
+      const without = toMarkdown(buildExport({ ...base, ...patch }))
+      const [title, ...data] = without.split('\n\n')
+      const text = toMarkdown(buildExport({ ...base, ...patch, withPrompt: true }))
+      expect(text).toBe([title, '## Consigne', AI_PROMPT, '## Données', ...data].join('\n\n'))
+      expect(text.match(/^## (Consigne|Données)$/gm)).toEqual(['## Consigne', '## Données'])
+    })
+
+    it('is left out, with its data heading, when not asked', () => {
+      expect(markdown).not.toMatch(/^## (Consigne|Données)$/m)
+    })
+
+    it('names sections that exist in the export', () => {
+      const text = toMarkdown(buildExport({ ...base, withPrompt: true }))
+      for (const title of ['Données', 'Figures et concentrations', 'Dominantes planétaires']) {
+        expect(AI_PROMPT, title).toContain(`« ${title} »`)
+        expect(text, title).toContain(`\n## ${title}\n`)
+      }
+    })
   })
 
   it('adds the displayed moment with the natal houses and its transit aspects', () => {
