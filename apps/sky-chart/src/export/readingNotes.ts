@@ -1,4 +1,5 @@
 // Texts shipped with every export: the reading conventions of the numbers and an optional analysis prompt.
+import aiPrompt from './aiPrompt.fr.md?raw'
 
 /** Conventions needed to read the numbers correctly; shipped inside every export. */
 export const READING_NOTES: readonly string[] = [
@@ -20,14 +21,9 @@ export const READING_NOTES: readonly string[] = [
   'L’astrologie est une tradition symbolique sans validation scientifique ; les significations ne figurent pas dans ce fichier.',
 ]
 
-export const AI_PROMPT = [
-  'Tu es un astrologue pédagogue. À partir uniquement des données ci-dessous (ne recalcule ni n’invente aucune position), propose une lecture structurée de ce thème :',
-  '1) en ouverture, avant toute analyse détaillée, un portrait de la personne (désignée par son nom s’il est indiqué) : deux ou trois paragraphes rédigés, sans jargon, qui synthétisent son tempérament, sa manière de penser, de ressentir, d’agir et d’entrer en relation, ses forces et ses tensions. Tire-le des facteurs les plus marquants du thème, sans t’appuyer sur ceux que l’heure de naissance rend peu fiables ; formule-le comme une hypothèse et n’invente ni fait biographique, ni apparence physique, ni diagnostic ;',
-  '2) le trio Soleil, Lune, Ascendant et le maître d’Ascendant ;',
-  '3) les équilibres (éléments, modes, hémisphères) et la phase lunaire ;',
-  '4) chaque planète par signe, maison, dignité et aspects serrés ;',
-  '5) les figures (grand trigone, carré en T, etc.) et les concentrations ;',
-  '6) les points d’attention, dont la fiabilité de l’heure de naissance ;',
-  '7) si la section des dominantes est présente : explique le classement à partir des contributions listées, sans recalculer ni modifier aucun score, et signale ce qui dépend des pondérations (rangs selon les autres profils).',
-  'Distingue ce que dit la tradition de ce qui relève de l’hypothèse, et rappelle que l’astrologie est une tradition symbolique.',
-].join('\n')
+/**
+ * Instructions for an AI assistant, with the fixed template of its answer. The file is sent as it is: its
+ * `<...>` placeholders are for the assistant, and it names sections of the Markdown export, so a renamed
+ * section must be renamed there too.
+ */
+export const AI_PROMPT = aiPrompt.trimEnd()
