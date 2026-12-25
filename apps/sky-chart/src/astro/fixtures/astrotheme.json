@@ -1,0 +1,127 @@
+[
+  {
+    "id": "lyon-1987", "utc": "1987-06-14T06:25:00Z", "lat": 45.75, "lon": 4.85,
+    "points": {
+      "sun": [82.683, 12], "moon": [296.667, 7], "mercury": [105.017, 12], "venus": [63.7, 11], "mars": [105.617, 12],
+      "jupiter": [23.267, 10], "saturn": [257.5, 5], "uranus": [264.817, 6], "neptune": [277.017, 6], "pluto": [217.467, 4],
+      "chiron": [82.217, 12], "node": [8.367, 10], "lilith": [96.133, 12], "fortune": [328.633, 8]
+    },
+    "cusps": [
+      114.65, 132.817, 154.667, 183.4, 220.917, 261.25, 294.65, 312.817, 334.667, 3.4, 40.917, 81.25
+    ],
+    "aspects": [
+      ["mercury", "conjunction", "mars", 0.6], ["saturn", "conjunction", "uranus", 7.317], ["mars", "conjunction", "asc", 9.033], ["mercury", "conjunction", "asc", 9.633],
+      ["moon", "opposition", "asc", 2.0], ["sun", "opposition", "uranus", 2.117], ["sun", "opposition", "saturn", 5.183], ["mercury", "opposition", "neptune", 8.0],
+      ["mars", "opposition", "neptune", 8.6], ["jupiter", "square", "asc", 1.383], ["moon", "square", "jupiter", 3.4], ["neptune", "square", "mc", 3.6],
+      ["mars", "square", "jupiter", 7.633], ["jupiter", "trine", "uranus", 1.55], ["jupiter", "trine", "saturn", 5.75], ["moon", "trine", "venus", 7.033],
+      ["mercury", "trine", "pluto", 7.55], ["mars", "trine", "pluto", 8.15], ["venus", "sextile", "mc", 0.3], ["neptune", "sextile", "pluto", 0.433],
+      ["sun", "sextile", "jupiter", 0.567], ["uranus", "quincunx", "asc", 0.15], ["mars", "quincunx", "saturn", 1.867], ["mercury", "quincunx", "saturn", 2.467],
+      ["sun", "sesquiquadrate", "pluto", 0.217], ["saturn", "biquintile", "asc", 1.15]
+    ]
+  },
+  {
+    "id": "brest-1962", "utc": "1962-11-03T22:40:00Z", "lat": 48.4, "lon": -4.4833,
+    "points": {
+      "sun": [221.033, 4], "moon": [294.317, 6], "mercury": [208.133, 4], "venus": [234.9, 4], "mars": [131.25, 1],
+      "jupiter": [332.867, 8], "saturn": [305.3, 6], "uranus": [154.667, 2], "neptune": [223.133, 4], "pluto": [161.717, 2],
+      "chiron": [336.233, 8], "node": [123.35, 12], "lilith": [216.333, 4], "fortune": [54.467, 10]
+    },
+    "cusps": [
+      127.733, 145.917, 168.983, 199.733, 238.45, 276.917, 307.733, 325.917, 348.983, 19.733, 58.45, 96.917
+    ],
+    "aspects": [
+      ["sun", "conjunction", "neptune", 2.1], ["mars", "conjunction", "asc", 3.517], ["uranus", "conjunction", "pluto", 7.05], ["jupiter", "opposition", "uranus", 1.783],
+      ["saturn", "opposition", "asc", 2.433], ["mars", "opposition", "saturn", 5.95], ["mercury", "opposition", "mc", 8.383], ["jupiter", "opposition", "pluto", 8.85],
+      ["sun", "square", "mars", 0.217], ["mars", "square", "neptune", 1.883], ["sun", "square", "asc", 3.283], ["moon", "square", "mercury", 3.817],
+      ["moon", "square", "mc", 4.567], ["neptune", "square", "asc", 5.4], ["sun", "square", "saturn", 5.733], ["mercury", "square", "saturn", 7.15],
+      ["mercury", "trine", "jupiter", 4.717], ["sun", "trine", "jupiter", 8.15], ["moon", "sextile", "venus", 0.583], ["sun", "sextile", "pluto", 0.683],
+      ["neptune", "sextile", "pluto", 1.4], ["sun", "sextile", "uranus", 6.367], ["saturn", "quincunx", "uranus", 0.617], ["mercury", "semisquare", "pluto", 1.4],
+      ["uranus", "sesquiquadrate", "mc", 0.067], ["moon", "sesquiquadrate", "pluto", 2.4], ["moon", "quintile", "neptune", 0.817], ["venus", "quintile", "pluto", 1.167],
+      ["sun", "quintile", "moon", 1.267], ["saturn", "biquintile", "pluto", 0.417], ["venus", "biquintile", "mc", 0.833], ["mars", "semisextile", "pluto", 0.467]
+    ]
+  },
+  {
+    "id": "rome-1975", "utc": "1975-03-21T04:10:00Z", "lat": 41.9, "lon": 12.4833,
+    "points": {
+      "sun": [359.933, 1], "moon": [94.15, 5], "mercury": [336.6, 1], "venus": [31.533, 2], "mars": [313.55, 12],
+      "jupiter": [0.6, 1], "saturn": [101.983, 5], "uranus": [211.683, 8], "neptune": [251.783, 9], "pluto": [188.117, 7],
+      "chiron": [22.533, 2], "node": [243.067, 9], "lilith": [359.5, 1], "fortune": [236.517, 9]
+    },
+    "cusps": [
+      330.733, 19.0, 51.133, 74.367, 95.0, 117.817, 150.733, 199.0, 231.133, 254.367, 275.0, 297.817
+    ],
+    "aspects": [
+      ["sun", "conjunction", "jupiter", 0.667], ["neptune", "conjunction", "mc", 2.583], ["mercury", "conjunction", "asc", 5.85], ["moon", "conjunction", "saturn", 7.833],
+      ["venus", "opposition", "uranus", 0.133], ["jupiter", "opposition", "pluto", 7.517], ["sun", "opposition", "pluto", 8.183], ["moon", "square", "jupiter", 3.55],
+      ["saturn", "square", "pluto", 3.867], ["moon", "square", "pluto", 3.95], ["sun", "square", "moon", 4.217], ["mercury", "square", "neptune", 5.183],
+      ["mercury", "square", "mc", 7.767], ["uranus", "trine", "asc", 0.933], ["moon", "trine", "mercury", 2.433], ["moon", "trine", "uranus", 2.467],
+      ["moon", "trine", "asc", 3.4], ["mercury", "trine", "uranus", 4.9], ["mercury", "trine", "saturn", 5.383], ["mars", "trine", "pluto", 5.433],
+      ["venus", "sextile", "asc", 0.783], ["mars", "sextile", "mc", 0.817], ["mars", "sextile", "neptune", 1.767], ["moon", "sextile", "venus", 2.6],
+      ["neptune", "sextile", "pluto", 3.65], ["mercury", "sextile", "venus", 5.05], ["saturn", "quincunx", "neptune", 0.2], ["jupiter", "quincunx", "uranus", 1.067],
+      ["mercury", "quincunx", "pluto", 1.517], ["mars", "quincunx", "saturn", 1.567], ["sun", "quincunx", "uranus", 1.75], ["saturn", "quincunx", "mc", 2.383],
+      ["sun", "semisquare", "mars", 1.367], ["venus", "sesquiquadrate", "mc", 2.167], ["jupiter", "semisextile", "asc", 0.133], ["sun", "semisextile", "asc", 0.8],
+      ["venus", "semisextile", "jupiter", 0.933], ["sun", "semisextile", "venus", 1.6]
+    ]
+  },
+  {
+    "id": "buenos-aires-1994", "utc": "1994-08-09T17:55:00Z", "lat": -34.6, "lon": -58.45,
+    "points": {
+      "sun": [136.917, 8], "moon": [167.55, 10], "mercury": [133.317, 8], "venus": [182.25, 10], "mars": [85.35, 6],
+      "jupiter": [216.9, 11], "saturn": [340.683, 3], "uranus": [293.45, 1], "neptune": [291.283, 1], "pluto": [235.283, 11],
+      "chiron": [160.717, 9], "node": [229.4, 11], "lilith": [27.917, 5], "fortune": [305.8, 2]
+    },
+    "cusps": [
+      275.15, 296.433, 319.417, 347.267, 21.933, 60.267, 95.15, 116.433, 139.417, 167.267, 201.933, 240.267
+    ],
+    "aspects": [
+      ["moon", "conjunction", "mc", 0.283], ["uranus", "conjunction", "neptune", 2.15], ["sun", "conjunction", "mercury", 3.583], ["saturn", "opposition", "mc", 6.583],
+      ["moon", "opposition", "saturn", 6.867], ["mars", "opposition", "asc", 9.8], ["venus", "square", "asc", 2.9], ["mercury", "square", "jupiter", 6.4],
+      ["venus", "square", "mars", 6.883], ["moon", "square", "mars", 7.783], ["moon", "trine", "neptune", 3.717], ["jupiter", "trine", "saturn", 3.767],
+      ["neptune", "trine", "mc", 4.0], ["moon", "trine", "uranus", 5.883], ["uranus", "trine", "mc", 6.167], ["jupiter", "sextile", "asc", 1.75],
+      ["uranus", "sextile", "pluto", 1.817], ["neptune", "sextile", "pluto", 3.983], ["saturn", "sextile", "asc", 5.517], ["mars", "quincunx", "pluto", 0.05],
+      ["mars", "quincunx", "uranus", 1.883], ["mercury", "quincunx", "saturn", 2.617], ["sun", "semisquare", "venus", 0.317], ["sun", "semisextile", "mc", 0.35],
+      ["sun", "semisextile", "moon", 0.633]
+    ]
+  },
+  {
+    "id": "new-jersey-2021", "utc": "2021-07-19T23:05:00Z", "lat": 40.8333, "lon": -74.1,
+    "points": {
+      "sun": [117.483, 7], "moon": [241.183, 11], "mercury": [103.567, 7], "venus": [147.517, 8], "mars": [143.8, 8],
+      "jupiter": [330.85, 2], "saturn": [311.167, 1], "uranus": [44.4, 4], "neptune": [353.05, 2], "pluto": [295.517, 1],
+      "chiron": [12.917, 3], "node": [69.8, 5], "lilith": [84.583, 6], "fortune": [41.367, 4]
+    },
+    "cusps": [
+      277.667, 318.6, 0.133, 32.3, 56.517, 77.033, 97.667, 138.6, 180.133, 212.3, 236.517, 257.033
+    ],
+    "aspects": [
+      ["venus", "conjunction", "mars", 3.7], ["sun", "opposition", "pluto", 1.967], ["venus", "opposition", "jupiter", 3.317], ["mercury", "opposition", "asc", 5.883],
+      ["mars", "opposition", "jupiter", 7.033], ["moon", "square", "jupiter", 0.333], ["saturn", "square", "uranus", 3.233], ["moon", "square", "venus", 3.65],
+      ["sun", "square", "mc", 4.8], ["pluto", "square", "mc", 6.783], ["moon", "square", "mars", 7.367], ["jupiter", "trine", "mc", 1.45],
+      ["sun", "trine", "moon", 3.683], ["sun", "trine", "neptune", 4.433], ["uranus", "trine", "asc", 6.717], ["moon", "trine", "neptune", 8.133],
+      ["mercury", "sextile", "uranus", 0.817], ["neptune", "sextile", "pluto", 2.467], ["venus", "sextile", "mc", 4.767], ["moon", "sextile", "pluto", 5.667],
+      ["mars", "quincunx", "neptune", 0.75], ["mars", "quincunx", "pluto", 1.7], ["venus", "quincunx", "pluto", 2.0], ["mercury", "quincunx", "saturn", 2.4],
+      ["mercury", "semisquare", "venus", 1.05], ["mars", "sesquiquadrate", "asc", 1.117], ["mercury", "sesquiquadrate", "jupiter", 2.267], ["moon", "sesquiquadrate", "mercury", 2.6],
+      ["sun", "quintile", "uranus", 1.067], ["sun", "semisextile", "venus", 0.033], ["moon", "semisextile", "mc", 1.1]
+    ]
+  },
+  {
+    "id": "tromso-1990", "utc": "1990-01-17T10:20:00Z", "lat": 69.6667, "lon": 18.9667,
+    "points": {
+      "sun": [297.05, 1], "moon": [191.133, 1], "mercury": [280.25, 1], "venus": [299.517, 1], "mars": [261.283, 1],
+      "jupiter": [93.15, 1], "saturn": [287.533, 1], "uranus": [276.717, 1], "neptune": [282.633, 1], "pluto": [227.467, 1],
+      "chiron": [102.733, 2], "node": [316.633, 1], "lilith": [220.817, 1], "fortune": [227.333, 1]
+    },
+    "cusps": [
+      121.417, 101.5, 104.183, 108.983, 118.7, 149.867, 301.417, 281.5, 284.183, 288.983, 298.7, 329.867
+    ],
+    "aspects": [
+      ["saturn", "conjunction", "mc", 1.433], ["mercury", "conjunction", "neptune", 2.383], ["sun", "conjunction", "venus", 2.467], ["mercury", "conjunction", "uranus", 3.517],
+      ["saturn", "conjunction", "neptune", 4.9], ["uranus", "conjunction", "neptune", 5.9], ["neptune", "conjunction", "mc", 6.333], ["mercury", "conjunction", "saturn", 7.283],
+      ["sun", "conjunction", "mc", 8.067], ["mercury", "conjunction", "mc", 8.717], ["sun", "conjunction", "saturn", 9.5], ["venus", "opposition", "asc", 1.883],
+      ["jupiter", "opposition", "uranus", 3.567], ["sun", "opposition", "asc", 4.367], ["mercury", "opposition", "jupiter", 7.1], ["jupiter", "opposition", "neptune", 9.483],
+      ["moon", "square", "mercury", 0.867], ["moon", "square", "neptune", 1.5], ["moon", "square", "uranus", 4.4], ["moon", "square", "saturn", 6.4],
+      ["moon", "square", "mc", 7.833], ["moon", "square", "jupiter", 7.983], ["saturn", "sextile", "pluto", 0.067], ["pluto", "sextile", "mc", 1.5],
+      ["neptune", "sextile", "pluto", 4.817], ["jupiter", "sesquiquadrate", "pluto", 0.667], ["venus", "quintile", "pluto", 0.05]
+    ]
+  }
+]

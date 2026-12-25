@@ -55,8 +55,8 @@ One commit per lot, each with its tests and its documentation, `make ci` passing
 
 ### Lot 0 - Reference charts
 
-- `src/astro/fixtures/market-charts.json`: the six fictitious charts, with the source, its settings, the coordinates it used, and the positions, houses and aspects it displayed. No interpretation text.
-- `src/astro/marketCharts.test.ts`: one table of tests per chart. Every accepted difference is written in the fixture with its reason, so that a new one fails.
+- `src/astro/fixtures/astrotheme.json`: the six fictitious charts, with the source, its settings, the coordinates it used, and the positions, houses and aspects it displayed. No interpretation text.
+- `src/astro/astrotheme.test.ts`: one table of tests per chart. Every accepted difference is named in the test with its reason, so that a new one fails.
 - `scripts/swisseph-fixtures.py` and `swisseph.json`: three polar instants with the Midheaven below the horizon, north and south, and the altitude of the Sun for every instant.
 
 | Chart (UTC) | Place | What it tests |
@@ -68,7 +68,7 @@ One commit per lot, each with its tests and its documentation, `make ci` passing
 | 2021-07-19 23:05 | New Jersey, 40°50' N 74°06' W | daylight time, coordinates typed by hand |
 | 1990-01-17 10:20 | Tromsø | polar circle, Midheaven at -1.75°, Sun at -0.61° |
 
-Tolerances: 1' for planets and Chiron (Astrotheme rounds, SkyChart truncates), 1.5' for the true Lilith after lot 3, 1' for angles and cusps when both use the same coordinates.
+Tolerances: 0.85' for planets, Chiron and the node (Astrotheme rounds to the minute), 1.5' for the true Lilith after lot 3, 1.25' for angles and cusps and 1.5' for orbs (the coordinates displayed are rounded too).
 
 ### Lot 1 - Horizon and sect (G1, G2)
 

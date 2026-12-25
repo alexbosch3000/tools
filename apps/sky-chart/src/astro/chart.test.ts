@@ -4,6 +4,7 @@ import { computeChart, DEFAULT_SETTINGS, isAboveHorizon, partOfFortune } from '.
 import { findAspects, findPatterns, type AspectPoint } from './aspects'
 import { balance, dignityOf, hemispheres, houseRulers, moonPhase, stelliums } from './analysis'
 import { ASPECTS, PLANET_IDS } from './zodiac'
+import reference from './fixtures/swisseph.json'
 
 const PARIS = { lat: 48.8566, lon: 2.3522 }
 const MILLENNIUM = Date.parse('2000-01-01T12:00:00Z')
@@ -43,6 +44,14 @@ describe('computeChart', () => {
     expect(h.above.length + h.below.length).toBe(10)
     expect(houseRulers(chart)).toHaveLength(12)
     expect(moonPhase(chart).waxing).toBe(false)
+  })
+})
+
+describe.each(reference)('horizon at $utc, latitude $lat', (ref) => {
+  const chart = computeChart(Date.parse(ref.utc), ref, DEFAULT_SETTINGS)
+
+  it('altitude of the Sun', () => {
+    expect(Math.abs(chart.points.sun.altitude - ref.sunAltitude)).toBeLessThan(0.02)
   })
 })
 
