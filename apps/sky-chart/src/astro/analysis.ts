@@ -1,6 +1,6 @@
 // Chart synthesis: element and modality balance, hemispheres, dignities, rulerships, lunar phase, stelliums.
 import { arc, signOf } from './angles'
-import type { Chart } from './chart'
+import { isAboveHorizon, type Chart } from './chart'
 import { houseOf } from './houses'
 import {
   EXALTATIONS, PLANET_IDS, SIGNS, type BodyId, type Element, type Modality, type PlanetId,
@@ -28,23 +28,25 @@ export function balance(chart: Chart): { elements: Weighted<Element>[]; modaliti
   return { elements, modalities }
 }
 
+/**
+ * Planets on each side of the horizon and of the meridian, read on the ecliptic like the houses: a planet of
+ * high latitude close to the horizon can have an altitude of the opposite sign.
+ */
 export interface Hemispheres {
-  /** Houses 7 to 12. */
   above: PlanetId[]
-  /** Houses 1 to 6. */
   below: PlanetId[]
-  /** Houses 10 to 3, around the Ascendant. */
+  /** From the Midheaven to the Imum Coeli through the Ascendant. */
   east: PlanetId[]
-  /** Houses 4 to 9, around the Descendant. */
+  /** From the Imum Coeli to the Midheaven through the Descendant. */
   west: PlanetId[]
 }
 
 export function hemispheres(chart: Chart): Hemispheres {
   const result: Hemispheres = { above: [], below: [], east: [], west: [] }
   for (const id of PLANET_IDS) {
-    const house = chart.points[id].house
-    ;(house >= 7 ? result.above : result.below).push(id)
-    ;(house >= 10 || house <= 3 ? result.east : result.west).push(id)
+    const { lon } = chart.points[id]
+    ;(isAboveHorizon(lon, chart.houses) ? result.above : result.below).push(id)
+    ;(arc(chart.houses.mc, lon) < 180 ? result.east : result.west).push(id)
   }
   return result
 }

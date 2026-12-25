@@ -75,6 +75,13 @@ describe('explainStep', () => {
     expect(explainStep(4, context).warnings).toEqual([])
   })
 
+  it('puts houses I to VI on the side of the horizon they are on, near the poles too', () => {
+    expect(explain(4)).toContain('les maisons I à VI sont sous l’horizon')
+    const tromso = computeChart(Date.UTC(1990, 0, 17, 10, 20), { lat: 69.6489, lon: 18.9551 }, DEFAULT_SETTINGS)
+    expect(explain(4, { chart: tromso })).toContain('les maisons I à VI sont au-dessus de l’horizon')
+    expect(explain(1, { chart: tromso })).toContain('c’est un thème nocturne')
+  })
+
   it('points to the legend in the free view', () => {
     expect(explain(6)).toContain('légende')
   })

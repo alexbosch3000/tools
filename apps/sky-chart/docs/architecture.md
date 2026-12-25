@@ -193,6 +193,7 @@ Unit tests run in Node with `TZ=UTC` and no network; `make ci` runs them with li
 | Ephemeris and houses | Reference values from the Swiss Ephemeris (`src/astro/fixtures/swisseph.json`, 1905 to 2029, both hemispheres, both polar circles) within 0.02° for planets and the altitude of the Sun, and 0.01° for houses; regenerated offline by `scripts/swisseph-fixtures.py` |
 | Comparison with Astrotheme | Six charts of fictitious people, copied by hand from the site (`src/astro/fixtures/astrotheme.json`): longitudes, cusps, houses and orbs. The accepted differences of convention are named in the test, any other one fails it |
 | Time zones | Historical offsets, daylight-saving gaps and overlaps, local mean time, with explicit zones |
+| Horizon and sect | The sect follows the altitude of the Sun at every reference instant, Midheaven below the horizon included; hemispheres do not depend on the house system |
 | Aspects, figures, analysis | Orbs, applying and separating, grand trine, T-square, grand cross, yod, dignities, balances |
 | Scene geometry | The ecliptic frame lands on the right directions; the cache check builds on first use; label anchors keep clear of bodies |
 | 3D rendering | In a real browser (software WebGL), each construction step draws the colours of its legend: equator, ring of signs, meridian, aspect chords. The test fails with the former cache bug that left the ecliptic undrawn |

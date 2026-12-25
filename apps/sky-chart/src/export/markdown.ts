@@ -181,10 +181,10 @@ export function toMarkdown(data: ChartExport): string {
     table(['Mode', 'Nombre', 'Astres'], Object.entries(balance.modalities).map(([k, v]) => [MODALITY_NAMES[k], v.count, list(v.members)])),
     `Mode dominant : ${balance.dominantModalities.map((k) => MODALITY_NAMES[k]).join(', ')}.`,
     table(['Hémisphère', 'Nombre', 'Planètes'], [
-      ['Au-dessus de l’horizon (maisons 7 à 12)', balance.hemispheres.above.length, list(balance.hemispheres.above)],
-      ['Au-dessous de l’horizon (maisons 1 à 6)', balance.hemispheres.below.length, list(balance.hemispheres.below)],
-      ['Est (maisons 10 à 3)', balance.hemispheres.east.length, list(balance.hemispheres.east)],
-      ['Ouest (maisons 4 à 9)', balance.hemispheres.west.length, list(balance.hemispheres.west)],
+      ['Au-dessus de l’horizon', balance.hemispheres.above.length, list(balance.hemispheres.above)],
+      ['Au-dessous de l’horizon', balance.hemispheres.below.length, list(balance.hemispheres.below)],
+      ['Est (côté Ascendant)', balance.hemispheres.east.length, list(balance.hemispheres.east)],
+      ['Ouest (côté Descendant)', balance.hemispheres.west.length, list(balance.hemispheres.west)],
     ]),
   )
 

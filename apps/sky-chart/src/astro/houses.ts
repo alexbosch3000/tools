@@ -12,6 +12,8 @@ export interface Houses {
   mc: number
   /** Right ascension of the Midheaven (local apparent sidereal time), degrees. */
   armc: number
+  /** False only inside the polar circles, at the hours when the culminating degree stays below the horizon. */
+  mcAboveHorizon: boolean
 }
 
 const EPS = 1e-10
@@ -113,6 +115,12 @@ export function isPolar(latitude: number, obliquity: number): boolean {
   return Math.abs(latitude) >= 90 - obliquity
 }
 
+/** A degree crossing the meridian on the side of the Midheaven is 90° minus its distance to the zenith high. */
+function isMidheavenAboveHorizon(mc: number, latitude: number, obliquity: number): boolean {
+  const declination = asind(sind(obliquity) * sind(mc))
+  return Math.abs(latitude - declination) < 90
+}
+
 /** True when the cusps follow the zodiac in order, each house narrower than a half circle. */
 function isOrdered(cusps: readonly number[]): boolean {
   let total = 0
@@ -128,8 +136,8 @@ export function computeHouses(system: HouseSystem, armc: number, latitude: numbe
   const polar = isPolar(latitude, obliquity)
   const mc = midheaven(armc, obliquity)
   let asc = ascendant(armc, latitude, obliquity)
-  // Inside the polar circles the formula may return the descending point: keep the Ascendant east of
-  // the meridian, i.e. less than 180 degrees after the Midheaven (Swiss Ephemeris convention).
+  // Inside the polar circles the formula may return the setting point. The rising one is east of the
+  // meridian, i.e. less than 180 degrees after the Midheaven, even when the Midheaven is below the horizon.
   if (polar && diff180(mc, asc) < 0) asc = norm360(asc + 180)
   const asc1 = (x: number, f: number) => obliqueAscensionToLongitude(x, f, obliquity)
   let used: HouseSystem = system
@@ -186,7 +194,10 @@ export function computeHouses(system: HouseSystem, armc: number, latitude: numbe
     used = 'porphyry'
     cusps = porphyry(asc, mc)
   }
-  return { system: used, requested: system, cusps, asc, mc, armc: norm360(armc) }
+  return {
+    system: used, requested: system, cusps, asc, mc, armc: norm360(armc),
+    mcAboveHorizon: isMidheavenAboveHorizon(mc, latitude, obliquity),
+  }
 }
 
 /** Below this distance in degrees, a body is reported as close to a cusp: conventions then differ between programs. */

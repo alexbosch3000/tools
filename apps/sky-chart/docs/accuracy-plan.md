@@ -72,10 +72,10 @@ Tolerances: 0.85' for planets, Chiron and the node (Astrotheme rounds to the min
 
 ### Lot 1 - Horizon and sect (G1, G2)
 
-- `chart.ts`: `isDay` is the Sun's geometric altitude above 0°, already computed for each point. No refraction: the angles do not take it either.
-- `chart.ts`: `isAboveHorizon` also takes the side of the horizon the Midheaven is on. This rule gives the right sect for all 585 polar charts.
+- `houses.ts`: the houses say whether the Midheaven is above the horizon.
+- `chart.ts`: `isAboveHorizon` takes that side into account. This rule gives the right sect for all 585 polar charts. No refraction: the angles do not take it either.
 - `analysis.ts`: `hemispheres` separates planets by the Ascendant-Descendant and Midheaven-Imum Coeli axes, not by house numbers. Nothing changes for the quadrant systems outside the polar circles.
-- Texts that state "houses 7 to 12 are above the horizon": `markdown.ts`, `steps.ts`, `meanings.ts`, `lessons.ts`, and the prompt if it says so.
+- Texts that state "houses 7 to 12 are above the horizon": `markdown.ts`, `steps.ts`, `meanings.ts`. The lesson keeps the general case.
 
 Accepted when:
 

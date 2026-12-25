@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { computeChart, DEFAULT_SETTINGS, isAboveHorizon, partOfFortune } from './chart'
 import { findAspects, findPatterns, type AspectPoint } from './aspects'
 import { balance, dignityOf, hemispheres, houseRulers, moonPhase, stelliums } from './analysis'
-import { ASPECTS, PLANET_IDS } from './zodiac'
+import { ASPECTS, HOUSE_SYSTEMS, PLANET_IDS } from './zodiac'
 import reference from './fixtures/swisseph.json'
 
 const PARIS = { lat: 48.8566, lon: 2.3522 }
@@ -52,6 +52,21 @@ describe.each(reference)('horizon at $utc, latitude $lat', (ref) => {
 
   it('altitude of the Sun', () => {
     expect(Math.abs(chart.points.sun.altitude - ref.sunAltitude)).toBeLessThan(0.02)
+  })
+
+  it('sect and Part of Fortune follow the Sun, wherever the Midheaven is', () => {
+    expect(chart.isDay).toBe(ref.sunAltitude > 0)
+    const { sun, moon, fortune } = chart.points
+    expect(fortune.lon).toBeCloseTo(partOfFortune(chart.houses.asc, sun.lon, moon.lon, ref.sunAltitude > 0), 9)
+  })
+
+  it('separates the planets by the horizon and the meridian, whatever the house system', () => {
+    const expected = hemispheres(chart)
+    // The Sun is on the ecliptic, so its altitude tells its side exactly.
+    expect(expected.above.includes('sun')).toBe(ref.sunAltitude > 0)
+    for (const houseSystem of HOUSE_SYSTEMS) {
+      expect(hemispheres(computeChart(Date.parse(ref.utc), ref, { ...DEFAULT_SETTINGS, houseSystem })), houseSystem).toEqual(expected)
+    }
   })
 })
 
@@ -108,9 +123,11 @@ describe('dignities and points', () => {
     expect(partOfFortune(10, 100, 130, false)).toBe(340)
   })
 
-  it('tells whether a longitude is above the horizon', () => {
-    expect(isAboveHorizon(280, 10)).toBe(true)
-    expect(isAboveHorizon(100, 10)).toBe(false)
+  it('tells whether a longitude is above the horizon, on the side of the Midheaven or opposite to it', () => {
+    expect(isAboveHorizon(280, { asc: 10, mcAboveHorizon: true })).toBe(true)
+    expect(isAboveHorizon(100, { asc: 10, mcAboveHorizon: true })).toBe(false)
+    expect(isAboveHorizon(280, { asc: 10, mcAboveHorizon: false })).toBe(false)
+    expect(isAboveHorizon(100, { asc: 10, mcAboveHorizon: false })).toBe(true)
   })
 
   it('finds stelliums', () => {

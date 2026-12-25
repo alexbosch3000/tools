@@ -11,6 +11,7 @@ export const READING_NOTES: readonly string[] = [
   'Chiron vient d’une table de positions JPL Horizons (NASA) interpolée ; ses aspects prennent les orbes réduits des points calculés (×0,6).',
   'Un astre est rétrograde quand sa vitesse en longitude est négative. Les points calculés (nœud, Lilith, Part de Fortune) ne sont jamais déclarés rétrogrades.',
   'Les maisons sont celles du système indiqué ; Placidus et Koch sont remplacés par Porphyre au-delà des cercles polaires (champ housesUsed).',
+  'Les hémisphères se lisent sur l’écliptique, comme les maisons : un astre de forte latitude proche de l’horizon peut avoir une hauteur (`altitude`) de signe contraire. La secte suit le Soleil : diurne quand il est au-dessus de l’horizon géométrique, sans réfraction.',
   'L’orbe d’un aspect est l’écart à l’angle exact, en degrés ; « appliquant » signifie que l’astre le plus rapide se rapproche de l’angle exact, « séparant » qu’il s’en éloigne.',
   'Orbes par défaut : conjonction et opposition 8°, trigone et carré 7°, sextile 5° ; +2° avec le Soleil ou la Lune pour les aspects majeurs (+1° pour le sextile) ; ×0,6 avec les points calculés et les angles ; multipliés par le facteur d’orbes du réglage.',
   'La Part de Fortune vaut Ascendant + Lune - Soleil de jour, Ascendant + Soleil - Lune de nuit.',
