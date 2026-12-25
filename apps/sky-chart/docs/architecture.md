@@ -213,6 +213,7 @@ picture is still checked by eye (camera presets, the solar view, mobile) before 
 - Legal time before 1970 depends on the browser's IANA database; the form shows the UT instant and offers a manual offset.
 - Files stay small by rule: the largest ones (`SkyScene`, `EvolutionView`, `chartExport`) are about as long as the largest of the other apps (about 340 lines). A new layer goes into its own builder, not into `SkyScene`.
 - Dominance scores rank planets under explicit weights; they are not validated against anything and the interface says so. The method and its limits are in [dominance.md](dominance.md).
+- Measured gaps with the reference tools and the order in which to correct them: [accuracy-plan.md](accuracy-plan.md).
 - Possible next steps: progressions and solar returns, synastry (two charts), a printable report, a worker for the evolution scans.
 
 ## Sources
