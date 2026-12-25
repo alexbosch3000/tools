@@ -214,6 +214,8 @@ describe('buildExport options', () => {
     expect(data.events).toHaveLength(events.length)
     for (const e of data.events!) {
       expect(e.utc).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)
+      expect(e.precision).toMatch(/^(hour|day)$/)
+      expect(e.local).toMatch(e.precision === 'hour' ? /, vers \d{1,2} h$/ : /\d{4}$/)
       expect(e.description.length).toBeGreaterThan(5)
       expect(e.description).not.toMatch(/undefined|NaN/)
     }

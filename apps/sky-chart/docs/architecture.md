@@ -133,7 +133,7 @@ description cannot guarantee.
 |---|---|---|
 | Birth input | name, local date and time, time known or not, place label, latitude, longitude, zone mode (IANA, manual offset or local mean time) | `localStorage`, share link |
 | Chart | UTC instant, place, sky (sidereal time, obliquity), houses (cusps, angles, system used), points (longitude, latitude, speed, house, altitude...), aspects with orb and phase, figures | memory only: recomputed on demand |
-| Preferences | house system, node type, orb factor, aspects, displayed bodies, wheel orientation, 3D layers, latitude exaggeration, dominance profile and the profile compared with | `localStorage` |
+| Preferences | house system, node type, orb set and factor, aspects, displayed bodies, wheel orientation, 3D layers, latitude exaggeration, dominance profile and the profile compared with | `localStorage` |
 | Dominance profile | versioned (`format: "sky-chart-dominance-config"`, `version: 1`): id, label, version, rulership system, family weights and the parameters of each family; no birth data. A fingerprint (FNV-1a of the canonical JSON, without id, label and version) identifies the parameters | `localStorage`, file chosen by the user |
 | Export | versioned data set (`format: "sky-chart-export"`, `version: 1`) with the reading conventions inside; optional dominance section (profile, ranking, contributions, dispositors, rank under each shipped profile) | file chosen by the user |
 
@@ -190,8 +190,10 @@ Unit tests run in Node with `TZ=UTC` and no network; `make ci` runs them with li
 
 | Area | What is checked |
 |---|---|
-| Ephemeris and houses | Reference values from the Swiss Ephemeris (`src/astro/fixtures/swisseph.json`, 1905 to 2029, both hemispheres, a place inside the Arctic Circle) within 0.02° for planets and 0.01° for houses; regenerated offline by `scripts/swisseph-fixtures.py` |
+| Ephemeris and houses | Reference values from the Swiss Ephemeris (`src/astro/fixtures/swisseph.json`, 1905 to 2029, both hemispheres, both polar circles) within 0.02° for planets and the altitude of the Sun, and 0.01° for houses; regenerated offline by `scripts/swisseph-fixtures.py` |
+| Comparison with Astrotheme | Six charts of fictitious people, copied by hand from the site (`src/astro/fixtures/astrotheme.json`): longitudes, cusps, houses, orbs, and the list of aspects with the orb set of the site. The accepted differences of convention are named in the test, any other one fails it |
 | Time zones | Historical offsets, daylight-saving gaps and overlaps, local mean time, with explicit zones |
+| Horizon and sect | The sect follows the altitude of the Sun at every reference instant, Midheaven below the horizon included; hemispheres do not depend on the house system |
 | Aspects, figures, analysis | Orbs, applying and separating, grand trine, T-square, grand cross, yod, dignities, balances |
 | Scene geometry | The ecliptic frame lands on the right directions; the cache check builds on first use; label anchors keep clear of bodies |
 | 3D rendering | In a real browser (software WebGL), each construction step draws the colours of its legend: equator, ring of signs, meridian, aspect chords. The test fails with the former cache bug that left the ecliptic undrawn |
@@ -209,10 +211,11 @@ picture is still checked by eye (camera presets, the solar view, mobile) before 
 ## 9. Limits and possible evolutions
 
 - Tropical zodiac and geocentric positions only; Placidus and Koch are undefined inside the polar circles (Porphyry is used and the interface says so).
-- The true Lilith depends on the Moon's instantaneous velocity, which a truncated lunar theory gives less precisely: 3' from the Swiss Ephemeris in general, 12' at most. The mean Lilith, the default, is not affected.
+- The true Lilith depends on the Moon's instantaneous distance and velocity, which a truncated lunar theory gives less precisely: 0.7' from the Swiss Ephemeris in general, 4' at most. The mean Lilith, the default, is not affected.
 - Legal time before 1970 depends on the browser's IANA database; the form shows the UT instant and offers a manual offset.
 - Files stay small by rule: the largest ones (`SkyScene`, `EvolutionView`, `chartExport`) are about as long as the largest of the other apps (about 340 lines). A new layer goes into its own builder, not into `SkyScene`.
 - Dominance scores rank planets under explicit weights; they are not validated against anything and the interface says so. The method and its limits are in [dominance.md](dominance.md).
+- Measured gaps with the reference tools and the order in which to correct them: [accuracy-plan.md](accuracy-plan.md).
 - Possible next steps: progressions and solar returns, synastry (two charts), a printable report, a worker for the evolution scans.
 
 ## Sources

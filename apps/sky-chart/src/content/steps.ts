@@ -79,12 +79,13 @@ export function explainStep(step: number, { chart, bodies, latitudeScale, transi
       const max = Math.max(...counts.map((c) => c.length))
       const busiest = counts.map((c, i) => ({ c, i })).filter((x) => x.c.length === max && max > 0)
       const system = chart.houses.system
+      const side = chart.houses.mcAboveHorizon ? 'sous' : 'au-dessus de'
       paragraphs.push(
         `Les maisons découpent le ciel local en 12 secteurs numérotés dans le plan de l’écliptique (système ${HOUSE_SYSTEM_LABELS[system]}). `
         + `Leur teinte regroupe les quadrants : ${QUADRANT_LABELS.join(', ')}. `
         + (system === 'wholeSign'
-          ? 'Chaque maison est un signe entier : la maison I est le signe de l’Ascendant, et les maisons I à VI sont à peu près sous l’horizon.'
-          : 'La maison I commence à l’Ascendant ; les maisons I à VI sont sous l’horizon.'),
+          ? `Chaque maison est un signe entier : la maison I est le signe de l’Ascendant, et les maisons I à VI sont à peu près ${side} l’horizon.`
+          : `La maison I commence à l’Ascendant ; les maisons I à VI sont ${side} l’horizon.`),
       )
       if (busiest.length > 0) {
         paragraphs.push(`Maison la plus occupée : ${busiest.map((x) => `${roman(x.i + 1)} (${list(x.c.map((id) => BODIES[id].name))})`).join(' ; ')}.`)

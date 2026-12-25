@@ -27,7 +27,7 @@ The time bar moves the displayed moment by steps (minute to year), plays it forw
 
 Birth input: *Nouveau thème* opens a blank form (the summary in the header edits the current birth instead); place search over GeoNames (cities over 15,000 inhabitants worldwide, over 1,000 in French-speaking countries) or coordinates (`48.85, 2.35`, `48°51'N 2°21'E`); time zone detected from the coordinates, historical IANA offsets with daylight-saving gaps and overlaps reported, manual UTC offset or local mean time when the database is wrong for the period.
 
-Settings: house system (Placidus, Koch, Porphyry, Regiomontanus, Campanus, equal, whole sign), true or mean node, mean or true Lilith, displayed bodies and points (planets, Chiron, node, Lilith, Part of Fortune), aspects and orb tolerance, wheel orientation, 3D layers and latitude exaggeration.
+Settings: house system (Placidus, Koch, Porphyry, Regiomontanus, Campanus, equal, whole sign), true or mean node, mean or true Lilith, displayed bodies and points (planets, Chiron, node, Lilith, Part of Fortune), aspects, orb set (SkyChart's own or the table Astrotheme publishes) and tolerance, wheel orientation, 3D layers and latitude exaggeration.
 
 ## Usage
 
@@ -81,13 +81,16 @@ The same site is published on GitHub Pages (https://alexbosch3000.github.io/tool
 
 | Quantity | Source | Checked against the Swiss Ephemeris |
 |---|---|---|
-| Sun, Moon, planets (apparent geocentric, true ecliptic of date) | [Astronomy Engine](https://github.com/cosinekitty/astronomy) (VSOP87, Brown lunar theory, Pluto by numerical integration) | within 0.02° |
-| True node (osculating), mean node, mean Lilith (mean apogee projected on the ecliptic) | Lunar state vector; Meeus, *Astronomical Algorithms* | within 0.05°, 0.01°, 0.05° |
-| True Lilith (apogee of the osculating lunar orbit) | Lunar state vector of Astronomy Engine | median 0.05°, maximum 0.2° over 400 instants from 1900 to 2030: the osculating apogee magnifies the small velocity errors of a truncated lunar theory, so sites that use the full Swiss Ephemeris can show a few arcminutes more or less |
+| Sun, Moon, planets (apparent geocentric, true ecliptic of date) | [Astronomy Engine](https://github.com/cosinekitty/astronomy) (VSOP87, Brown lunar theory, Pluto by numerical integration) | within 0.33' (0.006°) |
+| True node (osculating), mean node, mean Lilith (mean apogee projected on the ecliptic) | Lunar state vector; Meeus, *Astronomical Algorithms*, with nutation | within 0.7', 0.01', 0.02' |
+| True Lilith (apogee of the osculating lunar orbit) | Lunar state vector of Astronomy Engine, its distance scaled to JPL DE421 | median 0.7', maximum 3.7' (0.5' and 3.9' against DE421 itself): the osculating apogee magnifies the small differences between lunar theories, so sites can show an arcminute or two more or less |
 | Chiron | [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) table every 10 days, cubic interpolation | within 0.0005° of Horizons between the table rows (not in the Swiss Ephemeris fixtures) |
-| Ascendant, Midheaven, cusps of every house system | Formulas of the Swiss Ephemeris, ported | within 0.01° |
+| Ascendant, Midheaven, cusps of every house system | Formulas of the Swiss Ephemeris, ported | within 0.05' (0.001°) |
+| Dates of events | Search on the longitudes above | Written to the minute, to the hour or as a date alone, from the speed of the body at that moment. Median and largest gap: 0.3 and 9 minutes, 5 and 54 minutes, half an hour and 8 hours (Neptune) |
 
-The reference values in [`src/astro/fixtures/swisseph.json`](src/astro/fixtures/swisseph.json) cover 1905 to 2029 and both hemispheres, including a place inside the Arctic Circle. They were produced with pyswisseph 2.10.3.2 by [`scripts/swisseph-fixtures.py`](scripts/swisseph-fixtures.py), an offline tool that CI does not run: `uv run --no-project --with pyswisseph==2.10.3.2 python scripts/swisseph-fixtures.py > src/astro/fixtures/swisseph.json` regenerates the file identically.
+Gaps are the largest ones over 3,000 random charts from 1900 to 2030, 585 of them inside the polar circles, and over 2,800 events for the dates.
+
+The reference values in [`src/astro/fixtures/swisseph.json`](src/astro/fixtures/swisseph.json) cover 1905 to 2029 and both hemispheres, including both polar circles. They were produced with pyswisseph 2.10.3.2 by [`scripts/swisseph-fixtures.py`](scripts/swisseph-fixtures.py), an offline tool that CI does not run: `uv run --no-project --with pyswisseph==2.10.3.2 python scripts/swisseph-fixtures.py > src/astro/fixtures/swisseph.json` regenerates the file identically. Six charts of fictitious people copied by hand from Astrotheme ([`src/astro/fixtures/astrotheme.json`](src/astro/fixtures/astrotheme.json)) check the same quantities against a site in wide use.
 
 Limits:
 

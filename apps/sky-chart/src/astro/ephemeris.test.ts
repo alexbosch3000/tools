@@ -7,11 +7,10 @@ import reference from './fixtures/swisseph.json'
 
 /** Astronomy Engine is accurate to about one arcminute: 0.02 degree leaves room for both models. */
 const PLANET_TOLERANCE = 0.02
-/**
- * The osculating apogee magnifies small differences in the Moon's velocity between lunar theories.
- * Measured against the Swiss Ephemeris at 400 instants from 1900 to 2030: median 0.05, maximum 0.2 degree.
- */
-const TRUE_LILITH_TOLERANCE = 0.15
+/** Mean points are polynomials of time: both libraries evaluate the same ones, nutation included. */
+const MEAN_POINT_TOLERANCE = 0.0005
+/** The osculating apogee magnifies small differences between lunar theories, here and in the reference. */
+const TRUE_LILITH_TOLERANCE = 0.07
 
 describe.each(reference)('sky at $utc', (ref) => {
   const sky = computeSky(Date.parse(ref.utc), 'true')
@@ -31,12 +30,13 @@ describe.each(reference)('sky at $utc', (ref) => {
 
   it('mean node', () => {
     const mean = computeSky(Date.parse(ref.utc), 'mean').node
-    expect(Math.abs(diff180(ref.bodies.meanNode.lon, mean.lon))).toBeLessThan(0.01)
+    expect(Math.abs(diff180(ref.bodies.meanNode.lon, mean.lon))).toBeLessThan(MEAN_POINT_TOLERANCE)
     expect(mean.speed).toBeCloseTo(ref.bodies.meanNode.speed, 3)
   })
 
   it('mean Lilith (lunar apogee)', () => {
-    expect(Math.abs(diff180(ref.bodies.lilith.lon, sky.lilith.lon))).toBeLessThan(0.05)
+    expect(Math.abs(diff180(ref.bodies.lilith.lon, sky.lilith.lon))).toBeLessThan(MEAN_POINT_TOLERANCE)
+    expect(Math.abs(ref.bodies.lilith.lat - sky.lilith.lat)).toBeLessThan(MEAN_POINT_TOLERANCE)
   })
 
   it('true Lilith (osculating lunar apogee)', () => {

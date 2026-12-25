@@ -1,5 +1,6 @@
 // Shape of the chart export: the data set written as JSON and rendered as Markdown.
-import type { SkyEvent } from '../astro/timeline'
+import type { OrbSetId } from '../astro/orbs'
+import type { EventPrecision, SkyEvent } from '../astro/timeline'
 import type { DominanceConfig, Family } from '../dominance/config'
 import type { Evidence, RuleId } from '../dominance/contributions'
 
@@ -65,6 +66,8 @@ export interface ExportMoment {
 export interface ExportEvent {
   utc: string
   local: string
+  /** How finely the time is known; `local` is written accordingly, `utc` keeps the calculated instant. */
+  precision: EventPrecision
   kind: SkyEvent['kind']
   description: string
 }
@@ -131,6 +134,8 @@ export interface ChartExport {
     housesUsed: string
     nodeType: string
     lilithType: string
+    /** Table of orbs, `skychart` or `astrotheme`, before the factor. */
+    orbSet: OrbSetId
     orbFactor: number
     aspects: string[]
     bodies: string[]

@@ -179,6 +179,14 @@ describe('toMarkdown', () => {
     })
   })
 
+  it('names the orb set in use, in the data and in the text', () => {
+    const settings = { ...DEFAULT_SETTINGS, orbSet: 'astrotheme' as const }
+    const data = buildExport({ ...base, settings, natal: computeChart(resolved.utcMs, place, settings) })
+    expect(data.settings.orbSet).toBe('astrotheme')
+    expect(toMarkdown(data)).toContain('| Jeu d’orbes | Astrothème |')
+    expect(toMarkdown(buildExport(base))).toContain('| Jeu d’orbes | SkyChart |')
+  })
+
   it('leaves the dominants out when no profile is given', () => {
     expect(toMarkdown(buildExport({ ...base, dominance: null }))).not.toContain('Dominantes planétaires')
   })

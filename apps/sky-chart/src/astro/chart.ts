@@ -3,6 +3,7 @@ import { arc, asind, atan2d, cosd, norm360, signOf, sind } from './angles'
 import { findAspects, findCrossAspects, findPatterns, type Aspect, type AspectPoint, type Pattern } from './aspects'
 import { computeSky, type LilithType, type NodeType, type SkyState } from './ephemeris'
 import { computeHouses, houseOf, localSiderealDegrees, type Houses } from './houses'
+import type { OrbSetId } from './orbs'
 import { ASPECTS, BODIES, PLANET_IDS, type AspectId, type BodyId, type HouseSystem } from './zodiac'
 
 export interface GeoPlace {
@@ -16,6 +17,7 @@ export interface ChartSettings {
   houseSystem: HouseSystem
   nodeType: NodeType
   lilithType: LilithType
+  orbSet: OrbSetId
   orbFactor: number
   aspects: readonly AspectId[]
 }
@@ -24,6 +26,7 @@ export const DEFAULT_SETTINGS: ChartSettings = {
   houseSystem: 'placidus',
   nodeType: 'true',
   lilithType: 'mean',
+  orbSet: 'skychart',
   orbFactor: 1,
   aspects: ASPECTS.filter((a) => a.major).map((a) => a.id),
 }
@@ -79,9 +82,14 @@ export function partOfFortune(asc: number, sun: number, moon: number, isDay: boo
   return norm360(isDay ? asc + moon - sun : asc + sun - moon)
 }
 
-/** The Sun is above the horizon when it lies on the half of the ecliptic from the Descendant to the Ascendant. */
-export function isAboveHorizon(lon: number, asc: number): boolean {
-  return arc(norm360(asc + 180), lon) < 180
+/**
+ * Whether a degree of the ecliptic is above the horizon: the horizon cuts the ecliptic at the Ascendant and
+ * the Descendant, and the half that holds the Midheaven is the upper one, except at polar latitudes when
+ * the Midheaven itself is below the horizon.
+ */
+export function isAboveHorizon(lon: number, houses: Pick<Houses, 'asc' | 'mcAboveHorizon'>): boolean {
+  const onMidheavenSide = arc(norm360(houses.asc + 180), lon) < 180
+  return onMidheavenSide === houses.mcAboveHorizon
 }
 
 export function aspectPoints(chart: Chart, ids: readonly BodyId[], withAngles: boolean): AspectPoint[] {
@@ -107,7 +115,7 @@ export function computeChart(utcMs: number, place: GeoPlace, settings: ChartSett
   const lst = localSiderealDegrees(sky.gast, place.lon)
   const own = computeHouses(settings.houseSystem, lst, place.lat, sky.obliquity)
   const houses = houseSource ?? own
-  const isDay = isAboveHorizon(sky.planets.sun.lon, own.asc)
+  const isDay = isAboveHorizon(sky.planets.sun.lon, own)
   const fortune = partOfFortune(own.asc, sky.planets.sun.lon, sky.planets.moon.lon, isDay)
 
   const raw: Record<BodyId, { lon: number; lat: number; speed: number; dist: number }> = {
@@ -133,10 +141,10 @@ export function computeChart(utcMs: number, place: GeoPlace, settings: ChartSett
 
   const chart: Chart = { utcMs, place, settings, sky, houses, points, isDay, aspects: [], patterns: [] }
   const ids: BodyId[] = [...PLANET_IDS, 'chiron', 'node', 'lilith', 'fortune']
-  chart.aspects = findAspects(aspectPoints(chart, ids, true), { aspects: settings.aspects, orbFactor: settings.orbFactor })
+  chart.aspects = findAspects(aspectPoints(chart, ids, true), settings)
   const patternAspects = findAspects(aspectPoints(chart, PLANET_IDS, false), {
+    ...settings,
     aspects: ['conjunction', 'opposition', 'trine', 'square', 'sextile', 'quincunx'],
-    orbFactor: settings.orbFactor,
   })
   chart.patterns = findPatterns(PLANET_IDS, patternAspects)
   return chart
@@ -148,6 +156,6 @@ export function transitAspects(transit: Chart, natal: Chart, settings: ChartSett
   return findCrossAspects(
     aspectPoints(transit, ids, false),
     aspectPoints(natal, [...ids, 'lilith'], true),
-    { aspects: settings.aspects, orbFactor: settings.orbFactor },
+    settings,
   )
 }

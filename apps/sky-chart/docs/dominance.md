@@ -169,7 +169,7 @@ Shipped profiles ([`src/dominance/config.ts`](../src/dominance/config.ts)):
 
 | | `custom-dominance` | `traditional` | `modern` |
 |---|---|---|---|
-| Origin | A working hypothesis: angularity first, then aspects and rulerships, essential dignity last | William Lilly's dignity points (*Christian Astrology*, 1647) | Common modern practice |
+| Origin | A working hypothesis: angularity first, then aspects and rulerships, essential dignity last | William Lilly's dignity points (*Christian Astrology*, 1647), with Egyptian terms and Dorothean triplicities (section 8) | Common modern practice |
 | Weights A / As / R / D | 40 / 25 / 25 / 10 | 30 / 15 / 25 / 30 | 35 / 35 / 20 / 10 |
 | Rulers | traditional | traditional | modern |
 | Angularity | 15° linear, all angles 1, houses 5/2/0 | 10°, ASC and MC 1, DSC and IC 0.8, houses 5/3/0 | 10°, houses 4/1/0 |
@@ -219,7 +219,8 @@ Paris chart has a final dispositor with modern rulers, Uranus in Aquarius.
 - Aspects are measured in longitude only (no parallels of declination) and without applying/separating
   distinction.
 - The Egyptian terms and Dorothean triplicities are one tradition among several (Ptolemaic terms, Lilly's
-  triplicities differ).
+  triplicities differ). Lilly himself uses Ptolemy's terms and gives water to Mars by day and by night, so the
+  `traditional` profile has his points but not his tables. The interface and the export say so.
 - No antiscia, no fixed stars, no hayz, no joys of the planets: each would be a new rule with its own
   points, added to a family and to the profiles.
 
