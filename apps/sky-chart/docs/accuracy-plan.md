@@ -125,7 +125,7 @@ There is no right orb: this lot adds a choice, it does not correct an error.
 - Settings, storage validation, export (`settings.orbSet`) and reading notes carry the set.
 - The dominance profiles keep their own orbs.
 
-Accepted when the `astrotheme` set with minor aspects gives the lists of lot 0, no more and no less, but for six aspects of 179: two come from Astrotheme's reversed Ascendant in Tromsø, four are slightly beyond the published table and named in the test.
+Accepted when the `astrotheme` set with minor aspects gives the lists of lot 0 between planets and angles, no more and no less, but for six aspects of 179 (the site does not list those of Chiron and of the calculated points): two come from Astrotheme's reversed Ascendant in Tromsø, four are slightly beyond the published table and named in the test.
 
 ### Lot 5 - Events and texts (G8, G9, G10)
 

@@ -18,7 +18,7 @@ const orbText = (orb: number) => formatNumber(orb, Number.isInteger(orb) ? 0 : 1
 
 const ORB_HINTS: Readonly<Record<OrbSetId, string>> = {
   skychart: 'Aspects majeurs : orbe +2° avec le Soleil ou la Lune (+1° pour le sextile) ; ×0,6 pour Chiron, les points calculés et les angles ; ×0,3 en transit.',
-  astrotheme: 'Table publiée par Astrothème : +0,3° pour chaque luminaire ; aucune réduction pour les angles ; 3° au plus pour Chiron et les points calculés ; ×0,3 en transit. Ce site affiche aussi les aspects mineurs : cochez-les pour retrouver ses listes.',
+  astrotheme: 'Table publiée par Astrothème : +0,3° pour chaque luminaire ; aucune réduction pour les angles ; 3° au plus pour Chiron et les points calculés ; ×0,3 en transit. Les listes de ce site comprennent les aspects mineurs (à cocher ci-dessus), mais pas ceux de Chiron ni des points calculés.',
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
