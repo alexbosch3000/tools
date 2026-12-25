@@ -133,7 +133,7 @@ description cannot guarantee.
 |---|---|---|
 | Birth input | name, local date and time, time known or not, place label, latitude, longitude, zone mode (IANA, manual offset or local mean time) | `localStorage`, share link |
 | Chart | UTC instant, place, sky (sidereal time, obliquity), houses (cusps, angles, system used), points (longitude, latitude, speed, house, altitude...), aspects with orb and phase, figures | memory only: recomputed on demand |
-| Preferences | house system, node type, orb factor, aspects, displayed bodies, wheel orientation, 3D layers, latitude exaggeration, dominance profile and the profile compared with | `localStorage` |
+| Preferences | house system, node type, orb set and factor, aspects, displayed bodies, wheel orientation, 3D layers, latitude exaggeration, dominance profile and the profile compared with | `localStorage` |
 | Dominance profile | versioned (`format: "sky-chart-dominance-config"`, `version: 1`): id, label, version, rulership system, family weights and the parameters of each family; no birth data. A fingerprint (FNV-1a of the canonical JSON, without id, label and version) identifies the parameters | `localStorage`, file chosen by the user |
 | Export | versioned data set (`format: "sky-chart-export"`, `version: 1`) with the reading conventions inside; optional dominance section (profile, ranking, contributions, dispositors, rank under each shipped profile) | file chosen by the user |
 
@@ -191,7 +191,7 @@ Unit tests run in Node with `TZ=UTC` and no network; `make ci` runs them with li
 | Area | What is checked |
 |---|---|
 | Ephemeris and houses | Reference values from the Swiss Ephemeris (`src/astro/fixtures/swisseph.json`, 1905 to 2029, both hemispheres, both polar circles) within 0.02° for planets and the altitude of the Sun, and 0.01° for houses; regenerated offline by `scripts/swisseph-fixtures.py` |
-| Comparison with Astrotheme | Six charts of fictitious people, copied by hand from the site (`src/astro/fixtures/astrotheme.json`): longitudes, cusps, houses and orbs. The accepted differences of convention are named in the test, any other one fails it |
+| Comparison with Astrotheme | Six charts of fictitious people, copied by hand from the site (`src/astro/fixtures/astrotheme.json`): longitudes, cusps, houses, orbs, and the list of aspects with the orb set of the site. The accepted differences of convention are named in the test, any other one fails it |
 | Time zones | Historical offsets, daylight-saving gaps and overlaps, local mean time, with explicit zones |
 | Horizon and sect | The sect follows the altitude of the Sun at every reference instant, Midheaven below the horizon included; hemispheres do not depend on the house system |
 | Aspects, figures, analysis | Orbs, applying and separating, grand trine, T-square, grand cross, yod, dignities, balances |

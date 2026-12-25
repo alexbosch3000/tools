@@ -3,6 +3,7 @@ import { arc, asind, atan2d, cosd, norm360, signOf, sind } from './angles'
 import { findAspects, findCrossAspects, findPatterns, type Aspect, type AspectPoint, type Pattern } from './aspects'
 import { computeSky, type LilithType, type NodeType, type SkyState } from './ephemeris'
 import { computeHouses, houseOf, localSiderealDegrees, type Houses } from './houses'
+import type { OrbSetId } from './orbs'
 import { ASPECTS, BODIES, PLANET_IDS, type AspectId, type BodyId, type HouseSystem } from './zodiac'
 
 export interface GeoPlace {
@@ -16,6 +17,7 @@ export interface ChartSettings {
   houseSystem: HouseSystem
   nodeType: NodeType
   lilithType: LilithType
+  orbSet: OrbSetId
   orbFactor: number
   aspects: readonly AspectId[]
 }
@@ -24,6 +26,7 @@ export const DEFAULT_SETTINGS: ChartSettings = {
   houseSystem: 'placidus',
   nodeType: 'true',
   lilithType: 'mean',
+  orbSet: 'skychart',
   orbFactor: 1,
   aspects: ASPECTS.filter((a) => a.major).map((a) => a.id),
 }
@@ -138,10 +141,10 @@ export function computeChart(utcMs: number, place: GeoPlace, settings: ChartSett
 
   const chart: Chart = { utcMs, place, settings, sky, houses, points, isDay, aspects: [], patterns: [] }
   const ids: BodyId[] = [...PLANET_IDS, 'chiron', 'node', 'lilith', 'fortune']
-  chart.aspects = findAspects(aspectPoints(chart, ids, true), { aspects: settings.aspects, orbFactor: settings.orbFactor })
+  chart.aspects = findAspects(aspectPoints(chart, ids, true), settings)
   const patternAspects = findAspects(aspectPoints(chart, PLANET_IDS, false), {
+    ...settings,
     aspects: ['conjunction', 'opposition', 'trine', 'square', 'sextile', 'quincunx'],
-    orbFactor: settings.orbFactor,
   })
   chart.patterns = findPatterns(PLANET_IDS, patternAspects)
   return chart
@@ -153,6 +156,6 @@ export function transitAspects(transit: Chart, natal: Chart, settings: ChartSett
   return findCrossAspects(
     aspectPoints(transit, ids, false),
     aspectPoints(natal, [...ids, 'lilith'], true),
-    { aspects: settings.aspects, orbFactor: settings.orbFactor },
+    settings,
   )
 }

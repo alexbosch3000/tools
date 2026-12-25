@@ -27,7 +27,7 @@ The time bar moves the displayed moment by steps (minute to year), plays it forw
 
 Birth input: *Nouveau thème* opens a blank form (the summary in the header edits the current birth instead); place search over GeoNames (cities over 15,000 inhabitants worldwide, over 1,000 in French-speaking countries) or coordinates (`48.85, 2.35`, `48°51'N 2°21'E`); time zone detected from the coordinates, historical IANA offsets with daylight-saving gaps and overlaps reported, manual UTC offset or local mean time when the database is wrong for the period.
 
-Settings: house system (Placidus, Koch, Porphyry, Regiomontanus, Campanus, equal, whole sign), true or mean node, mean or true Lilith, displayed bodies and points (planets, Chiron, node, Lilith, Part of Fortune), aspects and orb tolerance, wheel orientation, 3D layers and latitude exaggeration.
+Settings: house system (Placidus, Koch, Porphyry, Regiomontanus, Campanus, equal, whole sign), true or mean node, mean or true Lilith, displayed bodies and points (planets, Chiron, node, Lilith, Part of Fortune), aspects, orb set (SkyChart's own or the table Astrotheme publishes) and tolerance, wheel orientation, 3D layers and latitude exaggeration.
 
 ## Usage
 

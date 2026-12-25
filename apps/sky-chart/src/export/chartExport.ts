@@ -173,6 +173,7 @@ export function buildExport(input: ExportInput): ChartExport {
       housesUsed: natal.houses.system,
       nodeType: settings.nodeType,
       lilithType: settings.lilithType,
+      orbSet: settings.orbSet,
       orbFactor: settings.orbFactor,
       aspects: [...settings.aspects],
       bodies: [...input.bodies],

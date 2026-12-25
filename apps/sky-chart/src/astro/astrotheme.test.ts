@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { diff180, separation } from './angles'
 import { computeChart, DEFAULT_SETTINGS, type Chart } from './chart'
-import { ASPECTS, type BodyId } from './zodiac'
+import { ASPECTS, MINOR_IDS, POINT_IDS, type BodyId } from './zodiac'
 import reference from './fixtures/astrotheme.json'
 
 /**
@@ -26,8 +26,17 @@ const JUMPS: Record<string, BodyId[]> = { 'rome-1975': ['moon'] }
 /** Inside the polar circle Astrotheme takes the setting point for the Ascendant: angles, houses and lots differ. */
 const REVERSED_ASCENDANT = 'tromso-1990'
 
+/** Aspects the site lists although they are slightly beyond the orbs it publishes. */
+const BEYOND_PUBLISHED_ORBS: Record<string, string[]> = {
+  'lyon-1987': ['saturn biquintile asc'],
+  'brest-1962': ['venus quintile pluto', 'venus biquintile mc'],
+  'rome-1975': ['sun semisextile venus'],
+}
+
 const chartOf = (ref: (typeof reference)[number]) =>
-  computeChart(Date.parse(ref.utc), { lat: ref.lat, lon: ref.lon }, { ...DEFAULT_SETTINGS, lilithType: 'true' })
+  computeChart(Date.parse(ref.utc), { lat: ref.lat, lon: ref.lon }, {
+    ...DEFAULT_SETTINGS, lilithType: 'true', orbSet: 'astrotheme', aspects: ASPECTS.map((a) => a.id),
+  })
 const longitudeOf = (chart: Chart, id: string) =>
   id === 'asc' ? chart.houses.asc : id === 'mc' ? chart.houses.mc : chart.points[id as BodyId].lon
 const gap = (a: number, b: number) => Math.abs(diff180(a, b))
@@ -52,6 +61,15 @@ describe.each(reference)('Astrotheme chart $id', (ref) => {
       const actual = Math.abs(separation(longitudeOf(chart, a), longitudeOf(chart, b)) - angle)
       expect(Math.abs(actual - orb), `${a} ${type} ${b}`).toBeLessThan(ORB_TOLERANCE)
     }
+  })
+
+  it('list of aspects, with the orb set of the site', () => {
+    const isListed = (id: string) => !(([...MINOR_IDS, ...POINT_IDS] as string[]).includes(id) || (reversed && id === 'asc'))
+    const nameOf = (a: string, type: string, b: string) => `${a} ${type} ${b}`
+    const listed = (ref.aspects as [string, string, string, number][])
+      .filter(([a, , b]) => isListed(a) && isListed(b)).map(([a, type, b]) => nameOf(a, type, b))
+    const found = chart.aspects.filter((x) => isListed(x.a) && isListed(x.b)).map((x) => nameOf(x.a, x.type, x.b))
+    expect(found.toSorted()).toEqual(listed.filter((name) => !BEYOND_PUBLISHED_ORBS[ref.id]?.includes(name)).toSorted())
   })
 
   if (reversed) {

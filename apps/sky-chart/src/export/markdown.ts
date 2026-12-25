@@ -1,4 +1,5 @@
 // Markdown rendering of a chart export: readable by a person and easy to paste into an AI assistant.
+import { ORB_SETS } from '../astro/orbs'
 import { ASPECTS, HOUSE_SYSTEM_LABELS, type HouseSystem } from '../astro/zodiac'
 import { DOMINANCE_DISCLAIMER, FAMILY_INFO } from '../content/dominance'
 import { FAMILIES, weightShares, type Decay, type DominanceConfig, type Family } from '../dominance/config'
@@ -139,6 +140,7 @@ export function toMarkdown(data: ChartExport): string {
       ['Système de maisons utilisé', houseSystem(settings.housesUsed)],
       ['Nœud lunaire', settings.nodeType === 'mean' ? 'moyen' : 'vrai'],
       ['Lilith', settings.lilithType === 'true' ? 'vraie (apogée osculateur)' : 'moyenne (apogée moyen)'],
+      ['Jeu d’orbes', ORB_SETS[settings.orbSet].label],
       ['Facteur d’orbes', settings.orbFactor],
       ['Aspects pris en compte', settings.aspects.map(aspectName).join(', ')],
     ]),

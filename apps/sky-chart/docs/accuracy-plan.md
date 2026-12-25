@@ -121,11 +121,11 @@ Accepted when the fixtures pass with 0.07° for the true Lilith (0.15° today) a
 
 There is no right orb: this lot adds a choice, it does not correct an error.
 
-- `zodiac.ts`, `aspects.ts`: named orb sets. `skychart` is the present table. `astrotheme` is the one [Astrotheme publishes](https://www.astrotheme.com/astrology_aspects.php): conjunction 10.5, opposition 10, trine 8.3, square 7.8, sextile 6.1, quincunx 2.7, sesquisquare 2.5, semisquare 1.5, semisextile 1, quintile and biquintile 0.8; 0.3° more for each luminary; at most 3° for the nodes and Lilith; no reduction for the angles.
+- `orbs.ts`: named orb sets. `skychart` is the present table. `astrotheme` is the one [Astrotheme publishes](https://www.astrotheme.com/astrology_aspects.php): conjunction 10.5, opposition 10, trine 8.3, square 7.8, sextile 6.1, quincunx 2.7, sesquisquare 2.5, semisquare 1.5, semisextile 1, quintile and biquintile 0.8; 0.3° more for each luminary; at most 3° for the nodes and Lilith; no reduction for the angles.
 - Settings, storage validation, export (`settings.orbSet`) and reading notes carry the set.
 - The dominance profiles keep their own orbs.
 
-Accepted when the `astrotheme` set with minor aspects finds at least 172 of the 179 aspects of lot 0, and the seven others are listed with their reason: two come from Astrotheme's reversed Ascendant in Tromsø, five are slightly beyond the published table.
+Accepted when the `astrotheme` set with minor aspects gives the lists of lot 0, no more and no less, but for six aspects of 179: two come from Astrotheme's reversed Ascendant in Tromsø, four are slightly beyond the published table and named in the test.
 
 ### Lot 5 - Events and texts (G8, G9, G10)
 

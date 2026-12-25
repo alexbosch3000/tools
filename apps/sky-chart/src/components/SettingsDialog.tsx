@@ -3,6 +3,7 @@ import { useEffect, useRef, type ReactNode } from 'react'
 import {
   ASPECTS, BODIES, BODY_IDS, CATEGORY_LABELS, HOUSE_SYSTEM_LABELS, HOUSE_SYSTEMS, type AspectId, type BodyCategory, type BodyId, type HouseSystem,
 } from '../astro/zodiac'
+import { ORB_SET_IDS, ORB_SETS, type OrbSetId } from '../astro/orbs'
 import { LAYER_LABELS } from '../content/legend'
 import { formatNumber } from '../format'
 import { DEFAULT_PREFERENCES, type Layers, type Preferences } from '../state/storage'
@@ -11,6 +12,13 @@ interface Props {
   prefs: Preferences
   onChange: (prefs: Preferences) => void
   onClose: () => void
+}
+
+const orbText = (orb: number) => formatNumber(orb, Number.isInteger(orb) ? 0 : 1)
+
+const ORB_HINTS: Readonly<Record<OrbSetId, string>> = {
+  skychart: 'Aspects majeurs : orbe +2° avec le Soleil ou la Lune (+1° pour le sextile) ; ×0,6 pour Chiron, les points calculés et les angles ; ×0,3 en transit.',
+  astrotheme: 'Table publiée par Astrothème : +0,3° pour chaque luminaire ; aucune réduction pour les angles ; 3° au plus pour Chiron et les points calculés ; ×0,3 en transit. Ce site affiche aussi les aspects mineurs : cochez-les pour retrouver ses listes.',
 }
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
@@ -56,7 +64,7 @@ export function SettingsDialog({ prefs, onChange, onClose }: Props) {
             <option value="mean">Lilith moyenne (apogée moyen)</option>
             <option value="true">Lilith vraie (apogée osculateur)</option>
           </select>
-          <p className="field__hint">La Lilith vraie oscille jusqu’à 30° autour de la moyenne. Calculée ici à 3′ près en général (12′ au plus) de la Swiss Ephemeris qu’utilisent Astro.com ou Astrothème.</p>
+          <p className="field__hint">La Lilith vraie oscille jusqu’à 30° autour de la moyenne. Calculée ici à moins de 1′ en général (4′ au plus) de la Swiss Ephemeris.</p>
         </Section>
 
         <Section title="Astres et points affichés">
@@ -83,16 +91,20 @@ export function SettingsDialog({ prefs, onChange, onClose }: Props) {
                 {ASPECTS.filter((a) => a.major === major).map((a) => (
                   <label key={a.id} className="check">
                     <input type="checkbox" checked={chart.aspects.includes(a.id)} onChange={() => toggleAspect(a.id)} />
-                    <span className="glyph">{a.glyph}</span> {a.name} <span className="muted">{a.angle}° · orbe {a.orb}°</span>
+                    <span className="glyph">{a.glyph}</span> {a.name} <span className="muted">{a.angle}° · orbe {orbText(ORB_SETS[chart.orbSet].orbs[a.id])}°</span>
                   </label>
                 ))}
               </div>
             </div>
           ))}
+          <label htmlFor="orb-set">Jeu d’orbes</label>
+          <select id="orb-set" value={chart.orbSet} onChange={(e) => setChart({ orbSet: e.target.value as OrbSetId })}>
+            {ORB_SET_IDS.map((id) => <option key={id} value={id}>{ORB_SETS[id].label}</option>)}
+          </select>
           <label htmlFor="orb-factor">Tolérance des orbes : ×{formatNumber(chart.orbFactor, 2)}</label>
           <input id="orb-factor" type="range" min={0.5} max={1.5} step={0.05} value={chart.orbFactor}
             onChange={(e) => setChart({ orbFactor: Number(e.target.value) })} />
-          <p className="field__hint">Aspects majeurs : orbe +2° avec le Soleil ou la Lune (+1° pour le sextile) ; ×0,6 pour Chiron, les points calculés et les angles ; ×0,3 en transit.</p>
+          <p className="field__hint">{ORB_HINTS[chart.orbSet]}</p>
         </Section>
 
         <Section title="Roue">

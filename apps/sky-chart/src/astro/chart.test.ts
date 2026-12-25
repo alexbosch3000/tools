@@ -3,7 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { computeChart, DEFAULT_SETTINGS, isAboveHorizon, partOfFortune } from './chart'
 import { findAspects, findPatterns, type AspectPoint } from './aspects'
 import { balance, dignityOf, hemispheres, houseRulers, moonPhase, stelliums } from './analysis'
-import { ASPECTS, HOUSE_SYSTEMS, PLANET_IDS } from './zodiac'
+import { ORB_SETS } from './orbs'
+import { HOUSE_SYSTEMS, PLANET_IDS } from './zodiac'
 import reference from './fixtures/swisseph.json'
 
 const PARIS = { lat: 48.8566, lon: 2.3522 }
@@ -72,7 +73,7 @@ describe.each(reference)('horizon at $utc, latitude $lat', (ref) => {
 
 describe('aspects', () => {
   const p = (id: string, lon: number, speed = 1): AspectPoint => ({ id, lon, speed, kind: 'planet' })
-  const options = { aspects: ['conjunction', 'opposition', 'trine', 'square', 'sextile', 'quincunx'] as const, orbFactor: 1 }
+  const options = { aspects: ['conjunction', 'opposition', 'trine', 'square', 'sextile', 'quincunx'] as const, orbSet: 'skychart' as const, orbFactor: 1 }
 
   it('detects an applying square across 0 Aries', () => {
     const [a] = findAspects([p('a', 355, 1), p('b', 87, 0)], options)
@@ -151,7 +152,7 @@ describe('Chiron in a chart', () => {
     expect(withChiron.length).toBeGreaterThan(0)
     for (const a of withChiron) {
       const other = a.a === 'chiron' ? a.b : a.a
-      const full = ASPECTS.find((x) => x.id === a.type)!.orb + (['sun', 'moon'].includes(other) && a.type !== 'sextile' ? 2 : ['sun', 'moon'].includes(other) ? 1 : 0)
+      const full = ORB_SETS.skychart.orbs[a.type] + (['sun', 'moon'].includes(other) && a.type !== 'sextile' ? 2 : ['sun', 'moon'].includes(other) ? 1 : 0)
       expect(a.maxOrb).toBeCloseTo(full * 0.6, 9)
     }
   })

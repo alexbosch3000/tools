@@ -1,4 +1,5 @@
 // Shape of the chart export: the data set written as JSON and rendered as Markdown.
+import type { OrbSetId } from '../astro/orbs'
 import type { SkyEvent } from '../astro/timeline'
 import type { DominanceConfig, Family } from '../dominance/config'
 import type { Evidence, RuleId } from '../dominance/contributions'
@@ -131,6 +132,8 @@ export interface ChartExport {
     housesUsed: string
     nodeType: string
     lilithType: string
+    /** Table of orbs, `skychart` or `astrotheme`, before the factor. */
+    orbSet: OrbSetId
     orbFactor: number
     aspects: string[]
     bodies: string[]
