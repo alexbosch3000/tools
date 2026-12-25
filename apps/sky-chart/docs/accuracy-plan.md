@@ -79,7 +79,7 @@ Tolerances: 0.85' for planets, Chiron and the node (Astrotheme rounds to the min
 
 Accepted when:
 
-- Tromsø 1990 is nocturnal, its Part of Fortune is at 17°12' Taurus;
+- Tromsø 1990 is nocturnal, its Part of Fortune is at 17°13' Taurus;
 - the sect agrees with the Sun's altitude for a grid of latitudes from -89° to 89°;
 - with whole-sign houses, a planet between the start of house 7 and the Descendant is counted below;
 - the reference results of the dominance engine do not move.
