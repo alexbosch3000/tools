@@ -9,7 +9,7 @@ import {
   ASPECTS, BODIES, BODY_IDS, ELEMENTS, HOUSE_SYSTEM_LABELS, MODALITIES, PLANET_IDS, SIGNS, type PlanetId,
 } from '../astro/zodiac'
 import { DIGNITY_LABELS, MOON_PHASES, PATTERN_MEANINGS } from '../content/meanings'
-import { formatLocal, pointName } from '../format'
+import { formatLocal, formatLocalEvent, pointName } from '../format'
 import type { ZoneMode } from '../astro/time'
 import type { DominanceConfig } from '../dominance/config'
 import type { BirthInput, ResolvedBirth } from '../state/birth'
@@ -233,7 +233,8 @@ export function buildExport(input: ExportInput): ChartExport {
   if (events) {
     const offsetAt = input.offsetAt ?? (() => resolved.offsetMinutes)
     data.events = events.map((e) => ({
-      utc: iso(e.utcMs), local: formatLocal(e.utcMs, offsetAt(e.utcMs)), kind: e.kind, description: describeEvent(e),
+      utc: iso(e.utcMs), local: formatLocalEvent(e.utcMs, offsetAt(e.utcMs), e.precision), precision: e.precision,
+      kind: e.kind, description: describeEvent(e),
     }))
   }
   return data

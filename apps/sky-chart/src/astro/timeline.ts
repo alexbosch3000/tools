@@ -102,8 +102,12 @@ export function birthTimeSensitivity(
 
 export type EventKind = 'ingress' | 'station' | 'angle' | 'house' | 'aspect'
 
+/** How finely the time of an event is known, hence how it is written. */
+export type EventPrecision = 'minute' | 'hour' | 'day'
+
 export interface SkyEvent {
   utcMs: number
+  precision: EventPrecision
   kind: EventKind
   body: PlanetId | 'asc' | 'mc'
   /** New sign (ingress, angle) or natal house entered (house). */
@@ -113,6 +117,21 @@ export interface SkyEvent {
   aspect?: AspectId
   /** Natal point aspected by a transit. */
   target?: string
+}
+
+/** Largest gap in longitude from the Swiss Ephemeris, arc minutes, over 3,000 instants from 1900 to 2030. */
+const LONGITUDE_GAP: Readonly<Record<PlanetId, number>> = {
+  sun: 0.03, moon: 0.09, mercury: 0.14, venus: 0.33, mars: 0.14, jupiter: 0.16, saturn: 0.19, uranus: 0.21, neptune: 0.31, pluto: 0.06,
+}
+
+/**
+ * Precision of the moment a body crosses a longitude: the time it takes to cover its gap at its speed, in
+ * degrees per day. The Moon needs seconds, Neptune hours, and any planet close to a station up to a day.
+ */
+export function crossingPrecision(body: PlanetId, speed: number): EventPrecision {
+  const gapMs = (LONGITUDE_GAP[body] / 60 / Math.abs(speed)) * DAY
+  if (gapMs <= 10 * MINUTE) return 'minute'
+  return gapMs <= HOUR ? 'hour' : 'day'
 }
 
 export interface EventOptions {
@@ -151,22 +170,24 @@ export function findEvents(fromMs: number, toMs: number, options: EventOptions):
       }
       return value
     }
-    const precision = id === 'moon' ? MINUTE : 10 * MINUTE
+    const precision = MINUTE / 2
+    const speedAt = (t: number) => diff180(lon(t - 6 * HOUR), lon(t + 6 * HOUR)) * 2
+    const crossing = (t: number) => ({ utcMs: t, precision: crossingPrecision(id, speedAt(t)) })
 
     for (const s of segmentize(fromMs, toMs, step, precision, (t) => signOf(lon(t))).slice(1)) {
-      events.push({ utcMs: s.fromMs, kind: 'ingress', body: id, value: s.value })
+      events.push({ ...crossing(s.fromMs), kind: 'ingress', body: id, value: s.value })
     }
 
     if (id !== 'sun' && id !== 'moon') {
-      const speedSign = (t: number) => (diff180(lon(t - 6 * HOUR), lon(t + 6 * HOUR)) < 0 ? 1 : 0)
-      for (const s of segmentize(fromMs, toMs, step, HOUR, speedSign).slice(1)) {
-        events.push({ utcMs: s.fromMs, kind: 'station', body: id, retrograde: s.value === 1 })
+      const speedSign = (t: number) => (speedAt(t) < 0 ? 1 : 0)
+      for (const s of segmentize(fromMs, toMs, step, 5 * MINUTE, speedSign).slice(1)) {
+        events.push({ utcMs: s.fromMs, precision: 'hour', kind: 'station', body: id, retrograde: s.value === 1 })
       }
     }
 
     if (!natal) continue
     for (const s of segmentize(fromMs, toMs, step, precision, (t) => houseOf(lon(t), natal.houses.cusps)).slice(1)) {
-      events.push({ utcMs: s.fromMs, kind: 'house', body: id, value: s.value })
+      events.push({ ...crossing(s.fromMs), kind: 'house', body: id, value: s.value })
     }
     for (const target of options.natalTargets ?? []) {
       const natalLon = target === 'asc' ? natal.houses.asc : target === 'mc' ? natal.houses.mc
@@ -180,7 +201,7 @@ export function findEvents(fromMs: number, toMs: number, options: EventOptions):
           for (const s of segmentize(fromMs, toMs, step, precision, side).slice(1)) {
             // The side also flips half a circle away from the goal: only a small gap is an exact aspect.
             if (Math.abs(diff180(goal, lon(s.fromMs))) < 1) {
-              events.push({ utcMs: s.fromMs, kind: 'aspect', body: id, aspect: info.id, target })
+              events.push({ ...crossing(s.fromMs), kind: 'aspect', body: id, aspect: info.id, target })
             }
           }
         }
@@ -196,7 +217,7 @@ export function findEvents(fromMs: number, toMs: number, options: EventOptions):
     }
     for (const [body, index] of [['asc', 0], ['mc', 1]] as const) {
       for (const s of segmentize(fromMs, toMs, 10 * MINUTE, 10000, (t) => signOf(angle(t, index))).slice(1)) {
-        events.push({ utcMs: s.fromMs, kind: 'angle', body, value: s.value })
+        events.push({ utcMs: s.fromMs, precision: 'minute', kind: 'angle', body, value: s.value })
       }
     }
   }

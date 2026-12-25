@@ -1,7 +1,7 @@
 // Tests of the French display formats.
 import { describe, expect, it } from 'vitest'
 import { zodiacPosition } from './astro/angles'
-import { formatArc, formatNumber, formatPosition, formatPositionPrecise, pointName, roman } from './format'
+import { formatArc, formatLocalEvent, formatNumber, formatPosition, formatPositionPrecise, pointName, roman } from './format'
 
 describe('formatNumber', () => {
   it('uses the French decimal comma and an explicit sign on request', () => {
@@ -9,6 +9,20 @@ describe('formatNumber', () => {
     expect(formatNumber(-0.02, 3, true)).toBe('-0,020')
     expect(formatNumber(0, 1, true)).toBe('0,0')
     expect(formatNumber(0.5, 2)).toBe('0,50')
+  })
+})
+
+describe('formatLocalEvent', () => {
+  const at = Date.UTC(2025, 5, 9, 21, 42)
+
+  it('writes no more than the precision of the event', () => {
+    expect(formatLocalEvent(at, 60, 'minute')).toBe('lun. 9 juin 2025, 22:42')
+    expect(formatLocalEvent(at, 60, 'hour')).toBe('lun. 9 juin 2025, vers 23 h')
+    expect(formatLocalEvent(at, 60, 'day')).toBe('lun. 9 juin 2025')
+  })
+
+  it('moves to the next day when the hour rounds to midnight', () => {
+    expect(formatLocalEvent(at, 120, 'hour')).toBe('mar. 10 juin 2025, vers 0 h')
   })
 })
 

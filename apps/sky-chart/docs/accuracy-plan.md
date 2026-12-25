@@ -129,9 +129,9 @@ Accepted when the `astrotheme` set with minor aspects gives the lists of lot 0, 
 
 ### Lot 5 - Events and texts (G8, G9, G10)
 
-- `timeline.ts`: refine ingresses to one minute and stations to ten. Show the hour only for stations, and the date only for ingresses of Saturn and beyond: 0.3' is more than three hours of Neptune's motion.
+- `timeline.ts`: refine ingresses, house entries and transits to half a minute, stations to five. Each event carries the precision it is shown with (minute, hour or date only), from the speed of the body at that moment: 0.3' is more than three hours of Neptune's motion.
 - `readingNotes.ts`: add the 2° threshold before the Ascendant and the Midheaven.
-- `dominance.md` and the profile's label: say that the terms are Egyptian and the triplicities those of Dorotheus. No score changes.
+- `dominance.md`, the profile panel and the reading notes: say that the terms are Egyptian and the triplicities those of Dorotheus. No score changes.
 - README, *Accuracy*: replace the figures with those of section 1.
 
 ## 5. Decisions
