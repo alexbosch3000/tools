@@ -82,8 +82,8 @@ The same site is published on GitHub Pages (https://alexbosch3000.github.io/tool
 | Quantity | Source | Checked against the Swiss Ephemeris |
 |---|---|---|
 | Sun, Moon, planets (apparent geocentric, true ecliptic of date) | [Astronomy Engine](https://github.com/cosinekitty/astronomy) (VSOP87, Brown lunar theory, Pluto by numerical integration) | within 0.02° |
-| True node (osculating), mean node, mean Lilith (mean apogee projected on the ecliptic) | Lunar state vector; Meeus, *Astronomical Algorithms* | within 0.05°, 0.01°, 0.05° |
-| True Lilith (apogee of the osculating lunar orbit) | Lunar state vector of Astronomy Engine | median 0.05°, maximum 0.2° over 400 instants from 1900 to 2030: the osculating apogee magnifies the small velocity errors of a truncated lunar theory, so sites that use the full Swiss Ephemeris can show a few arcminutes more or less |
+| True node (osculating), mean node, mean Lilith (mean apogee projected on the ecliptic) | Lunar state vector; Meeus, *Astronomical Algorithms*, with nutation | within 0.05°, 0.0005°, 0.0005° |
+| True Lilith (apogee of the osculating lunar orbit) | Lunar state vector of Astronomy Engine, its distance scaled to JPL DE421 | median 0.7', maximum 3.7' over 3,000 instants from 1900 to 2030 (0.5' and 3.9' against DE421 itself): the osculating apogee magnifies the small differences between lunar theories, so sites can show an arcminute or two more or less |
 | Chiron | [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) table every 10 days, cubic interpolation | within 0.0005° of Horizons between the table rows (not in the Swiss Ephemeris fixtures) |
 | Ascendant, Midheaven, cusps of every house system | Formulas of the Swiss Ephemeris, ported | within 0.01° |
 

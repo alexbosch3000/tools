@@ -211,7 +211,7 @@ picture is still checked by eye (camera presets, the solar view, mobile) before 
 ## 9. Limits and possible evolutions
 
 - Tropical zodiac and geocentric positions only; Placidus and Koch are undefined inside the polar circles (Porphyry is used and the interface says so).
-- The true Lilith depends on the Moon's instantaneous velocity, which a truncated lunar theory gives less precisely: 3' from the Swiss Ephemeris in general, 12' at most. The mean Lilith, the default, is not affected.
+- The true Lilith depends on the Moon's instantaneous distance and velocity, which a truncated lunar theory gives less precisely: 0.7' from the Swiss Ephemeris in general, 4' at most. The mean Lilith, the default, is not affected.
 - Legal time before 1970 depends on the browser's IANA database; the form shows the UT instant and offers a manual offset.
 - Files stay small by rule: the largest ones (`SkyScene`, `EvolutionView`, `chartExport`) are about as long as the largest of the other apps (about 340 lines). A new layer goes into its own builder, not into `SkyScene`.
 - Dominance scores rank planets under explicit weights; they are not validated against anything and the interface says so. The method and its limits are in [dominance.md](dominance.md).

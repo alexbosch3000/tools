@@ -19,7 +19,7 @@ const ANGLE_TOLERANCE = 1.25 * MINUTE
 /** An orb adds up the rounding of the orb itself and that of the coordinates. */
 const ORB_TOLERANCE = 1.5 * MINUTE
 /** The osculating apogee magnifies small differences between lunar theories. */
-const TRUE_LILITH_TOLERANCE = 7 * MINUTE
+const TRUE_LILITH_TOLERANCE = 1.5 * MINUTE
 
 /** Bodies less than 1° before a cusp, which Astrotheme counts in the next house: a convention of that site. */
 const JUMPS: Record<string, BodyId[]> = { 'rome-1975': ['moon'] }
