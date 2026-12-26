@@ -165,6 +165,14 @@ describe('buildExport options', () => {
       for (const cell of firstCells('Contenu des sections')) expect(known).toContain(cell)
     })
 
+    it('links the personality traits that contradict or reinforce each other, with their source', () => {
+      const personality = READING_CONTRACT.split('\n| Personnalité | ')[1].split('\n')[0]
+      expect(personality).toContain('Traits, Lien, Appui, Force')
+      expect(personality).toContain('« contradiction » ou « renforcement »')
+      expect(READING_CONTRACT).toMatch(/\*\*Liens entre traits\*\* :.*la figure et ses astres/)
+      expect(AI_PROMPT).toContain('chaque contradiction ou renforcement entre traits cite sa figure ou son aspect')
+    })
+
     it('keeps its own headings below those of the export', () => {
       expect(READING_CONTRACT.replace(plan, '')).not.toMatch(/^#{1,2} /m)
     })
