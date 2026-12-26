@@ -50,6 +50,14 @@ describe('legalTimeNotice', () => {
     expect(noticeOf('1940-12-15', 'Metz (57), France')).toBeNull()
   })
 
+  it('covers the 13 departments the line crossed, the 34 beyond it and both parts of Corsica', () => {
+    const codes = ['2A', '2B', ...Array.from({ length: 95 }, (_, i) => String(i + 1).padStart(2, '0'))]
+    const noticed = codes.filter((code) => noticeOf('1940-12-15', `Commune (${code}), France`) !== null)
+    expect(noticed).toHaveLength(13 + 34 + 2)
+    expect(noticed).toEqual(expect.arrayContaining(['01', '03', '16', '18', '24', '33', '37', '39', '40', '41', '64', '71', '86']))
+    expect(noticeOf('1940-12-15', 'Clermont-Ferrand (63), France')).toBe(60)
+  })
+
   it('stays silent where the time of Paris applied', () => {
     expect(noticeOf('1940-12-15', 'Paris (75), France')).toBeNull()
     expect(noticeOf('1940-12-15', 'Paris, France')).toBeNull()
