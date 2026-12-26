@@ -1,6 +1,6 @@
 // Aspect detection between chart points, with orbs that depend on the bodies involved, and aspect patterns.
 import { diff180, separation } from './angles'
-import { orbFor, type OrbSetId, type PointKind } from './orbs'
+import { ORB_SETS, orbFor, type OrbSetId, type PointKind } from './orbs'
 import { ASPECTS, type AspectId } from './zodiac'
 
 export interface AspectPoint {
@@ -55,15 +55,12 @@ function aspectBetween(a: AspectPoint, b: AspectPoint, options: AspectOptions, k
   return best
 }
 
-const skipPair = (a: AspectPoint, b: AspectPoint) =>
-  (a.kind === 'angle' || a.kind === 'point') && (b.kind === 'angle' || b.kind === 'point')
-
-/** Aspects within one chart. Point-to-point and angle-to-angle pairs are ignored. */
+/** Aspects within one chart, but for the pairs that the orb set ignores. */
 export function findAspects(points: readonly AspectPoint[], options: AspectOptions): Aspect[] {
   const result: Aspect[] = []
   for (let i = 0; i < points.length; i++) {
     for (let j = i + 1; j < points.length; j++) {
-      if (skipPair(points[i], points[j])) continue
+      if (ORB_SETS[options.orbSet].ignores(points[i].kind, points[j].kind)) continue
       const aspect = aspectBetween(points[i], points[j], options)
       if (aspect) result.push(aspect)
     }
@@ -79,7 +76,7 @@ export function findCrossAspects(moving: readonly AspectPoint[], natal: readonly
   const result: Aspect[] = []
   for (const m of moving) {
     for (const n of natal) {
-      if (skipPair(m, n)) continue
+      if (ORB_SETS[options.orbSet].ignores(m.kind, n.kind)) continue
       const aspect = aspectBetween(m, { ...n, speed: 0 }, options, TRANSIT_ORB_FACTOR)
       if (aspect) result.push(aspect)
     }

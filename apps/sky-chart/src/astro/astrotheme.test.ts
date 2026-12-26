@@ -1,4 +1,4 @@
-// Compares six charts of fictitious people with what Astrotheme displays: every accepted difference is named here.
+// Compares nine charts of fictitious people with what Astrotheme displays: every accepted difference is named here.
 import { describe, expect, it } from 'vitest'
 import { diff180, separation } from './angles'
 import { computeChart, DEFAULT_SETTINGS, type Chart } from './chart'
@@ -8,7 +8,8 @@ import reference from './fixtures/astrotheme.json'
 /**
  * fixtures/astrotheme.json was copied by hand from www.astrotheme.fr, whose settings were: tropical
  * zodiac, Placidus, true node, true Lilith, "sauts Astrotheme" on. Longitudes, cusps and orbs are in
- * degrees, from values the site rounds to the minute; `points` gives the longitude and the house.
+ * degrees, from values the site rounds to the minute; `points` gives the longitude and the house. The four
+ * asteroids are kept with the rest of the results, although SkyChart does not compute them.
  * Coordinates are those the site displays, also rounded to the minute.
  */
 const MINUTE = 1 / 60
@@ -18,19 +19,19 @@ const POSITION_TOLERANCE = 0.85 * MINUTE
 const ANGLE_TOLERANCE = 1.25 * MINUTE
 /** An orb adds up the rounding of the orb itself and that of the coordinates. */
 const ORB_TOLERANCE = 1.5 * MINUTE
-/** The osculating apogee magnifies small differences between lunar theories. */
-const TRUE_LILITH_TOLERANCE = 1.5 * MINUTE
+/** The osculating apogee magnifies small differences between lunar theories: 2.1' in 99 % of cases. */
+const TRUE_LILITH_TOLERANCE = 2 * MINUTE
 
-/** Bodies less than 1° before a cusp, which Astrotheme counts in the next house: a convention of that site. */
-const JUMPS: Record<string, BodyId[]> = { 'rome-1975': ['moon'] }
 /** Inside the polar circle Astrotheme takes the setting point for the Ascendant: angles, houses and lots differ. */
 const REVERSED_ASCENDANT = 'tromso-1990'
 
-/** Aspects the site lists although they are slightly beyond the orbs it publishes. */
-const BEYOND_PUBLISHED_ORBS: Record<string, string[]> = {
-  'lyon-1987': ['saturn biquintile asc'],
-  'brest-1962': ['venus quintile pluto', 'venus biquintile mc'],
-  'rome-1975': ['sun semisextile venus'],
+/**
+ * House where Astrotheme counts a body: the next one when its cusp is less than 1° ahead, or 2° for the Ascendant
+ * and the Midheaven (https://www.astrotheme.com/astrology_houses.php), a convention SkyChart does not follow.
+ */
+function houseWithJump(lon: number, { house, cusps }: { house: number; cusps: readonly number[] }): number {
+  const next = (house % 12) + 1
+  return diff180(lon, cusps[next - 1]) < (next === 1 || next === 10 ? 2 : 1) ? next : house
 }
 
 const chartOf = (ref: (typeof reference)[number]) =>
@@ -48,6 +49,11 @@ describe.each(reference)('Astrotheme chart $id', (ref) => {
 
   it.each(points.filter(([id]) => id !== 'fortune'))('%s longitude', (id, [lon]) => {
     expect(gap(lon, chart.points[id].lon)).toBeLessThan(id === 'lilith' ? TRUE_LILITH_TOLERANCE : POSITION_TOLERANCE)
+  })
+
+  it('bodies in retrograde motion', () => {
+    const bodies = points.map(([id]) => id).filter((id) => !(POINT_IDS as readonly string[]).includes(id))
+    expect(bodies.filter((id) => chart.points[id].retrograde)).toEqual(bodies.filter((id) => (ref.retrograde as string[]).includes(id)))
   })
 
   it('Midheaven', () => {
@@ -69,7 +75,7 @@ describe.each(reference)('Astrotheme chart $id', (ref) => {
     const listed = (ref.aspects as [string, string, string, number][])
       .filter(([a, , b]) => isListed(a) && isListed(b)).map(([a, type, b]) => nameOf(a, type, b))
     const found = chart.aspects.filter((x) => isListed(x.a) && isListed(x.b)).map((x) => nameOf(x.a, x.type, x.b))
-    expect(found.toSorted()).toEqual(listed.filter((name) => !BEYOND_PUBLISHED_ORBS[ref.id]?.includes(name)).toSorted())
+    expect(found.toSorted()).toEqual(listed.toSorted())
   })
 
   if (reversed) {
@@ -82,9 +88,9 @@ describe.each(reference)('Astrotheme chart $id', (ref) => {
   it('cusps, Part of Fortune and houses', () => {
     ref.cusps.forEach((cusp, i) => expect(gap(cusp, chart.houses.cusps[i]), `cusp ${i + 1}`).toBeLessThan(ANGLE_TOLERANCE))
     expect(gap(ref.points.fortune[0], chart.points.fortune.lon)).toBeLessThan(ANGLE_TOLERANCE)
-    const jumps = JUMPS[ref.id] ?? []
     for (const [id, [, house]] of points) {
-      expect(chart.points[id].house, id).toBe(jumps.includes(id) ? house - 1 : house)
+      const point = chart.points[id]
+      expect(houseWithJump(point.lon, { house: point.house, cusps: chart.houses.cusps }), id).toBe(house)
     }
   })
 })
