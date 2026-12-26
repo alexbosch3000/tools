@@ -8,6 +8,7 @@ How to run the installed apps day to day: check them, read their logs, back them
 |---|---|---|---|
 | my-todo-list | `GET /healthz` | Nothing on the server: tasks stay in each browser | [Operations](../apps/my-todo-list/README.md#operations) |
 | sky-chart | `GET /healthz` | Nothing on the server: charts and settings stay in each browser; *Exporter* saves a chart as a file | [Operations](../apps/sky-chart/README.md#operations) |
+| swiss-knife | `GET /healthz` | Nothing to back up: the app stores no data | [Operations](../apps/swiss-knife/README.md#operations) |
 | family-hub | `GET /readyz`, Docker health status | *Famille* → backup, or `GET /api/admin/backup` | [operations.md](../apps/family-hub/docs/operations.md) |
 | voice-notes | `GET /readyz`, Docker health status; the transcription engine in *Réglages* | *Réglages* → backup, or `GET /api/admin/backup` | [operations.md](../apps/voice-notes/docs/operations.md) |
 | dupscan | Its exit code: `0` nothing found, `1` duplicates found, `2` usage error, `3` runtime error | Not needed: the index is rebuilt by a full scan | [Operations](../apps/dupscan/README.md#operations) |

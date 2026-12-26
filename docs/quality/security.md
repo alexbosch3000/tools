@@ -34,6 +34,7 @@ The [runtime contract](../development/app-contract.md#runtime-contract) requires
 |---|---|---|---|
 | my-todo-list | UID `101` (NGINX unprivileged) | none | `HOST_PORT`, published over HTTPS by the NAS reverse proxy |
 | sky-chart | UID `101` (NGINX unprivileged) | none | `HOST_PORT`, published over HTTPS by the NAS reverse proxy; also served by GitHub Pages |
+| swiss-knife | UID `101` (NGINX unprivileged) | none | `HOST_PORT`, published over HTTPS by the NAS reverse proxy |
 | family-hub | UID `10001` | none in the image; tokens and password hashes in the database | `HOST_PORT`, published over HTTPS; CORS limited to `APP_ALLOWED_ORIGINS` |
 | voice-notes | UID `10001` | Anthropic API key in a Docker secret file, always mounted and read only when the AI is enabled | `HOST_PORT`, published over HTTPS; the transcription engine on an internal network with no published port and no route outside |
 | dupscan | UID `10001`, overridden by `PUID:PGID` | none | none: no port, no outbound connection |
@@ -46,6 +47,7 @@ Apps are published beyond the local network only through the reverse proxy, neve
 |---|---|---|---|
 | my-todo-list | none: data stays in the browser | Content Security Policy without inline scripts, `nosniff`, referrer and permissions policies | [nginx/security-headers.conf](../../apps/my-todo-list/nginx/security-headers.conf) |
 | sky-chart | none: every computation runs in the browser and nothing is sent anywhere | CSP without inline scripts, also written into `index.html` for GitHub Pages, which sends no headers; imported profile files validated field by field; a shared link carries the birth data in its URL fragment, never sent to a server | [Operations](../../apps/sky-chart/README.md#operations), [Data](../../apps/sky-chart/README.md#data) |
+| swiss-knife | none: every computation runs in the browser | CSP limited to the page's own files, without any script connection, so an input cannot be sent by script; nothing stored, nothing in the URL; output written as text, never as HTML | [Operations](../../apps/swiss-knife/README.md#operations) |
 | family-hub | Members with roles (parent, child); BCrypt passwords; Bearer tokens stored as SHA-256 hashes; login throttling | Roles on every endpoint, CSP, CORS allowlist, validated input, bound SQL parameters, revocable calendar tokens | [Security](../../apps/family-hub/docs/architecture.md#6-security) |
 | voice-notes | A single owner; same token and throttling scheme | CSP, `microphone=(self)`, recordings checked by their first bytes, AI off by default and fed redacted text only | [Runtime behaviour](../../apps/voice-notes/docs/operations.md#runtime-behaviour), [AI](../../apps/voice-notes/docs/architecture.md#ai-optional-frugal-secure) |
 | dupscan | none: a local tool | Photos mounted read-only, decode-bomb guards, report cells that cannot become formulas; its index holds file paths, to keep private | [README](../../apps/dupscan/README.md#reports) |

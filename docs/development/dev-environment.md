@@ -10,7 +10,7 @@ Ubuntu LTS, set up by two idempotent scripts in [`scripts/dev-setup/`](../../scr
 | `git`, `make`, `curl`, `zip`, `unzip` | Clone, the `Makefile` interface, the Maven Wrapper and SDKMAN downloads | Ubuntu |
 | Temurin JDK (version of `.java-version`, 25 today) | `dupscan`, `family-hub`, `voice-notes`; same distribution as CI | [SDKMAN](https://sdkman.io) |
 | Maven | Ad hoc commands only: each Java app builds with its wrapper, `mvnw`, which fetches the Maven version it pins | SDKMAN |
-| Node.js and npm (version of `.nvmrc`, 26 today) | `my-todo-list`, `sky-chart` and the `web/` interfaces | NodeSource APT repository |
+| Node.js and npm (version of `.nvmrc`, 26 today) | `my-todo-list`, `sky-chart`, `swiss-knife` and the `web/` interfaces | NodeSource APT repository |
 | Docker Engine, Buildx, Compose | `make image`, `smoke`, `image-run`, `observe`, `whisper` | Docker APT repository |
 | GitHub CLI (`gh`) | Sign-in, Git credentials over HTTPS, pull requests | GitHub APT repository |
 | Tesseract with French data (optional) | `family-hub`: `make run` reading photos, `make test-ocr` | Ubuntu |

@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="fr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Conversions, encodages, dates et unités pour les devs et les ops, calculés dans le navigateur." />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="stylesheet" href="/src/ui/style.css" />
+    <title>swiss-knife</title>
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="#/">swiss-knife</a>
+      <input id="search" type="search" placeholder="Rechercher un outil" aria-label="Rechercher un outil" autocomplete="off" />
+    </header>
+    <nav id="nav" aria-label="Outils"></nav>
+    <main>
+      <h1 id="name"></h1>
+      <p id="summary"></p>
+      <div id="options"></div>
+      <div class="panes">
+        <section>
+          <div class="bar">
+            <label for="input">Entrée</label>
+            <button id="example" type="button">Exemple</button>
+            <button id="clear" type="button">Effacer</button>
+          </div>
+          <!-- The spell checker of some browsers sends the text to a remote service: it stays off. -->
+          <textarea id="input" spellcheck="false" autocomplete="off" autocapitalize="off"></textarea>
+        </section>
+        <section>
+          <div class="bar">
+            <label for="text">Résultat</label>
+            <button id="reuse" type="button">Reprendre en entrée</button>
+            <button id="copy" type="button">Copier</button>
+          </div>
+          <textarea id="text" readonly spellcheck="false"></textarea>
+          <dl id="rows"></dl>
+          <div id="messages" role="status"></div>
+        </section>
+      </div>
+      <footer>Tout est calculé dans ce navigateur : aucune saisie n'est envoyée ni enregistrée.</footer>
+    </main>
+    <script type="module" src="/src/ui/main.ts"></script>
+  </body>
+</html>

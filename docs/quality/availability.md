@@ -12,6 +12,7 @@ The services keep their data in SQLite, which allows one writer: they hold a sin
 |---|---|---|---|
 | my-todo-list | `unless-stopped` | `GET /healthz`, Docker health check | Not required for a user interface |
 | sky-chart | `unless-stopped`; GitHub Pages serves the same site independently | `GET /healthz`, Docker health check | Not required for a user interface |
+| swiss-knife | `unless-stopped` | `GET /healthz`, Docker health check | Not required for a user interface |
 | family-hub | `unless-stopped` | `/healthz` (liveness), `/readyz` (database and 50 MB free on the data disk), Docker health check | Graceful, 30 seconds |
 | voice-notes | `unless-stopped`, engine included | Same as family-hub; the transcription engine stays out of readiness | Graceful, 30 seconds |
 | dupscan | none: started on demand | none | An interrupted scan resumes from its index |
@@ -29,6 +30,7 @@ Docker restarts a container whose process exits. Plain Docker Compose does not r
 | my-todo-list | The server | The page already loaded; tasks are in the browser |
 | sky-chart | WebGL in the browser | Every view but the 3D ones, which show a notice |
 | sky-chart | The NAS | The same site on GitHub Pages, with its own browser storage |
+| swiss-knife | The server | The page already loaded: every tool runs in the browser |
 
 ## Data durability
 
@@ -38,6 +40,7 @@ Docker restarts a container whose process exits. Plain Docker Compose does not r
 | voice-notes | SQLite database in `DATA_DIR`, recordings included | Same, from *Réglages*; models are downloaded again | Everything since the last backup |
 | my-todo-list | The browser's `localStorage` | none on the server | The tasks of that browser |
 | sky-chart | The browser's `localStorage` | *Exporter* (JSON or Markdown, per chart) | The charts and settings of that browser |
+| swiss-knife | none | not needed | Nothing |
 | dupscan | Its index and reports in `DATA_DIR` | not needed | A full re-hash on the next scan |
 
 The apps take no backup on their own: the recovery point is the last backup someone took. The backup endpoint can be scripted (see each service's operations page) and run by DSM's Task Scheduler; Hyper Backup can then keep the files off the NAS.
