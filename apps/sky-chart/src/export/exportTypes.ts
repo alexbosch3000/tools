@@ -134,7 +134,7 @@ export interface ChartExport {
     housesUsed: string
     nodeType: string
     lilithType: string
-    /** Table of orbs, `skychart` or `astrotheme`, before the factor. */
+    /** Table of orbs, before the factor. */
     orbSet: OrbSetId
     orbFactor: number
     aspects: string[]
