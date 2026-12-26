@@ -87,7 +87,8 @@ function pointsOf(chart: Chart): ExportPoint[] {
 
 function anglesOf(chart: Chart): ExportPoint[] {
   const { asc, mc, cusps } = chart.houses
-  return ([['asc', 'Ascendant', asc], ['dsc', 'Descendant', asc + 180], ['mc', 'Milieu du Ciel', mc], ['ic', 'Fond du Ciel', mc + 180]] as const).map(
+  // Normalised like the cusps: a rounding error would put the angle in the house that ends there.
+  return ([['asc', 'Ascendant', asc], ['dsc', 'Descendant', norm360(asc + 180)], ['mc', 'Milieu du Ciel', mc], ['ic', 'Fond du Ciel', norm360(mc + 180)]] as const).map(
     ([id, name, lon]): ExportPoint => ({
       id, name, kind: 'angle', position: exportPosition(lon), house: houseOf(lon, cusps),
       retrograde: null, speed: null, latitude: null, declination: null, rightAscension: null, distanceAu: null, altitude: null, dignity: null,

@@ -275,6 +275,13 @@ describe('buildExport on the Swiss Ephemeris reference charts', () => {
     }
   })
 
+  it.each(reference)('puts each angle in the house it opens at $utc', (ref) => {
+    const { chart, data } = exportOf(ref, 'mean')
+    const houses = Object.fromEntries(data.angles.map((a) => [a.id, a.house]))
+    expect(['placidus', 'porphyry']).toContain(chart.houses.system)
+    expect(houses).toEqual({ asc: 1, ic: 4, dsc: 7, mc: 10 })
+  })
+
   it('flags Mars 6 arcminutes before the cusp of house VIII in Reykjavik on 3 November 2029', () => {
     const mars = point(exportOf(reference.find((r) => r.utc.startsWith('2029'))!, 'mean').data, 'mars')
     expect(mars.house).toBe(7)
