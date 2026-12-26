@@ -16,6 +16,14 @@ const DATA = [
 const places = parsePlaces(DATA)
 const names = (query: string) => searchPlaces(places, query).map((p) => `${p.name}/${p.country}/${p.region}`)
 
+describe('parsePlaces', () => {
+  it('reads the time zone when the list gives one', () => {
+    const [paris, saintPierre] = parsePlaces('Paris\tFR\t75\t48.8534\t2.3488\nSaint-Pierre\tPM\t\t46.7738\t-56.1815\tAmerica/Miquelon')
+    expect(paris.zone).toBeUndefined()
+    expect(saintPierre).toMatchObject({ name: 'Saint-Pierre', lon: -56.1815, zone: 'America/Miquelon' })
+  })
+})
+
 describe('searchPlaces', () => {
   it('ranks exact names first, then by population', () => {
     expect(names('paris')).toEqual(['Paris/FR/75', 'Paris/US/TX', 'Parisot/FR/81'])

@@ -47,7 +47,8 @@ export function BirthDialog({ open, initial, onSubmit, onClose, onExample }: Pro
   const update = (patch: Partial<BirthInput>) => setDraft((d) => ({ ...d, ...patch }))
   const choosePlace = (place: ChosenPlace) => {
     update({ placeLabel: place.label, lat: place.lat, lon: place.lon })
-    lookupZone(place.lat, place.lon).then(
+    const zoneOfPlace = place.zone ? Promise.resolve(place.zone) : lookupZone(place.lat, place.lon)
+    zoneOfPlace.then(
       (zone) => setDraft((d) => (d.lat === place.lat && d.lon === place.lon && d.zone.kind === 'iana' && isValidZone(zone)
         ? { ...d, zone: { kind: 'iana', zone } } : d)),
       () => undefined,

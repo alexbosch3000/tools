@@ -8,6 +8,8 @@ export interface PlaceEntry {
   region: string
   lat: number
   lon: number
+  /** Time zone, given only where the lookup by coordinates would be wrong. */
+  zone?: string
   /** Position in the list, which is sorted by decreasing population. */
   rank: number
 }
@@ -16,9 +18,9 @@ export interface PlaceEntry {
 export function parsePlaces(data: string): PlaceEntry[] {
   const result: PlaceEntry[] = []
   for (const line of data.split('\n')) {
-    const [name, country, region, lat, lon] = line.split('\t')
+    const [name, country, region, lat, lon, zone] = line.split('\t')
     if (!name || lat === undefined || lon === undefined) continue
-    result.push({ name, country, region, lat: Number(lat), lon: Number(lon), rank: result.length })
+    result.push({ name, country, region, lat: Number(lat), lon: Number(lon), zone, rank: result.length })
   }
   return result
 }
