@@ -153,6 +153,8 @@ there is nothing to migrate when a formula is corrected.
 | IANA zones through `Intl` plus `@photostructure/tz-lookup` | Historical offsets without shipping a time-zone database | Fixed offsets: wrong before 1970 in many places |
 | Bundled history of 108 zones before 1970 (about 5 kB compressed) | Browsers are built without the `backzone` file of the database and give these zones the past of a neighbour: 91 of them are half an hour or more away from their own legal time at some date, two hours for Stockholm in July 1945, where Astrotheme and Astro.com confirm the separate history | A full time-zone library: the other zones are right in the browser |
 | Zone corrections for 357 places, in the list itself | The boundaries of the light lookup are simplified and put these places in the zone next door | Precise boundaries: tens of megabytes; the nearest place of the same country: 69 places still wrong |
+| Three orb sets, the app's own by default | There is no reference table of orbs; the figures (grand trine, T-square) and every saved chart depend on the default | The table of a site as the default: a convention of that site, not a correction |
+| A body stays in the house its longitude gives; the export flags it within 1° of a cusp | The houses match the cusps displayed | Astrotheme's rule, which moves it to the next house: a convention of one site |
 | GeoNames embedded at build time (Vite virtual module), loaded lazily | No geocoding service to call or to pay, no leak of the birth place | An online geocoder: sends the place of birth to a third party |
 | Dominance profiles as typed TypeScript presets plus a validated JSON import and export | `tsc` checks the presets; a file shares a method without code; the fingerprint ties a result to its exact parameters | Rule files loaded at run time with JSON Schemas: a second description of the types to keep in step, and no consumer for the schemas |
 | No call to an AI model from the page; the export carries the results and a prompt | Birth data stays in the browser and the CSP stays `'self'`; any assistant can read the file; the prompt forbids recomputing the scores | An API key in the browser or a backend: leaks a secret or the birth data, ties the app to one vendor |
@@ -217,9 +219,10 @@ picture is still checked by eye (camera presets, the solar view, mobile) before 
 - Tropical zodiac and geocentric positions only; Placidus and Koch are undefined inside the polar circles (Porphyry is used and the interface says so).
 - The true Lilith depends on the Moon's instantaneous distance and velocity, which a truncated lunar theory gives less precisely: 0.7' from the Swiss Ephemeris in general, 5' at most. The mean Lilith, the default, is not affected.
 - The IANA database only guarantees, before 1970, the time of the city that names a zone: another region of the country can have followed another clock. France has a notice; elsewhere the form shows the UT instant and offers a manual offset.
+- The IANA database describes its `backzone` file, the source of the bundled history, as less reliable than the rest. Two sites confirm it for Stockholm; the other zones have no second source.
+- Time zones were compared with the reference in Chromium and Node, not in Firefox or Safari. The bundled history does not depend on the browser; the other zones do.
 - Files stay small by rule: the largest ones (`SkyScene`, `EvolutionView`, `chartExport`) are about as long as the largest of the other apps (about 340 lines). A new layer goes into its own builder, not into `SkyScene`.
 - Dominance scores rank planets under explicit weights; they are not validated against anything and the interface says so. The method and its limits are in [dominance.md](dominance.md).
-- Measured gaps with the reference tools and the order in which to correct them: [accuracy-plan.md](accuracy-plan.md).
 - Possible next steps: progressions and solar returns, synastry (two charts), a printable report, a worker for the evolution scans.
 
 ## Sources
