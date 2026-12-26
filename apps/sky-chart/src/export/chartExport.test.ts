@@ -147,9 +147,9 @@ describe('buildExport options', () => {
     const firstCells = (heading: string) => READING_CONTRACT.split(`#### ${heading}\n`)[1].split('\n#### ')[0]
       .split('\n').filter((line) => line.startsWith('| ')).slice(2).map((line) => line.split(' | ')[0].slice(2))
 
-    it('plans a portrait first, then eight steps and twelve themes', () => {
+    it('plans a portrait and the personality first, then eight steps and twelve themes', () => {
       expect(titles(2)).toEqual([
-        'Avertissement', 'Portrait', 'Signatures principales', 'Partie 1 - Lecture en 8 étapes', 'Partie 2 - Thématiques', 'Limites et fiabilité',
+        'Avertissement', 'Portrait', 'Personnalité', 'Signatures principales', 'Partie 1 - Lecture en 8 étapes', 'Partie 2 - Thématiques', 'Limites et fiabilité',
       ])
       expect(titles(3).filter((title) => /^Étape \d - /.test(title))).toHaveLength(8)
       expect(titles(3)).toHaveLength(20)
