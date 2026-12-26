@@ -10,7 +10,7 @@ const url = process.argv[2] ?? 'https://alexbosch3000.github.io/tools/'
 async function main() {
   // Vite loads the TypeScript modules the comparison shares with the unit tests.
   const vite = await createServer({ server: { middlewareMode: true, hmr: false, ws: false }, appType: 'custom', logLevel: 'error' })
-  const browser = await launchBrowser()
+  const browser = await launchBrowser({ webgl: false })
   try {
     if (!browser) throw new Error('No Chrome or Chromium found: set CHROME_PATH.')
     const { buildOf, compareSite } = await vite.ssrLoadModule('/e2e/siteComparison.js')

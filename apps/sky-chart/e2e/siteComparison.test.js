@@ -15,7 +15,7 @@ describe('comparison of a running site with Astrotheme and Astro.com', () => {
   let results
 
   beforeAll(async () => {
-    browser = await launchBrowser()
+    browser = await launchBrowser({ webgl: false })
     if (!browser) return
     server = await createServer({ server: { port: 0, hmr: false }, logLevel: 'error' })
     await server.listen()

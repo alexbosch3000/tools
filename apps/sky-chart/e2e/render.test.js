@@ -45,7 +45,7 @@ describe('3D rendering of the construction steps', () => {
   const counts = []
 
   beforeAll(async () => {
-    browser = await launchBrowser()
+    browser = await launchBrowser({ webgl: true })
     if (!browser) return
     server = await createServer({ server: { port: 0, hmr: false }, logLevel: 'error' })
     await server.listen()

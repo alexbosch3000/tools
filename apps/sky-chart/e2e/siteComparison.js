@@ -83,23 +83,26 @@ async function readExport(page) {
 /** Export of every chart with the same settings, by chart id. */
 async function exportCharts(browser, url, { charts, settings, entry }) {
   const context = await browser.newContext({ locale: 'fr-FR', viewport: { width: 1280, height: 900 } })
+  /** What went wrong in the page, to explain a step that times out. */
+  const problems = []
   try {
     const page = await context.newPage()
     page.setDefaultTimeout(TIMEOUT)
-    const errors = []
-    page.on('pageerror', (e) => errors.push(e.message))
+    page.on('pageerror', (e) => problems.push(e.message))
+    page.on('requestfailed', (r) => problems.push(`${r.url()} ${r.failure()?.errorText}`))
+    page.on('response', (r) => { if (r.status() >= 400) problems.push(`${r.url()} HTTP ${r.status()}`) })
     await page.goto(url)
     await page.getByRole('button', { name: 'Voir un exemple' }).click()
-    // A view without a 3D scene, slow to draw in software for each chart.
-    await page.getByRole('navigation').getByRole('button', { name: 'Carte du ciel' }).click()
     await applySettings(page, settings)
     const exports = new Map()
     for (const chart of charts) {
       await fillBirth(page, chart, entry)
       exports.set(chart.id, await readExport(page))
     }
-    if (errors.length) throw new Error(`page errors: ${errors.join('; ')}`)
+    if (problems.length) throw new Error('the page reported errors')
     return exports
+  } catch (error) {
+    throw new Error(`${error.message}\nEntry by ${entry}, orbs of ${settings.orbSet}. Reported by the page: ${problems.join('; ') || 'nothing'}`, { cause: error })
   } finally {
     await context.close()
   }
@@ -137,7 +140,9 @@ const birthOf = ({ birth }) => ({ utc: birth.utc, lat: birth.place.latitude, lon
  */
 export async function compareSite(browser, url, ids = null) {
   const [themes, sheets] = [astrotheme, astrodienst].map((charts) => charts.filter((c) => !ids || ids.includes(c.id)))
-  const results = await Promise.all(ENTRIES.map(async (entry) => {
+  const results = []
+  // One entry after the other: three pages at a time leave each one enough processor on a small CI machine.
+  for (const entry of ENTRIES) {
     const [theme, meanNode, trueNode] = await Promise.all([
       exportCharts(browser, url, { charts: themes, settings: SITE_SETTINGS.astrotheme, entry }),
       exportCharts(browser, url, { charts: sheets, settings: SITE_SETTINGS.astrodienst, entry }),
@@ -148,11 +153,11 @@ export async function compareSite(browser, url, ids = null) {
       const isJudged = (c) => entry === 'coordinates' || PLACE_FREE.includes(c.group)
       return { site, id: ref.id, entry, judged: checks.filter(isJudged), measured: checks.filter((c) => !isJudged(c)), accepted: comparison.accepted }
     }
-    return [
+    results.push(
       ...themes.map((ref) => resultOf('Astrotheme', ref, theme.get(ref.id), compareWithAstrotheme(ref, chartOf(theme.get(ref.id))))),
       ...sheets.map((ref) => resultOf('Astro.com', ref, meanNode.get(ref.id),
         compareWithAstrodienst(ref, chartOf(meanNode.get(ref.id)), chartOf(trueNode.get(ref.id))))),
-    ]
-  }))
-  return results.flat()
+    )
+  }
+  return results
 }
