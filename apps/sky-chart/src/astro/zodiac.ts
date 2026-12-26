@@ -108,24 +108,22 @@ export interface AspectInfo {
   angle: number
   glyph: string
   name: string
-  /** Default orb in degrees between two planets; luminaries and points adjust it, see aspects.ts. */
-  orb: number
   major: boolean
   nature: AspectNature
 }
 
 export const ASPECTS: readonly AspectInfo[] = [
-  { id: 'conjunction', angle: 0, glyph: text('☌'), name: 'Conjonction', orb: 8, major: true, nature: 'neutral' },
-  { id: 'opposition', angle: 180, glyph: text('☍'), name: 'Opposition', orb: 8, major: true, nature: 'tense' },
-  { id: 'trine', angle: 120, glyph: text('△'), name: 'Trigone', orb: 7, major: true, nature: 'harmonious' },
-  { id: 'square', angle: 90, glyph: text('□'), name: 'Carré', orb: 7, major: true, nature: 'tense' },
-  { id: 'sextile', angle: 60, glyph: text('⚹'), name: 'Sextile', orb: 5, major: true, nature: 'harmonious' },
-  { id: 'quincunx', angle: 150, glyph: text('⚻'), name: 'Quinconce', orb: 3, major: false, nature: 'tense' },
-  { id: 'semisextile', angle: 30, glyph: text('⚺'), name: 'Semi-sextile', orb: 2, major: false, nature: 'harmonious' },
-  { id: 'semisquare', angle: 45, glyph: text('∠'), name: 'Semi-carré', orb: 2, major: false, nature: 'tense' },
-  { id: 'sesquiquadrate', angle: 135, glyph: text('⚼'), name: 'Sesqui-carré', orb: 2, major: false, nature: 'tense' },
-  { id: 'quintile', angle: 72, glyph: 'Q', name: 'Quintile', orb: 1.5, major: false, nature: 'harmonious' },
-  { id: 'biquintile', angle: 144, glyph: 'bQ', name: 'Biquintile', orb: 1.5, major: false, nature: 'harmonious' },
+  { id: 'conjunction', angle: 0, glyph: text('☌'), name: 'Conjonction', major: true, nature: 'neutral' },
+  { id: 'opposition', angle: 180, glyph: text('☍'), name: 'Opposition', major: true, nature: 'tense' },
+  { id: 'trine', angle: 120, glyph: text('△'), name: 'Trigone', major: true, nature: 'harmonious' },
+  { id: 'square', angle: 90, glyph: text('□'), name: 'Carré', major: true, nature: 'tense' },
+  { id: 'sextile', angle: 60, glyph: text('⚹'), name: 'Sextile', major: true, nature: 'harmonious' },
+  { id: 'quincunx', angle: 150, glyph: text('⚻'), name: 'Quinconce', major: false, nature: 'tense' },
+  { id: 'semisextile', angle: 30, glyph: text('⚺'), name: 'Semi-sextile', major: false, nature: 'harmonious' },
+  { id: 'semisquare', angle: 45, glyph: text('∠'), name: 'Semi-carré', major: false, nature: 'tense' },
+  { id: 'sesquiquadrate', angle: 135, glyph: text('⚼'), name: 'Sesqui-carré', major: false, nature: 'tense' },
+  { id: 'quintile', angle: 72, glyph: 'Q', name: 'Quintile', major: false, nature: 'harmonious' },
+  { id: 'biquintile', angle: 144, glyph: 'bQ', name: 'Biquintile', major: false, nature: 'harmonious' },
 ]
 
 export const ASPECT_COLORS: Readonly<Record<AspectNature, string>> = {

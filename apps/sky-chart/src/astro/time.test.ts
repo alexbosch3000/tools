@@ -1,7 +1,8 @@
 // Checks local time conversion with historical zones, daylight saving edges and manual offsets.
 import { describe, expect, it } from 'vitest'
+import zoneHistory from './data/zone-history.json'
 import {
-  formatOffset, parseLocalDateTime, parseOffset, resolveLocalTime, toLocalStrings, zonedToUtc,
+  formatOffset, parseLocalDateTime, parseOffset, resolveLocalTime, toLocalStrings, zonedToUtc, zoneOffsetMinutes,
 } from './time'
 
 const local = (date: string, time: string) => {
@@ -38,6 +39,31 @@ describe('zonedToUtc', () => {
     const r = zonedToUtc(local('2021-10-31', '02:30'), 'Europe/Paris')
     expect(r.ambiguous).toBe(true)
     expect(new Date(r.utcMs).toISOString()).toBe('2021-10-31T00:30:00.000Z')
+  })
+
+  // Browsers give these zones the past of a neighbour: Berlin, Brussels, Abidjan, Nairobi, Puerto Rico.
+  it.each([
+    ['Europe/Stockholm', '1945-07-01', 'UTC+01:00'],
+    ['Europe/Oslo', '1943-07-01', 'UTC+02:00'],
+    ['Europe/Amsterdam', '1935-07-01', 'UTC+01:19:32'],
+    ['Africa/Dakar', '1930-01-15', 'UTC-01:00'],
+    ['Indian/Antananarivo', '1905-06-01', 'UTC+03:10:04'],
+    ['America/Guadeloupe', '1943-01-15', 'UTC-04:00'],
+  ])('applies the own history of %s on %s', (zone, date, offset) => {
+    expect(formatOffset(zonedToUtc(local(date, '12:00'), zone).offsetMinutes)).toBe(offset)
+  })
+
+  it('reads both sides of every recorded change, and the browser from 1970 on', () => {
+    for (const [zone, steps] of Object.entries(zoneHistory.zones) as [string, [number, number][]][]) {
+      steps.forEach(([from, offset], i) => {
+        expect(zoneOffsetMinutes(from * 1000, zone), zone).toBe(offset / 60)
+        if (i > 0) expect(zoneOffsetMinutes(from * 1000 - 1, zone), zone).toBe(steps[i - 1][1] / 60)
+      })
+      expect(zoneOffsetMinutes(0, zone), zone).toBeCloseTo(steps.at(-1)![1] / 60, 9)
+    }
+    for (const [alias, zone] of Object.entries(zoneHistory.links)) {
+      expect(zoneOffsetMinutes(Date.UTC(1935, 6, 1), alias), alias).toBe(zoneOffsetMinutes(Date.UTC(1935, 6, 1), zone))
+    }
   })
 
   it('handles the southern hemisphere', () => {

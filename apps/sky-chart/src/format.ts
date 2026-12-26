@@ -3,11 +3,13 @@ import { formatDegreeInSign, formatDegreeInSignSeconds, zodiacPosition } from '.
 import type { ChartSettings } from './astro/chart'
 import { BODIES, SIGNS, type BodyId } from './astro/zodiac'
 import { formatOffset } from './astro/time'
+import type { EventPrecision } from './astro/timeline'
 
 const dateTime = new Intl.DateTimeFormat('fr-FR', {
   timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
 })
 const dateOnly = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'short', year: 'numeric' })
+const dateWithDay = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', weekday: 'short', day: 'numeric', month: 'short', year: 'numeric' })
 const dateLong = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', day: 'numeric', month: 'long', year: 'numeric' })
 const timeOnly = new Intl.DateTimeFormat('fr-FR', { timeZone: 'UTC', hour: '2-digit', minute: '2-digit' })
 
@@ -22,6 +24,15 @@ export function formatLocalDate(utcMs: number, offsetMinutes: number, long = fal
 
 export function formatLocalTime(utcMs: number, offsetMinutes: number): string {
   return timeOnly.format(new Date(utcMs + offsetMinutes * 60000))
+}
+
+/** Wall-clock time of an event, no finer than it is known: "9 juin 2025, 23:02", "9 juin 2025, vers 23 h" or the date alone. */
+export function formatLocalEvent(utcMs: number, offsetMinutes: number, precision: EventPrecision): string {
+  if (precision === 'minute') return formatLocal(utcMs, offsetMinutes)
+  const local = utcMs + offsetMinutes * 60000
+  if (precision === 'day') return dateWithDay.format(new Date(local))
+  const rounded = new Date(Math.round(local / 3600000) * 3600000)
+  return `${dateWithDay.format(rounded)}, vers ${rounded.getUTCHours()} h`
 }
 
 export function formatUtc(utcMs: number): string {

@@ -1,6 +1,7 @@
 // Browser persistence: current chart, saved charts and display preferences, validated on every read.
 import { ASPECTS, BODY_IDS, HOUSE_SYSTEMS, type AspectId, type BodyId, type HouseSystem } from '../astro/zodiac'
 import { DEFAULT_SETTINGS, type ChartSettings } from '../astro/chart'
+import { ORB_SET_IDS, type OrbSetId } from '../astro/orbs'
 import { DEFAULT_CONFIG, parseDominanceConfig, presetById, type DominanceConfig } from '../dominance/config'
 import { parseBirth, type BirthInput } from './birth'
 
@@ -80,6 +81,7 @@ function parsePreferences(value: unknown): Preferences {
     houseSystem: HOUSE_SYSTEMS.includes(chart.houseSystem as HouseSystem) ? (chart.houseSystem as HouseSystem) : DEFAULT_SETTINGS.houseSystem,
     nodeType: chart.nodeType === 'mean' ? 'mean' : 'true',
     lilithType: chart.lilithType === 'true' ? 'true' : 'mean',
+    orbSet: ORB_SET_IDS.includes(chart.orbSet as OrbSetId) ? (chart.orbSet as OrbSetId) : DEFAULT_SETTINGS.orbSet,
     orbFactor: typeof chart.orbFactor === 'number' && chart.orbFactor >= 0.25 && chart.orbFactor <= 2 ? chart.orbFactor : 1,
     aspects: Array.isArray(chart.aspects)
       ? (chart.aspects.filter((a) => aspectIds.includes(a as string)) as AspectId[])

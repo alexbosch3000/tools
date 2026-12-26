@@ -1,4 +1,5 @@
 // Markdown rendering of a chart export: readable by a person and easy to paste into an AI assistant.
+import { ORB_SETS } from '../astro/orbs'
 import { ASPECTS, HOUSE_SYSTEM_LABELS, type HouseSystem } from '../astro/zodiac'
 import { DOMINANCE_DISCLAIMER, FAMILY_INFO } from '../content/dominance'
 import { FAMILIES, weightShares, type Decay, type DominanceConfig, type Family } from '../dominance/config'
@@ -139,6 +140,7 @@ export function toMarkdown(data: ChartExport): string {
       ['Système de maisons utilisé', houseSystem(settings.housesUsed)],
       ['Nœud lunaire', settings.nodeType === 'mean' ? 'moyen' : 'vrai'],
       ['Lilith', settings.lilithType === 'true' ? 'vraie (apogée osculateur)' : 'moyenne (apogée moyen)'],
+      ['Jeu d’orbes', ORB_SETS[settings.orbSet].label],
       ['Facteur d’orbes', settings.orbFactor],
       ['Aspects pris en compte', settings.aspects.map(aspectName).join(', ')],
     ]),
@@ -181,10 +183,10 @@ export function toMarkdown(data: ChartExport): string {
     table(['Mode', 'Nombre', 'Astres'], Object.entries(balance.modalities).map(([k, v]) => [MODALITY_NAMES[k], v.count, list(v.members)])),
     `Mode dominant : ${balance.dominantModalities.map((k) => MODALITY_NAMES[k]).join(', ')}.`,
     table(['Hémisphère', 'Nombre', 'Planètes'], [
-      ['Au-dessus de l’horizon (maisons 7 à 12)', balance.hemispheres.above.length, list(balance.hemispheres.above)],
-      ['Au-dessous de l’horizon (maisons 1 à 6)', balance.hemispheres.below.length, list(balance.hemispheres.below)],
-      ['Est (maisons 10 à 3)', balance.hemispheres.east.length, list(balance.hemispheres.east)],
-      ['Ouest (maisons 4 à 9)', balance.hemispheres.west.length, list(balance.hemispheres.west)],
+      ['Au-dessus de l’horizon', balance.hemispheres.above.length, list(balance.hemispheres.above)],
+      ['Au-dessous de l’horizon', balance.hemispheres.below.length, list(balance.hemispheres.below)],
+      ['Est (côté Ascendant)', balance.hemispheres.east.length, list(balance.hemispheres.east)],
+      ['Ouest (côté Descendant)', balance.hemispheres.west.length, list(balance.hemispheres.west)],
     ]),
   )
 

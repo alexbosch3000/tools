@@ -25,9 +25,9 @@ Calculate, visualise in 3D and understand a natal chart (astral chart) for any d
 
 The time bar moves the displayed moment by steps (minute to year), plays it forward or backward at 1 min/s to 1 year/s, or jumps to a date. Two modes: *Thème recalculé* recomputes the whole chart for the moment at the birth place (the houses turn once a day); *Transits* keeps the natal chart and moves the current planets around it. Keyboard: `Space` play/pause, `←`/`→` one step, `Home` back to birth.
 
-Birth input: *Nouveau thème* opens a blank form (the summary in the header edits the current birth instead); place search over GeoNames (cities over 15,000 inhabitants worldwide, over 1,000 in French-speaking countries) or coordinates (`48.85, 2.35`, `48°51'N 2°21'E`); time zone detected from the coordinates, historical IANA offsets with daylight-saving gaps and overlaps reported, manual UTC offset or local mean time when the database is wrong for the period.
+Birth input: *Nouveau thème* opens a blank form (the summary in the header edits the current birth instead); place search over GeoNames (cities over 15,000 inhabitants worldwide, over 1,000 in French-speaking countries) or coordinates (`48.85, 2.35`, `48°51'N 2°21'E`); time zone detected from the coordinates, historical IANA offsets with daylight-saving gaps and overlaps reported, manual UTC offset or local mean time when the database is wrong for the period. A notice proposes the right offset for births in Alsace and Moselle before 1919 and in the unoccupied zone of France from 1940 to 1942, which did not follow the clocks of Paris.
 
-Settings: house system (Placidus, Koch, Porphyry, Regiomontanus, Campanus, equal, whole sign), true or mean node, mean or true Lilith, displayed bodies and points (planets, Chiron, node, Lilith, Part of Fortune), aspects and orb tolerance, wheel orientation, 3D layers and latitude exaggeration.
+Settings: house system (Placidus, Koch, Porphyry, Regiomontanus, Campanus, equal, whole sign), true or mean node, mean or true Lilith, displayed bodies and points (planets, Chiron, node, Lilith, Part of Fortune), aspects, orb set (SkyChart's own, Astrotheme's or Astro.com's) and tolerance, wheel orientation, 3D layers and latitude exaggeration.
 
 ## Usage
 
@@ -68,7 +68,7 @@ The same site is published on GitHub Pages (https://alexbosch3000.github.io/tool
 - Security headers (CSP without inline scripts, `nosniff`, referrer and permissions policies) are defined in [`nginx/security-headers.conf`](nginx/security-headers.conf). Text assets are served gzip-compressed.
 - GitHub Pages sends none of these headers: the build also writes the same Content Security Policy, without `frame-ancestors`, into a `<meta>` tag of `index.html` ([`scripts/csp-plugin.js`](scripts/csp-plugin.js)). The `app-sky-chart` workflow owns the repository's Pages site; see [Hand over GitHub Pages](../../docs/deployment.md#hand-over-github-pages).
 - Fingerprinted files under `/assets/` are cached for one year; `index.html` is always revalidated, so a new deployment is picked up on the next page load.
-- First load: about 345 kB compressed for the application, Chiron's table included; the list of places (about 530 kB compressed) and the time-zone lookup (about 30 kB) load only when the birth form needs them. The 3D views need WebGL; without it they show a notice and the other views keep working.
+- First load: about 370 kB compressed for the application, Chiron's table and the history of the time zones included; the list of places (about 530 kB compressed) and the time-zone lookup (about 30 kB) load only when the birth form needs them. The 3D views need WebGL; without it they show a notice and the other views keep working.
 
 ## Data
 
@@ -81,20 +81,31 @@ The same site is published on GitHub Pages (https://alexbosch3000.github.io/tool
 
 | Quantity | Source | Checked against the Swiss Ephemeris |
 |---|---|---|
-| Sun, Moon, planets (apparent geocentric, true ecliptic of date) | [Astronomy Engine](https://github.com/cosinekitty/astronomy) (VSOP87, Brown lunar theory, Pluto by numerical integration) | within 0.02° |
-| True node (osculating), mean node, mean Lilith (mean apogee projected on the ecliptic) | Lunar state vector; Meeus, *Astronomical Algorithms* | within 0.05°, 0.01°, 0.05° |
-| True Lilith (apogee of the osculating lunar orbit) | Lunar state vector of Astronomy Engine | median 0.05°, maximum 0.2° over 400 instants from 1900 to 2030: the osculating apogee magnifies the small velocity errors of a truncated lunar theory, so sites that use the full Swiss Ephemeris can show a few arcminutes more or less |
+| Sun, Moon, planets (apparent geocentric, true ecliptic of date) | [Astronomy Engine](https://github.com/cosinekitty/astronomy) (VSOP87, Brown lunar theory, Pluto by numerical integration) | within 0.33' (0.006°) |
+| True node (osculating), mean node, mean Lilith (mean apogee projected on the ecliptic) | Lunar state vector; Meeus, *Astronomical Algorithms*, with nutation | within 0.7', 0.01', 0.02' |
+| True Lilith (apogee of the osculating lunar orbit) | Lunar state vector of Astronomy Engine, its distance scaled to JPL DE421 | median 0.7', 3' in 99 % of cases, maximum 4.9' (median 0.5' against DE421 itself): the osculating apogee magnifies the small differences between lunar theories, so sites can show an arcminute or two more or less |
 | Chiron | [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) table every 10 days, cubic interpolation | within 0.0005° of Horizons between the table rows (not in the Swiss Ephemeris fixtures) |
-| Ascendant, Midheaven, cusps of every house system | Formulas of the Swiss Ephemeris, ported | within 0.01° |
+| Ascendant, Midheaven, cusps of every house system | Formulas of the Swiss Ephemeris, ported | within 0.05' (0.001°) |
+| Dates of events | Search on the longitudes above | Written to the minute, to the hour or as a date alone, from the speed of the body at that moment. Median and largest gap: 0.3 and 9 minutes, 5 and 54 minutes, half an hour and 8 hours (Neptune) |
 
-The reference values in [`src/astro/fixtures/swisseph.json`](src/astro/fixtures/swisseph.json) cover 1905 to 2029 and both hemispheres, including a place inside the Arctic Circle. They were produced with pyswisseph 2.10.3.2 by [`scripts/swisseph-fixtures.py`](scripts/swisseph-fixtures.py), an offline tool that CI does not run: `uv run --no-project --with pyswisseph==2.10.3.2 python scripts/swisseph-fixtures.py > src/astro/fixtures/swisseph.json` regenerates the file identically.
+Gaps are the largest ones over 3,000 random charts from 1900 to 2030, 585 of them inside the polar circles, over 20,000 instants for the true Lilith and over 2,800 events for the dates.
+
+The reference values in [`src/astro/fixtures/swisseph.json`](src/astro/fixtures/swisseph.json) cover 1905 to 2029 and both hemispheres, including both polar circles. They were produced with pyswisseph 2.10.3.2 by [`scripts/swisseph-fixtures.py`](scripts/swisseph-fixtures.py), an offline tool that CI does not run: `uv run --no-project --with pyswisseph==2.10.3.2 python scripts/swisseph-fixtures.py > src/astro/fixtures/swisseph.json` regenerates the file identically.
+
+Charts of fictitious people check the same quantities against two sites in wide use. Each file keeps the request (name, local date and time, place) and everything the site displayed:
+
+| Site | Charts | Result |
+|---|---|---|
+| Astrotheme ([`astrotheme.json`](src/astro/fixtures/astrotheme.json)) | 9, copied by hand | Same UT instant (for Lyon in 1940 and Strasbourg in 1905 once the notice is accepted), positions and cusps within the rounding of the site, same houses once its rule is applied (a body is counted in the next house from 1° before it, 2° before the Ascendant and the Midheaven), same 280 aspects with its orb set. One difference: inside the polar circle the site shows the setting point as the Ascendant |
+| Astro.com ([`astrodienst.json`](src/astro/fixtures/astrodienst.json)) | 5, from its data sheets | Same UT instant, with the same reserve, and same houses, longitudes within 11", cusps within 0.5", same 248 aspects with its orb set, all applying or separating as the site says |
 
 Limits:
 
 - Tropical zodiac and geocentric positions only; no sidereal zodiac, no asteroids other than Chiron.
 - Positions are truncated (to the minute on the wheel, to the second in the tables), as in printed ephemerides: a site that rounds to the minute can show one minute more.
 - Placidus and Koch are undefined inside the polar circles: Porphyry is used and the interface says so.
-- Legal time comes from the browser's IANA database. Before 1970 it can be incomplete for some countries (for example Alsace-Moselle 1900-1918, wartime offsets): check the UT instant shown in the birth form and use a manual offset when needed.
+- Legal time comes from the IANA database: the browser's, and before 1970 the complete history of the 108 zones that browsers merge with a neighbour (Stockholm with Berlin, for example), generated by [`scripts/zone-history.py`](scripts/zone-history.py). The database describes one city per zone: before 1970 a region of the same country can have followed another time. France has a notice; elsewhere (Poland, Romania, Ukraine, local daylight time in the United States), check the UT instant shown in the birth form and use a manual offset when needed.
+- The time zone of typed coordinates comes from simplified boundaries, which can be wrong near a border: check the zone shown. The places of the list do not have this limit ([`scripts/city-zones.mjs`](scripts/city-zones.mjs) corrects 357 of them).
 - In 3D, latitudes are exaggerated by default (setting), the Moon's distance and planet sizes are not to scale, and the far star field is decorative; the 40 bright stars are placed from their J2000 coordinates, precessed to the date.
 - Astrology is a symbolic tradition without demonstrated predictive power; the texts are traditional keywords, not personalised interpretations.
 
@@ -103,7 +114,8 @@ Limits:
 | Data | Licence |
 |---|---|
 | Places: [GeoNames](https://www.geonames.org) via `all-the-cities`, embedded at build time | CC BY 4.0, credited in the page footer |
-| Time zone boundaries: `@photostructure/tz-lookup` (timezone-boundary-builder) | CC0 / ODbL data, MIT code |
+| Time zone boundaries: `@photostructure/tz-lookup`, and `geo-tz` for the corrections of `scripts/city-zones.json` (timezone-boundary-builder) | CC0 / ODbL data, MIT code |
+| Time zone history before 1970: [IANA time zone database](https://www.iana.org/time-zones), `backzone` included, tabulated into `src/astro/data/zone-history.json` | Public domain |
 | Land outlines: [Natural Earth](https://www.naturalearthdata.com) via `world-atlas` | Public domain |
 | Positions of Chiron: [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/) (NASA), tabulated by [`scripts/chiron-table.mjs`](scripts/chiron-table.mjs) into `src/astro/data/chiron.json` | NASA/JPL data, credited in the course |
 
@@ -122,6 +134,6 @@ src/
 docs/             # architecture.md: design drivers, structure, choices, security, tests; dominance.md: scoring method
 e2e/              # browser test of the 3D rendering, run by `make test`
 scripts/          # Vite plugins (list of places, CSP meta tag); import cycle check; offline generators of the
-                  # Swiss Ephemeris fixtures and of the Chiron table
+                  # Swiss Ephemeris fixtures, the Chiron table, the time zone history and the zones of cities
 nginx/            # runtime web server configuration
 ```

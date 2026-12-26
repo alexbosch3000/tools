@@ -29,6 +29,12 @@ describe('birth', () => {
 })
 
 describe('parseStoredState', () => {
+  it('keeps the chosen orb set, and the default one for settings saved without it', () => {
+    const setOf = (chart: object) => parseStoredState(JSON.stringify({ preferences: { chart } })).preferences.chart.orbSet
+    expect(setOf({ orbSet: 'astrotheme' })).toBe('astrotheme')
+    expect(setOf({ houseSystem: 'koch' })).toBe('skychart')
+  })
+
   it('falls back to defaults on garbage', () => {
     expect(parseStoredState('{oops')).toEqual({ current: null, saved: [], preferences: DEFAULT_PREFERENCES })
   })
@@ -37,13 +43,14 @@ describe('parseStoredState', () => {
     const raw = JSON.stringify({
       current: EXAMPLE_BIRTH,
       saved: [{ id: 'a', birth: EXAMPLE_BIRTH }, { id: 'b', birth: { date: 'bad' } }],
-      preferences: { chart: { houseSystem: 'koch', orbFactor: 9, aspects: ['trine', 'nope'] }, bodies: ['sun', 'pluto', 'x'] },
+      preferences: { chart: { houseSystem: 'koch', orbFactor: 9, orbSet: 'nope', aspects: ['trine', 'nope'] }, bodies: ['sun', 'pluto', 'x'] },
     })
     const state = parseStoredState(raw)
     expect(state.current).toEqual(EXAMPLE_BIRTH)
     expect(state.saved.map((s) => s.id)).toEqual(['a'])
     expect(state.preferences.chart.houseSystem).toBe('koch')
     expect(state.preferences.chart.orbFactor).toBe(1)
+    expect(state.preferences.chart.orbSet).toBe('skychart')
     expect(state.preferences.chart.aspects).toEqual(['trine'])
     expect(state.preferences.bodies).toEqual(['sun', 'pluto'])
   })

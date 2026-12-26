@@ -25,6 +25,13 @@ const input = (patch: Partial<ExportInput> = {}): ExportInput => ({
 describe('buildExport', () => {
   const data = buildExport(input())
 
+  it('warns when the place did not follow the time of Paris', () => {
+    const birth: BirthInput = { ...EXAMPLE_BIRTH, date: '1940-12-15', placeLabel: 'Lyon (69), France' }
+    const warningsOf = (b: BirthInput) => buildExport(input({ birth: b, resolved: resolveBirth(b)! })).birth.warnings
+    expect(warningsOf(birth).join(' ')).toMatch(/zone non occupée/)
+    expect(warningsOf({ ...birth, zone: { kind: 'offset', minutes: 60 } })).toEqual([])
+  })
+
   it('describes the birth instant and place', () => {
     expect(data.format).toBe('sky-chart-export')
     expect(data.version).toBe(1)
@@ -214,6 +221,8 @@ describe('buildExport options', () => {
     expect(data.events).toHaveLength(events.length)
     for (const e of data.events!) {
       expect(e.utc).toMatch(/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/)
+      expect(e.precision).toMatch(/^(hour|day)$/)
+      expect(e.local).toMatch(e.precision === 'hour' ? /, vers \d{1,2} h$/ : /\d{4}$/)
       expect(e.description.length).toBeGreaterThan(5)
       expect(e.description).not.toMatch(/undefined|NaN/)
     }
@@ -264,6 +273,13 @@ describe('buildExport on the Swiss Ephemeris reference charts', () => {
       const near = nearestCusp(chart.points[p.id as keyof typeof chart.points].lon, chart.houses.cusps)
       expect(p.nearCusp !== null, p.id).toBe(Math.abs(near.distance) < 1)
     }
+  })
+
+  it.each(reference)('puts each angle in the house it opens at $utc', (ref) => {
+    const { chart, data } = exportOf(ref, 'mean')
+    const houses = Object.fromEntries(data.angles.map((a) => [a.id, a.house]))
+    expect(['placidus', 'porphyry']).toContain(chart.houses.system)
+    expect(houses).toEqual({ asc: 1, ic: 4, dsc: 7, mc: 10 })
   })
 
   it('flags Mars 6 arcminutes before the cusp of house VIII in Reykjavik on 3 November 2029', () => {

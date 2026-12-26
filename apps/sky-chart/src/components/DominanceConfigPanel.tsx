@@ -74,6 +74,9 @@ export function DominanceConfigPanel({ config, onChange, onToast }: Props) {
         {!preset && <option value="custom" disabled>{config.label}</option>}
       </select>
       <p className="field__hint">Version {config.version}. Exemples de pondération, pas des méthodes officielles.</p>
+      {(config.dignities.term !== 0 || config.dignities.triplicity !== 0) && (
+        <p className="field__hint">Termes égyptiens et triplicités de Dorothée de Sidon : Lilly, dont le profil traditionnel reprend les points, emploie d’autres tables.</p>
+      )}
 
       <fieldset className="field">
         <legend>Pondérations</legend>

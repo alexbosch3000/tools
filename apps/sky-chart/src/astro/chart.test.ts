@@ -3,7 +3,9 @@ import { describe, expect, it } from 'vitest'
 import { computeChart, DEFAULT_SETTINGS, isAboveHorizon, partOfFortune } from './chart'
 import { findAspects, findPatterns, type AspectPoint } from './aspects'
 import { balance, dignityOf, hemispheres, houseRulers, moonPhase, stelliums } from './analysis'
-import { ASPECTS, PLANET_IDS } from './zodiac'
+import { ORB_SETS } from './orbs'
+import { HOUSE_SYSTEMS, PLANET_IDS } from './zodiac'
+import reference from './fixtures/swisseph.json'
 
 const PARIS = { lat: 48.8566, lon: 2.3522 }
 const MILLENNIUM = Date.parse('2000-01-01T12:00:00Z')
@@ -46,9 +48,32 @@ describe('computeChart', () => {
   })
 })
 
+describe.each(reference)('horizon at $utc, latitude $lat', (ref) => {
+  const chart = computeChart(Date.parse(ref.utc), ref, DEFAULT_SETTINGS)
+
+  it('altitude of the Sun', () => {
+    expect(Math.abs(chart.points.sun.altitude - ref.sunAltitude)).toBeLessThan(0.02)
+  })
+
+  it('sect and Part of Fortune follow the Sun, wherever the Midheaven is', () => {
+    expect(chart.isDay).toBe(ref.sunAltitude > 0)
+    const { sun, moon, fortune } = chart.points
+    expect(fortune.lon).toBeCloseTo(partOfFortune(chart.houses.asc, sun.lon, moon.lon, ref.sunAltitude > 0), 9)
+  })
+
+  it('separates the planets by the horizon and the meridian, whatever the house system', () => {
+    const expected = hemispheres(chart)
+    // The Sun is on the ecliptic, so its altitude tells its side exactly.
+    expect(expected.above.includes('sun')).toBe(ref.sunAltitude > 0)
+    for (const houseSystem of HOUSE_SYSTEMS) {
+      expect(hemispheres(computeChart(Date.parse(ref.utc), ref, { ...DEFAULT_SETTINGS, houseSystem })), houseSystem).toEqual(expected)
+    }
+  })
+})
+
 describe('aspects', () => {
   const p = (id: string, lon: number, speed = 1): AspectPoint => ({ id, lon, speed, kind: 'planet' })
-  const options = { aspects: ['conjunction', 'opposition', 'trine', 'square', 'sextile', 'quincunx'] as const, orbFactor: 1 }
+  const options = { aspects: ['conjunction', 'opposition', 'trine', 'square', 'sextile', 'quincunx'] as const, orbSet: 'skychart' as const, orbFactor: 1 }
 
   it('detects an applying square across 0 Aries', () => {
     const [a] = findAspects([p('a', 355, 1), p('b', 87, 0)], options)
@@ -99,9 +124,11 @@ describe('dignities and points', () => {
     expect(partOfFortune(10, 100, 130, false)).toBe(340)
   })
 
-  it('tells whether a longitude is above the horizon', () => {
-    expect(isAboveHorizon(280, 10)).toBe(true)
-    expect(isAboveHorizon(100, 10)).toBe(false)
+  it('tells whether a longitude is above the horizon, on the side of the Midheaven or opposite to it', () => {
+    expect(isAboveHorizon(280, { asc: 10, mcAboveHorizon: true })).toBe(true)
+    expect(isAboveHorizon(100, { asc: 10, mcAboveHorizon: true })).toBe(false)
+    expect(isAboveHorizon(280, { asc: 10, mcAboveHorizon: false })).toBe(false)
+    expect(isAboveHorizon(100, { asc: 10, mcAboveHorizon: false })).toBe(true)
   })
 
   it('finds stelliums', () => {
@@ -125,7 +152,7 @@ describe('Chiron in a chart', () => {
     expect(withChiron.length).toBeGreaterThan(0)
     for (const a of withChiron) {
       const other = a.a === 'chiron' ? a.b : a.a
-      const full = ASPECTS.find((x) => x.id === a.type)!.orb + (['sun', 'moon'].includes(other) && a.type !== 'sextile' ? 2 : ['sun', 'moon'].includes(other) ? 1 : 0)
+      const full = ORB_SETS.skychart.orbs[a.type] + (['sun', 'moon'].includes(other) && a.type !== 'sextile' ? 2 : ['sun', 'moon'].includes(other) ? 1 : 0)
       expect(a.maxOrb).toBeCloseTo(full * 0.6, 9)
     }
   })

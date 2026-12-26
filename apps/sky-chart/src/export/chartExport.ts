@@ -9,10 +9,11 @@ import {
   ASPECTS, BODIES, BODY_IDS, ELEMENTS, HOUSE_SYSTEM_LABELS, MODALITIES, PLANET_IDS, SIGNS, type PlanetId,
 } from '../astro/zodiac'
 import { DIGNITY_LABELS, MOON_PHASES, PATTERN_MEANINGS } from '../content/meanings'
-import { formatLocal, pointName } from '../format'
+import { formatLocal, formatLocalEvent, pointName } from '../format'
 import type { ZoneMode } from '../astro/time'
 import type { DominanceConfig } from '../dominance/config'
 import type { BirthInput, ResolvedBirth } from '../state/birth'
+import { legalTimeNotice } from '../state/legalTime'
 import { buildDominanceExport } from './dominanceExport'
 import { EXPORT_FORMAT, EXPORT_VERSION, type ChartExport, type ExportAspect, type ExportPoint, type ExportPosition } from './exportTypes'
 import { AI_PROMPT, READING_NOTES } from './readingNotes'
@@ -86,7 +87,8 @@ function pointsOf(chart: Chart): ExportPoint[] {
 
 function anglesOf(chart: Chart): ExportPoint[] {
   const { asc, mc, cusps } = chart.houses
-  return ([['asc', 'Ascendant', asc], ['dsc', 'Descendant', asc + 180], ['mc', 'Milieu du Ciel', mc], ['ic', 'Fond du Ciel', mc + 180]] as const).map(
+  // Normalised like the cusps: a rounding error would put the angle in the house that ends there.
+  return ([['asc', 'Ascendant', asc], ['dsc', 'Descendant', norm360(asc + 180)], ['mc', 'Milieu du Ciel', mc], ['ic', 'Fond du Ciel', norm360(mc + 180)]] as const).map(
     ([id, name, lon]): ExportPoint => ({
       id, name, kind: 'angle', position: exportPosition(lon), house: houseOf(lon, cusps),
       retrograde: null, speed: null, latitude: null, declination: null, rightAscension: null, distanceAu: null, altitude: null, dignity: null,
@@ -148,6 +150,8 @@ export function buildExport(input: ExportInput): ChartExport {
   if (birth.timeUnknown) warnings.push('Heure de naissance inconnue : midi est utilisé ; Ascendant, maisons et Lune ne sont pas fiables.')
   if (resolved.ambiguous) warnings.push('L’heure locale a existé deux fois (changement d’heure) : la première occurrence est retenue.')
   if (resolved.skipped) warnings.push('L’heure locale n’a pas existé (changement d’heure) : l’instant retenu suit le saut d’horloge.')
+  const notice = legalTimeNotice(birth)
+  if (notice) warnings.push(`${notice.text} Ce thème est calculé avec l’heure de Paris.`)
   if (natal.houses.system !== natal.houses.requested) {
     warnings.push(`${HOUSE_SYSTEM_LABELS[natal.houses.requested]} n’est pas défini à cette latitude : maisons de Porphyre utilisées.`)
   }
@@ -173,6 +177,7 @@ export function buildExport(input: ExportInput): ChartExport {
       housesUsed: natal.houses.system,
       nodeType: settings.nodeType,
       lilithType: settings.lilithType,
+      orbSet: settings.orbSet,
       orbFactor: settings.orbFactor,
       aspects: [...settings.aspects],
       bodies: [...input.bodies],
@@ -232,7 +237,8 @@ export function buildExport(input: ExportInput): ChartExport {
   if (events) {
     const offsetAt = input.offsetAt ?? (() => resolved.offsetMinutes)
     data.events = events.map((e) => ({
-      utc: iso(e.utcMs), local: formatLocal(e.utcMs, offsetAt(e.utcMs)), kind: e.kind, description: describeEvent(e),
+      utc: iso(e.utcMs), local: formatLocalEvent(e.utcMs, offsetAt(e.utcMs), e.precision), precision: e.precision,
+      kind: e.kind, description: describeEvent(e),
     }))
   }
   return data

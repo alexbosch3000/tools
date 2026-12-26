@@ -50,7 +50,7 @@ Non-goals: sidereal zodiac, asteroids and Chiron, predictions presented as facts
 | `src/three` | Three.js scenes: `SkyScene` (camera, controls, render loop, picking) assembled from layer builders (`skyLayers`, `skyOverlays`, `skyBodies`, `lines`), and `SolarScene`; pure geometry and selections (`geometry`, `sceneAspects`, `camera`) | `astro`, `content/legend`, `state` (types) |
 | `src/components` | React views and dialogs; no astronomy of their own | all of the above |
 | `src/format.ts`, `src/App.tsx`, `src/main.tsx` | French display formats; the application shell (state, navigation, dialogs); entry point | |
-| `scripts` | Build plugins (list of places, CSP meta tag), the import cycle check, and the offline generators of the Swiss Ephemeris fixtures and of the Chiron table | none |
+| `scripts` | Build plugins (list of places, CSP meta tag), the import cycle check, and the offline generators of the Swiss Ephemeris fixtures, of the Chiron table, of the time zone history before 1970 and of the zones of cities near a border | none |
 | `e2e` | Browser test of the 3D rendering, run by `make test` | `content/legend` (colours) |
 
 ## 3. Architecture
@@ -111,7 +111,7 @@ sequenceDiagram
     V-->>U: sphere, wheel, tables updated
 ```
 
-- **Birth to chart**: the local civil time is converted to a UTC instant with the historical IANA offset of the place (daylight-saving gaps and overlaps are reported), a manual offset or local mean time. Everything downstream works in UTC.
+- **Birth to chart**: the local civil time is converted to a UTC instant with the historical IANA offset of the place (daylight-saving gaps and overlaps are reported), a manual offset or local mean time. Before 1970 the offset is read from `astro/data/zone-history.json` when the zone is in it, otherwise from the browser. `state/legalTime.ts` points out the French births that did not follow the clocks of Paris; it proposes an offset and never applies it alone, because no data says which side of the demarcation line a town was on. Everything downstream works in UTC.
 - **Time travel**: the displayed chart is recomputed for `birth + offset`. In *recast* mode the whole chart follows (houses included); in *transit* mode the natal chart stays and the moving planets are read against its houses, with orbs reduced to 30 %. Playback quantises the costly views (evolution) to half a second of simulated time.
 - **Place search**: the list of places (about 530 kB compressed) and the time-zone lookup (about 30 kB) are separate chunks loaded when the birth form first needs them.
 - **Share and storage**: the share link carries the birth as base64url JSON in the URL fragment, read once and removed from the address bar; saved charts and preferences live in `localStorage` under `sky-chart:v1`. Both go through the same validators as any untrusted input.
@@ -133,7 +133,7 @@ description cannot guarantee.
 |---|---|---|
 | Birth input | name, local date and time, time known or not, place label, latitude, longitude, zone mode (IANA, manual offset or local mean time) | `localStorage`, share link |
 | Chart | UTC instant, place, sky (sidereal time, obliquity), houses (cusps, angles, system used), points (longitude, latitude, speed, house, altitude...), aspects with orb and phase, figures | memory only: recomputed on demand |
-| Preferences | house system, node type, orb factor, aspects, displayed bodies, wheel orientation, 3D layers, latitude exaggeration, dominance profile and the profile compared with | `localStorage` |
+| Preferences | house system, node type, orb set and factor, aspects, displayed bodies, wheel orientation, 3D layers, latitude exaggeration, dominance profile and the profile compared with | `localStorage` |
 | Dominance profile | versioned (`format: "sky-chart-dominance-config"`, `version: 1`): id, label, version, rulership system, family weights and the parameters of each family; no birth data. A fingerprint (FNV-1a of the canonical JSON, without id, label and version) identifies the parameters | `localStorage`, file chosen by the user |
 | Export | versioned data set (`format: "sky-chart-export"`, `version: 1`) with the reading conventions inside; optional dominance section (profile, ranking, contributions, dispositors, rank under each shipped profile) | file chosen by the user |
 
@@ -151,6 +151,8 @@ there is nothing to migrate when a formula is corrected.
 | Three.js with render-on-demand and `OrbitControls` | The sphere is the point of the app; idle scenes cost no battery | A canvas 2D projection: no real camera, no depth |
 | SVG wheel | Crisp at any size, accessible (roles, titles), printable | Canvas: no accessibility tree |
 | IANA zones through `Intl` plus `@photostructure/tz-lookup` | Historical offsets without shipping a time-zone database | Fixed offsets: wrong before 1970 in many places |
+| Bundled history of 108 zones before 1970 (about 5 kB compressed) | Browsers are built without the `backzone` file of the database and give these zones the past of a neighbour: 91 of them are half an hour or more away from their own legal time at some date, two hours for Stockholm in July 1945, where Astrotheme and Astro.com confirm the separate history | A full time-zone library: the other zones are right in the browser |
+| Zone corrections for 357 places, in the list itself | The boundaries of the light lookup are simplified and put these places in the zone next door | Precise boundaries: tens of megabytes; the nearest place of the same country: 69 places still wrong |
 | GeoNames embedded at build time (Vite virtual module), loaded lazily | No geocoding service to call or to pay, no leak of the birth place | An online geocoder: sends the place of birth to a third party |
 | Dominance profiles as typed TypeScript presets plus a validated JSON import and export | `tsc` checks the presets; a file shares a method without code; the fingerprint ties a result to its exact parameters | Rule files loaded at run time with JSON Schemas: a second description of the types to keep in step, and no consumer for the schemas |
 | No call to an AI model from the page; the export carries the results and a prompt | Birth data stays in the browser and the CSP stays `'self'`; any assistant can read the file; the prompt forbids recomputing the scores | An API key in the browser or a backend: leaks a secret or the birth data, ties the app to one vendor |
@@ -190,8 +192,12 @@ Unit tests run in Node with `TZ=UTC` and no network; `make ci` runs them with li
 
 | Area | What is checked |
 |---|---|
-| Ephemeris and houses | Reference values from the Swiss Ephemeris (`src/astro/fixtures/swisseph.json`, 1905 to 2029, both hemispheres, a place inside the Arctic Circle) within 0.02° for planets and 0.01° for houses; regenerated offline by `scripts/swisseph-fixtures.py` |
+| Ephemeris and houses | Reference values from the Swiss Ephemeris (`src/astro/fixtures/swisseph.json`, 1905 to 2029, both hemispheres, both polar circles) within 0.02° for planets and the altitude of the Sun, and 0.01° for houses; regenerated offline by `scripts/swisseph-fixtures.py` |
+| Comparison with Astrotheme | Nine charts of fictitious people, copied by hand from the site (`src/astro/fixtures/astrotheme.json`): longitudes, retrogrades, cusps, houses, orbs, and the list of aspects with the orb set of the site. The accepted differences of convention are named in the test, any other one fails it |
+| Comparison with Astro.com | Data sheets of five of these people (`src/astro/fixtures/astrodienst.json`), to the arc second: longitudes, latitudes, declinations, speeds, cusps, houses, and the list of aspects with their phase |
+| Legal time | From the local date, time and place typed on both sites to the instant they show; every change of the bundled history, on both sides of it |
 | Time zones | Historical offsets, daylight-saving gaps and overlaps, local mean time, with explicit zones |
+| Horizon and sect | The sect follows the altitude of the Sun at every reference instant, Midheaven below the horizon included; hemispheres do not depend on the house system |
 | Aspects, figures, analysis | Orbs, applying and separating, grand trine, T-square, grand cross, yod, dignities, balances |
 | Scene geometry | The ecliptic frame lands on the right directions; the cache check builds on first use; label anchors keep clear of bodies |
 | 3D rendering | In a real browser (software WebGL), each construction step draws the colours of its legend: equator, ring of signs, meridian, aspect chords. The test fails with the former cache bug that left the ecliptic undrawn |
@@ -209,10 +215,11 @@ picture is still checked by eye (camera presets, the solar view, mobile) before 
 ## 9. Limits and possible evolutions
 
 - Tropical zodiac and geocentric positions only; Placidus and Koch are undefined inside the polar circles (Porphyry is used and the interface says so).
-- The true Lilith depends on the Moon's instantaneous velocity, which a truncated lunar theory gives less precisely: 3' from the Swiss Ephemeris in general, 12' at most. The mean Lilith, the default, is not affected.
-- Legal time before 1970 depends on the browser's IANA database; the form shows the UT instant and offers a manual offset.
+- The true Lilith depends on the Moon's instantaneous distance and velocity, which a truncated lunar theory gives less precisely: 0.7' from the Swiss Ephemeris in general, 5' at most. The mean Lilith, the default, is not affected.
+- The IANA database only guarantees, before 1970, the time of the city that names a zone: another region of the country can have followed another clock. France has a notice; elsewhere the form shows the UT instant and offers a manual offset.
 - Files stay small by rule: the largest ones (`SkyScene`, `EvolutionView`, `chartExport`) are about as long as the largest of the other apps (about 340 lines). A new layer goes into its own builder, not into `SkyScene`.
 - Dominance scores rank planets under explicit weights; they are not validated against anything and the interface says so. The method and its limits are in [dominance.md](dominance.md).
+- Measured gaps with the reference tools and the order in which to correct them: [accuracy-plan.md](accuracy-plan.md).
 - Possible next steps: progressions and solar returns, synastry (two charts), a printable report, a worker for the evolution scans.
 
 ## Sources

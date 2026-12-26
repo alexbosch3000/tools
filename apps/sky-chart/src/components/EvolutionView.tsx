@@ -5,7 +5,7 @@ import { birthTimeSensitivity, findEvents, sampleLongitudes, type SensitivityRow
 import { diff180 } from '../astro/angles'
 import { MAX_UTC_MS, MIN_UTC_MS } from '../astro/time'
 import { ASPECTS, BODIES, ELEMENTS, PLANET_IDS, SIGNS, type BodyId, type PlanetId } from '../astro/zodiac'
-import { bodyGlyph, bodyLabel, formatLocal, formatLocalDate, formatPosition, roman } from '../format'
+import { bodyGlyph, bodyLabel, formatLocal, formatLocalDate, formatLocalEvent, formatPosition, roman } from '../format'
 import { formatOffsetFromBirth } from '../state/timeTravel'
 
 interface Props {
@@ -307,6 +307,7 @@ function Events({ natal, currentMs, place, settings, bodies, mode, offsetAt, onJ
         {mode === 'transit'
           ? 'Mode transits : changements de signe, stations, entrées des planètes dans les maisons natales et aspects exacts aux points natals.'
           : 'Mode thème recalculé : changements de signe et stations ; sur ±1 jour, changements de signe de l’Ascendant et du MC.'}
+        {' '}Plus l’astre est lent, moins l’instant est précis : l’heure est alors arrondie (« vers 14 h »), ou seule la date est donnée.
       </p>
       <div className="chips" role="group" aria-label="Types d’événements">
         {kinds.map((k) => (
@@ -320,7 +321,7 @@ function Events({ natal, currentMs, place, settings, bodies, mode, offsetAt, onJ
           {shown.map((e, i) => (
             <li key={i} className={`events__item events__item--${e.kind}${e.utcMs < currentMs ? ' is-past' : ''}`}>
               <button type="button" onClick={() => onJump(e.utcMs)} title="Afficher ce moment">
-                <time dateTime={new Date(e.utcMs).toISOString()}>{formatLocal(e.utcMs, offsetAt(e.utcMs))}</time>
+                <time dateTime={new Date(e.utcMs).toISOString()}>{formatLocalEvent(e.utcMs, offsetAt(e.utcMs), e.precision)}</time>
                 <span>{describe(e)}</span>
               </button>
             </li>
