@@ -80,6 +80,9 @@ export function ExportDialog({ build, name, localDate, momentLabel, dominanceLab
             <button type="button" role="radio" aria-checked={format === 'md'} onClick={() => setFormat('md')}>Markdown (lisible, à coller dans une IA)</button>
             <button type="button" role="radio" aria-checked={format === 'json'} onClick={() => setFormat('json')}>JSON (structuré)</button>
           </div>
+          <p className="field__hint">
+            Pour un assistant IA équipé du skill natal-chart-reading, choisissez JSON : ce skill ne lit pas le Markdown. Pour les autres, choisissez Markdown avec la consigne d’analyse.
+          </p>
         </fieldset>
 
         <fieldset className="settings__section">

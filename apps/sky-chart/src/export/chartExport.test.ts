@@ -5,12 +5,12 @@ import { computeChart, DEFAULT_SETTINGS } from '../astro/chart'
 import reference from '../astro/fixtures/swisseph.json'
 import { nearestCusp } from '../astro/houses'
 import { findEvents } from '../astro/timeline'
-import { BODY_IDS, PLANET_IDS } from '../astro/zodiac'
+import { BODIES, BODY_IDS, PLANET_IDS } from '../astro/zodiac'
 import { configFingerprint, DEFAULT_CONFIG, parseDominanceConfig, PRESETS, presetById, toConfigFile } from '../dominance/config'
 import { computeDominance, ranksOf } from '../dominance/engine'
 import { EXAMPLE_BIRTH, resolveBirth, type BirthInput } from '../state/birth'
 import { buildExport, type ExportInput } from './chartExport'
-import { AI_PROMPT, READING_NOTES } from './readingNotes'
+import { AI_PROMPT, READING_CONTRACT, READING_NOTES } from './readingNotes'
 
 const resolved = resolveBirth(EXAMPLE_BIRTH)!
 const place = { lat: EXAMPLE_BIRTH.lat, lon: EXAMPLE_BIRTH.lon }
@@ -131,19 +131,43 @@ describe('buildExport options', () => {
     expect(buildExport(input({ withPrompt: true })).prompt).toBe(AI_PROMPT)
   })
 
-  it('asks for a portrait of the person ahead of the numbered sections', () => {
-    const headings = AI_PROMPT.match(/^## .+$/gm)!
-    expect(headings.slice(0, 2)).toEqual(['## Portrait', '## 1. Vue d\'ensemble'])
-    expect(AI_PROMPT).toMatch(/N'invente ni fait biographique/)
-  })
-
-  it('sends a prompt with the thirteen sections of the answer, its placeholders and its glyphs', () => {
-    const sections = [...AI_PROMPT.matchAll(/^## (\d+)\. /gm)].map((match) => Number(match[1]))
-    expect(sections).toEqual([1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13])
-    for (const text of ['<prénom>', '<signe>', '☉ Soleil', '♈ Bélier', '⚹ Sextile', '⚸ Lilith']) expect(AI_PROMPT, text).toContain(text)
+  it('sends the chat instructions, then the whole reading contract', () => {
     expect(AI_PROMPT).toMatch(/^Tu es un astrologue pédagogue\./)
+    expect(AI_PROMPT.endsWith(`\n\n${READING_CONTRACT}`)).toBe(true)
+    expect(AI_PROMPT.match(/^#{1,6} Contrat de lecture$/gm)).toHaveLength(1)
+    for (const text of ['☉ Soleil', '♈ Bélier', '⚹ sextile', '⚸ Lilith']) expect(AI_PROMPT, text).toContain(text)
     expect(AI_PROMPT).toBe(AI_PROMPT.trim())
     expect(AI_PROMPT).not.toMatch(/[\u2013\u2014]/)
+  })
+
+  describe('reading contract', () => {
+    const plan = /```markdown\n([\s\S]*?)\n```/.exec(READING_CONTRACT)![1]
+    const titles = (level: number) => [...plan.matchAll(new RegExp(`^#{${level}} (.+)$`, 'gm'))].map((match) => match[1])
+    /** First cells of the rows of the table under a heading. */
+    const firstCells = (heading: string) => READING_CONTRACT.split(`#### ${heading}\n`)[1].split('\n#### ')[0]
+      .split('\n').filter((line) => line.startsWith('| ')).slice(2).map((line) => line.split(' | ')[0].slice(2))
+
+    it('plans a portrait first, then eight steps and twelve themes', () => {
+      expect(titles(2)).toEqual([
+        'Avertissement', 'Portrait', 'Signatures principales', 'Partie 1 - Lecture en 8 étapes', 'Partie 2 - Thématiques', 'Limites et fiabilité',
+      ])
+      expect(titles(3).filter((title) => /^Étape \d - /.test(title))).toHaveLength(8)
+      expect(titles(3)).toHaveLength(20)
+      expect(titles(4)).toEqual([...PLANET_IDS.map((id) => BODIES[id].name), 'Points secondaires', 'Figures'])
+    })
+
+    it('gives the factors of every theme of the plan', () => {
+      expect(firstCells('Facteurs par thématique')).toEqual(titles(3).slice(8))
+    })
+
+    it('describes only sections of the plan', () => {
+      const known = [...titles(2), ...titles(3).map((title) => title.replace(/^(Étape \d) - .+/, '$1')), 'Lignes Source et Méthode', 'Thématiques']
+      for (const cell of firstCells('Contenu des sections')) expect(known).toContain(cell)
+    })
+
+    it('keeps its own headings below those of the export', () => {
+      expect(READING_CONTRACT.replace(plan, '')).not.toMatch(/^#{1,2} /m)
+    })
   })
 
   describe('dominants', () => {
