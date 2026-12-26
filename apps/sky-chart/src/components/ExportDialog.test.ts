@@ -23,5 +23,6 @@ describe('ExportDialog', () => {
     }))
     expect(build).toHaveBeenCalledWith({ withMoment: false, months: 0, withPrompt: true, withDominance: true })
     expect(html).toContain('## Consigne')
+    expect(html).toContain('équipé du skill natal-chart-reading, choisissez JSON')
   })
 })
