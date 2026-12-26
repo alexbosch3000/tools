@@ -1,4 +1,5 @@
-// Local civil time to UTC with historical time zones (IANA database of the browser), manual offsets or local mean time.
+// Local civil time to UTC with historical time zones (IANA database), manual offsets or local mean time.
+import zoneHistory from './data/zone-history.json'
 
 export const MIN_DATE = '1900-01-01'
 export const MAX_DATE = '2030-12-31'
@@ -76,8 +77,27 @@ function wallClock(utcMs: number, zone: string): { year: number; month: number; 
   return { year: parts.year, month: parts.month, day: parts.day, hour: parts.hour, minute: parts.minute, second: parts.second }
 }
 
+/** Changes of offset `[instant in seconds, seconds east of UTC]`, in order. */
+type ZoneSteps = readonly (readonly [number, number])[]
+const RECORDED_ZONES = zoneHistory.zones as unknown as Readonly<Record<string, ZoneSteps>>
+const RECORDED_LINKS: Readonly<Record<string, string>> = zoneHistory.links
+
+/**
+ * Offset before 1970 of the zones that browsers merge with a neighbour, Stockholm with Berlin for example: they only
+ * guarantee the time since 1970. Null for the other zones, on which browsers are right (scripts/zone-history.py).
+ */
+function recordedOffset(utcMs: number, zone: string): number | null {
+  if (utcMs >= 0) return null
+  const steps = RECORDED_ZONES[RECORDED_LINKS[zone] ?? zone]
+  if (!steps) return null
+  const step = steps.findLast(([from]) => from * 1000 <= utcMs) ?? steps[0]
+  return step[1] / 60
+}
+
 /** Offset of a zone from UTC at an instant, in minutes, seconds included (e.g. 9.35 for Paris mean time). */
 export function zoneOffsetMinutes(utcMs: number, zone: string): number {
+  const recorded = recordedOffset(utcMs, zone)
+  if (recorded !== null) return recorded
   const w = wallClock(utcMs, zone)
   const asUtc = Date.UTC(w.year, w.month - 1, w.day, w.hour, w.minute, w.second)
   const truncated = Math.floor(utcMs / 1000) * 1000
