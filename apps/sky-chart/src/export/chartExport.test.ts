@@ -25,6 +25,13 @@ const input = (patch: Partial<ExportInput> = {}): ExportInput => ({
 describe('buildExport', () => {
   const data = buildExport(input())
 
+  it('warns when the place did not follow the time of Paris', () => {
+    const birth: BirthInput = { ...EXAMPLE_BIRTH, date: '1940-12-15', placeLabel: 'Lyon (69), France' }
+    const warningsOf = (b: BirthInput) => buildExport(input({ birth: b, resolved: resolveBirth(b)! })).birth.warnings
+    expect(warningsOf(birth).join(' ')).toMatch(/zone non occupée/)
+    expect(warningsOf({ ...birth, zone: { kind: 'offset', minutes: 60 } })).toEqual([])
+  })
+
   it('describes the birth instant and place', () => {
     expect(data.format).toBe('sky-chart-export')
     expect(data.version).toBe(1)

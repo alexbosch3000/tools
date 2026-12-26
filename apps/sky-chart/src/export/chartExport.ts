@@ -13,6 +13,7 @@ import { formatLocal, formatLocalEvent, pointName } from '../format'
 import type { ZoneMode } from '../astro/time'
 import type { DominanceConfig } from '../dominance/config'
 import type { BirthInput, ResolvedBirth } from '../state/birth'
+import { legalTimeNotice } from '../state/legalTime'
 import { buildDominanceExport } from './dominanceExport'
 import { EXPORT_FORMAT, EXPORT_VERSION, type ChartExport, type ExportAspect, type ExportPoint, type ExportPosition } from './exportTypes'
 import { AI_PROMPT, READING_NOTES } from './readingNotes'
@@ -148,6 +149,8 @@ export function buildExport(input: ExportInput): ChartExport {
   if (birth.timeUnknown) warnings.push('Heure de naissance inconnue : midi est utilisé ; Ascendant, maisons et Lune ne sont pas fiables.')
   if (resolved.ambiguous) warnings.push('L’heure locale a existé deux fois (changement d’heure) : la première occurrence est retenue.')
   if (resolved.skipped) warnings.push('L’heure locale n’a pas existé (changement d’heure) : l’instant retenu suit le saut d’horloge.')
+  const notice = legalTimeNotice(birth)
+  if (notice) warnings.push(`${notice.text} Ce thème est calculé avec l’heure de Paris.`)
   if (natal.houses.system !== natal.houses.requested) {
     warnings.push(`${HOUSE_SYSTEM_LABELS[natal.houses.requested]} n’est pas défini à cette latitude : maisons de Porphyre utilisées.`)
   }

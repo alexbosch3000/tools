@@ -96,8 +96,8 @@ export function aspectPoints(chart: Chart, ids: readonly BodyId[], withAngles: b
   const points: AspectPoint[] = ids.map((id) => {
     const p = chart.points[id]
     const category = BODIES[id].category
-    // Chiron takes the reduced orbs of the calculated points: a small body, not a planet.
-    return { id, lon: p.lon, speed: p.speed, kind: category === 'luminary' ? 'luminary' : category === 'point' || category === 'minor' ? 'point' : 'planet' }
+    const kind = category === 'luminary' || category === 'point' || category === 'minor' ? category : 'planet'
+    return { id, lon: p.lon, speed: p.speed, kind }
   })
   if (withAngles) {
     points.push({ id: 'asc', lon: chart.houses.asc, speed: NaN, kind: 'angle' })

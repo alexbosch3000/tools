@@ -7,6 +7,8 @@ export interface ChosenPlace {
   label: string
   lat: number
   lon: number
+  /** Time zone, when the list knows better than a lookup by coordinates. */
+  zone?: string
 }
 
 let placesPromise: Promise<PlaceEntry[]> | null = null
@@ -53,7 +55,7 @@ export function PlaceSearch({ value, onChange }: { value: string; onChange: (pla
         key: `${p.name}|${p.country}|${p.region}|${p.lat}`,
         label: placeLabel(p),
         detail: `${formatCoordinate(p.lat, 'N', 'S')}, ${formatCoordinate(p.lon, 'E', 'O')}`,
-        place: { label: placeLabel(p), lat: p.lat, lon: p.lon },
+        place: { label: placeLabel(p), lat: p.lat, lon: p.lon, zone: p.zone },
       })
     }
   }

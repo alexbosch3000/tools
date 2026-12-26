@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react'
 import { formatOffset, isValidZone, MAX_DATE, MIN_DATE, parseOffset, type ZoneMode } from '../astro/time'
 import { formatCoordinate } from '../astro/angles'
 import { resolveBirth, validateBirth, type BirthInput, type BirthError } from '../state/birth'
+import { legalTimeNotice } from '../state/legalTime'
 import { formatUtc } from '../format'
 import { PlaceSearch, type ChosenPlace } from './PlaceSearch'
 
@@ -47,7 +48,8 @@ export function BirthDialog({ open, initial, onSubmit, onClose, onExample }: Pro
   const update = (patch: Partial<BirthInput>) => setDraft((d) => ({ ...d, ...patch }))
   const choosePlace = (place: ChosenPlace) => {
     update({ placeLabel: place.label, lat: place.lat, lon: place.lon })
-    lookupZone(place.lat, place.lon).then(
+    const zoneOfPlace = place.zone ? Promise.resolve(place.zone) : lookupZone(place.lat, place.lon)
+    zoneOfPlace.then(
       (zone) => setDraft((d) => (d.lat === place.lat && d.lon === place.lon && d.zone.kind === 'iana' && isValidZone(zone)
         ? { ...d, zone: { kind: 'iana', zone } } : d)),
       () => undefined,
@@ -61,6 +63,11 @@ export function BirthDialog({ open, initial, onSubmit, onClose, onExample }: Pro
 
   const error = validateBirth(draft)
   const resolved = useMemo(() => (error ? null : resolveBirth(draft)), [draft, error])
+  const notice = useMemo(() => (error ? null : legalTimeNotice(draft)), [draft, error])
+  const applyNotice = (minutes: number) => {
+    setOffsetText(formatOffset(minutes).slice(3))
+    update({ zone: { kind: 'offset', minutes } })
+  }
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -121,7 +128,7 @@ export function BirthDialog({ open, initial, onSubmit, onClose, onExample }: Pro
               <select id="birth-zone" value={draft.zone.zone} onChange={(e) => update({ zone: { kind: 'iana', zone: e.target.value } })}>
                 {(ZONES.includes(draft.zone.zone) ? ZONES : [draft.zone.zone, ...ZONES]).map((z) => <option key={z} value={z}>{z}</option>)}
               </select>
-              <p className="field__hint">Détecté d’après le lieu. Heures d’été et changements historiques viennent de la base IANA du navigateur.</p>
+              <p className="field__hint">Détecté d’après le lieu. Heures d’été et changements historiques viennent de la base IANA.{draft.date !== '' && draft.date < '1970-01-01' && ' Avant 1970, elle ne garantit que l’heure de la ville qui donne son nom au fuseau : ailleurs, une région a pu suivre une autre heure.'}</p>
             </>
           )}
           {draft.zone.kind === 'offset' && (
@@ -145,6 +152,12 @@ export function BirthDialog({ open, initial, onSubmit, onClose, onExample }: Pro
           {resolved ? (
             <>
               <p><strong>Instant calculé :</strong> {formatUtc(resolved.utcMs)} ({formatOffset(resolved.offsetMinutes)})</p>
+              {notice && (
+                <>
+                  <p className="warning">{notice.text}</p>
+                  <button type="button" className="button" onClick={() => applyNotice(notice.minutes)}>Utiliser {formatOffset(notice.minutes)}</button>
+                </>
+              )}
               {resolved.skipped && <p className="warning">Cette heure n’a pas existé (passage à l’heure d’été) : l’instant retenu suit le saut d’horloge. Vérifiez l’heure ou utilisez un décalage manuel.</p>}
               {resolved.ambiguous && <p className="warning">Cette heure a existé deux fois (retour à l’heure d’hiver) : la première occurrence est retenue. Utilisez un décalage manuel pour la seconde.</p>}
             </>
