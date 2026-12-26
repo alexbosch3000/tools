@@ -35,12 +35,13 @@ Settings: house system (Placidus, Koch, Porphyry, Regiomontanus, Campanus, equal
 make install     # npm ci
 make run         # dev server on http://localhost:5173
 make ci          # lint (tsc, ESLint, import cycles), test, audit, build: same checks as CI
+make compare-site  # compare the published site with Astrotheme and Astro.com
 make image       # build the container image sky-chart:local
 make image-run   # serve the image on http://localhost:8080
 make smoke       # start the hardened image and check /healthz
 ```
 
-`make test` includes a browser test of the 3D rendering ([`e2e/render.test.js`](e2e/render.test.js)): at each construction step it counts the pixels of the legend colours, so that a layer that stops being drawn fails the build. It uses `CHROME_PATH`, or an installed Chrome; without a browser it is skipped, except in CI (`CI=true`), where GitHub's Ubuntu runners provide Chrome.
+`make test` includes two browser tests: the 3D rendering ([`e2e/render.test.js`](e2e/render.test.js)), which counts the pixels of the legend colours at each construction step, so that a layer that stops being drawn fails the build, and the comparison below on two charts. They use `CHROME_PATH`, or an installed Chrome; without a browser they are skipped, except in CI (`CI=true`), where GitHub's Ubuntu runners provide Chrome.
 
 ## Configuration
 
@@ -99,6 +100,20 @@ Charts of fictitious people check the same quantities against two sites in wide 
 | Astrotheme ([`astrotheme.json`](src/astro/fixtures/astrotheme.json)) | 9, copied by hand | Same UT instant (for Lyon in 1940 and Strasbourg in 1905 once the notice is accepted), positions and cusps within the rounding of the site, same houses once its rule is applied (a body is counted in the next house from 1° before it, 2° before the Ascendant and the Midheaven), same 280 aspects with its orb set. One difference: inside the polar circle the site shows the setting point as the Ascendant |
 | Astro.com ([`astrodienst.json`](src/astro/fixtures/astrodienst.json)) | 5, from its data sheets | Same UT instant, with the same reserve, and same houses, longitudes within 11", cusps within 0.5", same 248 aspects with its orb set, all applying or separating as the site says |
 
+`make test` compares the calculations with these charts. `make compare-site` replays them on a running site, in less than a minute: it fills the birth form, chooses the settings of the reference site, reads the JSON export and prints a report. Each chart is entered twice:
+
+- with the coordinates and the UTC offset of the reference site: every value must agree;
+- with the city chosen in the list, as a user does: the UT instant and the bodies must agree. The list does not put a city exactly where the reference site does (up to 4.4' for Buenos Aires), which moves the cusps by up to 7' (Tromsø). One minute of birth time moves the Midheaven by about 15'.
+
+```bash
+make compare-site                                    # the published site
+make compare-site SITE_URL=http://localhost:5173/    # the current code, with `make run` in another terminal
+```
+
+`node e2e/compare-site.js <url>` exits with 0 when every chart agrees, 1 when a value differs, 2 when the comparison could not run (no browser, site unreachable, interface changed). It needs `make install` and a browser, as the browser tests do. The `compare` job of the `app-sky-chart` workflow runs it after each deployment and shows the report in the summary of the run; *Re-run jobs* on that job replays it without a workstation.
+
+To add a reference chart: copy what the site displays into its fixture, with a fictitious person, then name its city in `PLACES` ([`e2e/siteComparison.js`](e2e/siteComparison.js)). Tolerances and conventions are in [`src/astro/fixtures/compare.ts`](src/astro/fixtures/compare.ts).
+
 Limits:
 
 - Tropical zodiac and geocentric positions only; no sidereal zodiac, no asteroids other than Chiron.
@@ -132,7 +147,7 @@ src/
 ├── three/        # Three.js scenes (celestial sphere, solar system) and their pure geometry
 └── components/   # React views and dialogs
 docs/             # architecture.md: design drivers, structure, choices, security, tests; dominance.md: scoring method
-e2e/              # browser test of the 3D rendering, run by `make test`
+e2e/              # browser tests run by `make test` (3D rendering, comparison); comparison of a running site (`make compare-site`)
 scripts/          # Vite plugins (list of places, CSP meta tag); import cycle check; offline generators of the
                   # Swiss Ephemeris fixtures, the Chiron table, the time zone history and the zones of cities
 nginx/            # runtime web server configuration

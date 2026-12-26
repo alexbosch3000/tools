@@ -1,32 +1,13 @@
 // Renders the 3D sphere in a real browser and checks that each construction step draws the layers its legend announces.
-// Runs with `make test`. It needs Chrome or Chromium (CHROME_PATH, or an installed Chrome): skipped without one,
-// except in CI, where GitHub's Ubuntu runners provide Chrome and a missing browser is an error.
+// Runs with `make test`, skipped without a browser (see browser.js).
 import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createServer } from 'vite'
-import { chromium } from 'playwright-core'
 import { ASPECT_COLORS, ELEMENTS } from '../src/astro/zodiac'
 import { SCENE_COLORS } from '../src/content/legend'
+import { launchBrowser } from './browser'
 
-/** Software WebGL, so that the test runs on machines without a GPU. */
-const ARGS = ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader']
 const STEPS = ['Astres', 'Zodiaque', 'Angles', 'Maisons', 'Aspects']
 const COLORS = { fire: ELEMENTS.fire.color, meridian: SCENE_COLORS.meridian, tense: ASPECT_COLORS.tense, equator: SCENE_COLORS.equator }
-
-async function launch() {
-  const attempts = [
-    ...(process.env.CHROME_PATH ? [() => chromium.launch({ executablePath: process.env.CHROME_PATH, args: ARGS })] : []),
-    () => chromium.launch({ channel: 'chrome', args: ARGS }),
-    () => chromium.launch({ args: ARGS }),
-  ]
-  for (const attempt of attempts) {
-    try {
-      return await attempt()
-    } catch {
-      // Try the next way to find a browser.
-    }
-  }
-  return null
-}
 
 const rgb = (hex) => [1, 3, 5].map((i) => parseInt(hex.slice(i, i + 2), 16))
 
@@ -64,11 +45,8 @@ describe('3D rendering of the construction steps', () => {
   const counts = []
 
   beforeAll(async () => {
-    browser = await launch()
-    if (!browser) {
-      if (process.env.CI) throw new Error('No Chrome or Chromium found: set CHROME_PATH.')
-      return
-    }
+    browser = await launchBrowser()
+    if (!browser) return
     server = await createServer({ server: { port: 0, hmr: false }, logLevel: 'error' })
     await server.listen()
     const page = await browser.newPage({ viewport: { width: 1280, height: 900 } })

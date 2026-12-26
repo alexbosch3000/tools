@@ -9,14 +9,17 @@ BASE_PATH ?= /
 # Port the smoke test publishes on the loopback interface.
 SMOKE_PORT ?= 18080
 
+# Site on which `compare-site` replays the reference charts; `make run` serves the current code on http://localhost:5173/.
+SITE_URL ?= https://alexbosch3000.github.io/tools/
+
 # Container hardening: read-only root filesystem, no capabilities, no privilege escalation.
 HARDENING := --read-only --tmpfs /tmp --cap-drop ALL --security-opt no-new-privileges
 
 .DEFAULT_GOAL := help
-.PHONY: help install lint test audit build run image image-run smoke ci clean
+.PHONY: help install lint test audit build run compare-site image image-run smoke ci clean
 
 help: ## List available targets
-	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-10s %s\n", $$1, $$2}'
+	@grep -E '^[a-z-]+:.*## ' $(MAKEFILE_LIST) | awk -F':.*## ' '{printf "  %-12s %s\n", $$1, $$2}'
 
 install: ## Install dependencies exactly as locked
 	npm ci --no-fund
@@ -35,6 +38,9 @@ build: ## Build the static bundle into dist/, served under BASE_PATH
 
 run: ## Start the development server with hot reload
 	npm run dev
+
+compare-site: ## Compare the site at SITE_URL with the charts of Astrotheme and Astro.com
+	node e2e/compare-site.js $(SITE_URL)
 
 image: ## Build the container image
 	docker build -t $(IMAGE) .
