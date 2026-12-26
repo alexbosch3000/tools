@@ -51,7 +51,7 @@ Non-goals: sidereal zodiac, asteroids and Chiron, predictions presented as facts
 | `src/components` | React views and dialogs; no astronomy of their own | all of the above |
 | `src/format.ts`, `src/App.tsx`, `src/main.tsx` | French display formats; the application shell (state, navigation, dialogs); entry point | |
 | `scripts` | Build plugins (list of places, CSP meta tag), the import cycle check, and the offline generators of the Swiss Ephemeris fixtures, of the Chiron table, of the time zone history before 1970 and of the zones of cities near a border | none |
-| `e2e` | Browser test of the 3D rendering, run by `make test` | `content/legend` (colours) |
+| `e2e` | Browser tests run by `make test`; comparison of a running site with the reference charts (`make compare-site`) | `content/legend` (colours), `astro` (fixtures) |
 
 ## 3. Architecture
 
@@ -195,8 +195,9 @@ Unit tests run in Node with `TZ=UTC` and no network; `make ci` runs them with li
 | Area | What is checked |
 |---|---|
 | Ephemeris and houses | Reference values from the Swiss Ephemeris (`src/astro/fixtures/swisseph.json`, 1905 to 2029, both hemispheres, both polar circles) within 0.02° for planets and the altitude of the Sun, and 0.01° for houses; regenerated offline by `scripts/swisseph-fixtures.py` |
-| Comparison with Astrotheme | Nine charts of fictitious people, copied by hand from the site (`src/astro/fixtures/astrotheme.json`): longitudes, retrogrades, cusps, houses, orbs, and the list of aspects with the orb set of the site. The accepted differences of convention are named in the test, any other one fails it |
+| Comparison with Astrotheme | Nine charts of fictitious people, copied by hand from the site (`src/astro/fixtures/astrotheme.json`): longitudes, retrogrades, cusps, houses, orbs, and the list of aspects with the orb set of the site. The accepted differences of convention are named in `src/astro/fixtures/compare.ts`, any other one fails the test |
 | Comparison with Astro.com | Data sheets of five of these people (`src/astro/fixtures/astrodienst.json`), to the arc second: longitudes, latitudes, declinations, speeds, cusps, houses, and the list of aspects with their phase |
+| Published site | The same charts and tolerances, from the birth form to the JSON export, on the site just deployed (`make compare-site`, outside `make ci` because it needs the network). `make test` replays two of them on the current code, so that a change of the interface cannot break the comparison unnoticed |
 | Legal time | From the local date, time and place typed on both sites to the instant they show; every change of the bundled history, on both sides of it |
 | Time zones | Historical offsets, daylight-saving gaps and overlaps, local mean time, with explicit zones |
 | Horizon and sect | The sect follows the altitude of the Sun at every reference instant, Midheaven below the horizon included; hemispheres do not depend on the house system |
