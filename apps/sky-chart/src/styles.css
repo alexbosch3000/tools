@@ -453,7 +453,9 @@ fieldset.field { gap: 0.5rem; }
 .dispositor-graph__glyph { font-family: var(--symbol-font); font-size: 20px; text-anchor: middle; dominant-baseline: central; }
 .dispositor-graph__name { fill: var(--muted); font-size: 12px; text-anchor: middle; paint-order: stroke; stroke: var(--panel); stroke-width: 4px; stroke-linejoin: round; }
 .dispositor-graph__text { margin: 0.5rem 0 0; padding-left: 1.1rem; font-size: 0.88rem; display: flex; flex-direction: column; gap: 0.15rem; }
-.dominance-compare__pick { display: flex; align-items: center; gap: 0.4rem; font-size: 0.88rem; }
+.dominance-compare__pick { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; min-width: 0; font-size: 0.88rem; }
+/* A list is as wide as its longest option unless it may shrink. */
+.dominance-compare__pick select { min-width: 0; max-width: 100%; }
 .dominance-compare__legend { list-style: none; display: flex; gap: 1rem; margin: 0 0 0.4rem; padding: 0; font-size: 0.85rem; color: var(--muted); }
 .dominance-compare__legend li { display: flex; align-items: center; gap: 0.35rem; }
 .dominance-compare__legend .dumbbell__dot { position: static; transform: none; }

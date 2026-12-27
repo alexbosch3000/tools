@@ -7,8 +7,8 @@ import { launchBrowser } from './browser'
 const VIEWS = ['Explorer en 3D', 'Carte du ciel', 'Système solaire', 'Analyse', 'Dominantes', 'Évolution', 'Apprendre']
 /** 390 and 360 px are the usual widths; 320 px is the smallest one a page must fit (WCAG 1.4.10, reflow). */
 const WIDTHS = [390, 360, 320]
-/** Widens every text as a wide system font does, whatever the fonts installed. */
-const WIDE_FONT = '* { letter-spacing: 0.06em; }'
+/** Text spacing a page must support (WCAG 1.4.12); it also stands for a wide system font, whatever the fonts installed. */
+const WIDE_TEXT = '* { letter-spacing: 0.12em; }'
 
 describe('width of the views on a phone', () => {
   let server
@@ -43,10 +43,11 @@ describe('width of the views on a phone', () => {
   it.for(VIEWS)('fits in the screen: %s', async (view, context) => {
     if (!page) return context.skip()
     await page.locator('.tabs__tab', { hasText: view }).click()
+    await page.locator('.main details').evaluateAll((all) => all.forEach((e) => { e.open = true }))
     const none = Object.fromEntries(WIDTHS.map((width) => [width, 0]))
     expect(await excess()).toEqual(none)
-    const style = await page.addStyleTag({ content: WIDE_FONT })
-    expect(await excess(), 'with a wide font').toEqual(none)
+    const style = await page.addStyleTag({ content: WIDE_TEXT })
+    expect(await excess(), 'with wide text').toEqual(none)
     await style.evaluate((element) => element.remove())
   }, 30000)
 
