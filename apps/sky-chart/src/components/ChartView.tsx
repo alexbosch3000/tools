@@ -1,4 +1,5 @@
 // Chart view: the full wheel with positions, angles, cusps and the aspect grid.
+import type { ReactNode } from 'react'
 import type { Aspect } from '../astro/aspects'
 import type { Chart } from '../astro/chart'
 import type { BodyId } from '../astro/zodiac'
@@ -16,20 +17,25 @@ interface Props {
   timeUnknown: boolean
   selected: string | null
   onSelect: (id: string | null) => void
+  /** Playback controls, placed right under the animated picture. */
+  timeBar: ReactNode
 }
 
-export function ChartView({ wheelChart, transit, aspects, crossAspects, bodies, orientation, timeUnknown, selected, onSelect }: Props) {
+export function ChartView({ wheelChart, transit, aspects, crossAspects, bodies, orientation, timeUnknown, selected, onSelect, timeBar }: Props) {
   const gridIds = [...bodies, 'asc', 'mc']
   const detailChart = transit ?? wheelChart
   const showDetail = selected && (selected === 'asc' || selected === 'mc' || (bodies as readonly string[]).includes(selected))
   return (
     <div className="chart-view">
       <div className="chart-view__wheel">
-        <ChartWheel
-          chart={wheelChart} transit={transit} bodies={bodies} aspects={aspects} crossAspects={crossAspects}
-          orientation={orientation} selected={selected} onSelect={onSelect}
-          title={transit ? 'Thème natal (intérieur) et transits (couronne extérieure)' : 'Roue du thème'}
-        />
+        <div className="chart-view__player">
+          <ChartWheel
+            chart={wheelChart} transit={transit} bodies={bodies} aspects={aspects} crossAspects={crossAspects}
+            orientation={orientation} selected={selected} onSelect={onSelect}
+            title={transit ? 'Thème natal (intérieur) et transits (couronne extérieure)' : 'Roue du thème'}
+          />
+          {timeBar}
+        </div>
         {transit && (
           <p className="legend-note">Intérieur : thème natal. Couronne extérieure : positions au moment affiché, reliées au natal par les aspects de transit (orbes réduits).</p>
         )}

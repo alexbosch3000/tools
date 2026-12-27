@@ -118,24 +118,45 @@ input[type='checkbox'] { accent-color: var(--accent); width: 1rem; height: 1rem;
 .panel { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 1rem; }
 .table-wrap, .chart-scroll { overflow-x: auto; }
 
-/* Time bar */
-.timebar {
-  position: sticky; bottom: 0; z-index: 10;
-  display: grid; grid-template-columns: minmax(210px, auto) minmax(0, 1fr) auto; gap: 0.75rem 1.25rem; align-items: center;
-  padding: 0.6rem 1rem; background: rgba(17, 27, 46, 0.97); border-top: 1px solid var(--border);
-  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35);
-}
-.timebar__moment { display: flex; flex-direction: column; align-items: flex-start; gap: 0.1rem; }
-.timebar__label { font-size: 0.75rem; color: var(--muted); text-transform: uppercase; letter-spacing: 0.05em; }
-.timebar__date { font-size: 1.05rem; font-variant-numeric: tabular-nums; }
-.timebar__sub { font-size: 0.8rem; color: var(--muted); }
-.timebar__controls, .timebar__side { display: flex; flex-direction: column; gap: 0.4rem; min-width: 0; }
+/* Time bar: attached under the animated scene or wheel, and never off screen: it sticks to the nearest edge when the page
+   scrolls. Its layout follows its own width, which depends on the view; `timebar__extra` marks what a small bar folds. */
+.timebar { z-index: 10; container-type: inline-size; background: rgba(17, 27, 46, 0.97); border: 1px solid var(--border); }
+.timebar--docked { position: sticky; top: 0; bottom: 0; padding: 0.5rem 0.75rem; border-radius: 0 0 var(--radius) var(--radius); }
+.timebar--page { position: sticky; bottom: 0; padding: 0.6rem 1rem; border-width: 1px 0 0; box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.35); }
+.timebar__grid { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 0.4rem 1.25rem; align-items: center; }
 .timebar__row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem; }
-.timebar__row--slider input[type='range'] { flex: 1; min-width: 160px; }
 .timebar__sep { width: 1px; height: 1.6rem; background: var(--border); margin: 0 0.2rem; }
+/* Fixed width: the button stays under the pointer when its label changes. */
+.timebar__play { min-width: 6.8rem; justify-content: center; }
+/* Always two lines, one when folded: the bar must not change height, nor its buttons move, while the time runs. */
+.timebar__moment { display: grid; grid-template-columns: auto minmax(0, 1fr); align-items: center; gap: 0 0.5rem; min-width: 0; white-space: nowrap; }
+.timebar__date { font-size: 1rem; font-variant-numeric: tabular-nums; }
+.timebar__moment .badge { justify-self: start; }
+.timebar__moment .badge, .timebar__sub { max-width: 100%; overflow: hidden; text-overflow: ellipsis; }
+.timebar__sub { grid-column: 1 / -1; font-size: 0.8rem; color: var(--muted); }
+.timebar__scrubber, .timebar__side { grid-column: 1 / -1; }
+.timebar__scrubber input[type='range'] { flex: 1; min-width: 120px; }
+.timebar__toggle { display: none; }
+.timebar__side { display: flex; flex-wrap: wrap; align-items: center; gap: 0.4rem 0.75rem; }
+@container (min-width: 1180px) {
+  .timebar__grid { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .timebar__scrubber { grid-column: 1 / 3; }
+  .timebar__side { grid-column: 3; grid-row: 1 / 3; flex-direction: column; align-items: flex-start; }
+}
+@container (max-width: 680px) {
+  .timebar__grid { grid-template-columns: minmax(0, 1fr); gap: 0.3rem; }
+  .timebar__transport { flex-wrap: nowrap; gap: 0.3rem; }
+  .timebar__transport > button { min-width: 2.7rem; min-height: 2.8rem; }
+  .timebar__transport > select { flex: 0 1 auto; min-width: 0; min-height: 2.8rem; padding-inline: 0.3rem; }
+  .timebar__transport > .timebar__play { flex: 1; }
+  .timebar__play-label, .timebar__sep { display: none; }
+  .timebar__toggle { display: inline-flex; }
+  .timebar:not(.is-open) .timebar__extra { display: none; }
+}
 
 /* 3D scenes */
-.scene { position: relative; min-height: 400px; height: clamp(400px, calc(100vh - 350px), 900px); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: #050913; }
+/* Heights leave room for what precedes the scene and for the time bar under it, so that both fit on the screen. */
+.scene { position: relative; height: clamp(340px, calc(100svh - 350px), 900px); border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; background: #050913; }
 .scene__canvas { position: absolute; inset: 0; touch-action: none; }
 .scene__canvas canvas { display: block; width: 100%; height: 100%; }
 .scene__toolbar { position: absolute; top: 0.6rem; left: 0.6rem; right: 0.6rem; display: flex; flex-wrap: wrap; gap: 0.5rem; pointer-events: none; }
@@ -158,8 +179,9 @@ input[type='checkbox'] { accent-color: var(--accent); width: 1rem; height: 1rem;
 .stepper button[aria-current='step'] .stepper__number { background: var(--accent); color: var(--accent-ink); }
 .explorer__main { display: grid; grid-template-columns: minmax(0, 1fr) minmax(300px, 400px); gap: 1rem; align-items: start; }
 .explorer__side { display: flex; flex-direction: column; gap: 1rem; }
-.explorer__scene, .solar__scene { min-width: 0; }
-.explorer__scene .scene { height: clamp(380px, calc(100vh - 430px), 860px); }
+.explorer__scene, .solar__scene { min-width: 0; align-self: stretch; }
+.explorer__scene .scene { height: clamp(340px, calc(100svh - 430px), 860px); }
+.explorer__scene .scene, .solar__scene .scene { border-bottom: 0; border-radius: var(--radius) var(--radius) 0 0; }
 
 /* Legend of the 3D scenes: swatches in the colours the scene draws with. */
 .export__period { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 0.8rem; margin: 0.4rem 0 0.2rem; }
@@ -193,6 +215,10 @@ input[type='checkbox'] { accent-color: var(--accent); width: 1rem; height: 1rem;
 /* Chart view */
 .chart-view { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(340px, 1fr); gap: 1rem; align-items: start; }
 .chart-view__wheel { position: sticky; top: 0.5rem; }
+/* The wheel shrinks to the height the time bar leaves, which depends on the fonts of the reader. */
+.chart-view__player { display: flex; flex-direction: column; max-height: calc(100svh - 1rem); }
+.chart-view__player .wheel { flex: 0 1 auto; min-height: 240px; }
+.chart-view__player .timebar { flex: none; margin-top: 0.5rem; border-radius: var(--radius); }
 .chart-view__side { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 .legend-note { color: var(--muted); font-size: 0.85rem; text-align: center; }
 
@@ -440,12 +466,20 @@ fieldset.field { gap: 0.5rem; }
 
 /* Responsive */
 @media (max-width: 1100px) {
-  .explorer__main, .chart-view, .solar, .learn, .dominance__layout { grid-template-columns: minmax(0, 1fr); }
+  .learn, .dominance__layout { grid-template-columns: minmax(0, 1fr); }
   .dominance-config { position: static; }
-  .chart-view__wheel { position: static; }
-  .timebar { grid-template-columns: minmax(0, 1fr); gap: 0.5rem; }
-  .timebar__moment { flex-direction: row; flex-wrap: wrap; align-items: baseline; gap: 0.5rem; }
-  .scene, .explorer__scene .scene { height: clamp(360px, 60vh, 640px); }
+  /* One column: without a box around the picture, the time bar sticks along the whole view and not only beside the picture. */
+  .explorer__main, .chart-view, .solar { display: block; }
+  .explorer__scene, .chart-view__wheel, .chart-view__player, .solar__scene { display: contents; }
+  .chart-view__player .wheel { max-width: min(780px, calc(100svh - 11rem)); min-height: 0; }
+  .explorer__side, .chart-view__side, .solar__explain { margin-top: 1rem; }
+  .scene, .explorer__scene .scene { height: clamp(260px, 60svh, 640px); }
+}
+/* Phone held sideways: the picture and the folded time bar share the height. */
+@media (max-height: 500px) {
+  .scene, .explorer__scene .scene { height: calc(100svh - 7.5rem); }
+  .timebar__toggle { display: inline-flex; }
+  .timebar:not(.is-open) .timebar__extra { display: none; }
 }
 @media (max-width: 640px) {
   :root { font-size: 14px; }
@@ -457,7 +491,6 @@ fieldset.field { gap: 0.5rem; }
   .contributions li { grid-template-columns: minmax(0, 1fr) auto; }
   .contributions li .muted { grid-column: 1 / -1; grid-row: 2; }
   .dominance-compare__plot, .dominance-compare__plot-head, .dominance-compare__legend { display: none; }
-  .timebar { position: static; }
 }
 @media (prefers-reduced-motion: reduce) {
   * { transition: none !important; }

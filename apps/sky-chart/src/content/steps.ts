@@ -117,7 +117,7 @@ export function explainStep(step: number, { chart, bodies, latitudeScale, transi
     default:
       paragraphs.push(
         'Toutes les couches choisies dans les réglages sont affichées. Les pastilles de la légende, sous la vue, permettent de montrer ou de masquer chaque couche. '
-        + 'Cliquez un astre pour le détailler, faites varier le temps avec la barre du bas.',
+        + 'Cliquez un astre pour le détailler, faites varier le temps avec la barre placée sous la vue.',
       )
   }
   return { paragraphs, warnings }

@@ -23,7 +23,7 @@ Calculate, visualise in 3D and understand a natal chart (astral chart) for any d
 | Apprendre | A-to-Z course linked to the views, glossary, precision and limits. |
 | Exporter (header button) | The whole chart as Markdown (to read or paste into an AI assistant) or JSON, copied or downloaded: birth data and time zone, angles, cusps with their rulers, positions (sign, degree, house, speed, latitude, declination, distance, altitude, dignity), aspects with orb and phase, figures, elements, modes and hemispheres, Moon phase, ruler of the Ascendant, reading conventions. Options: the dominant planets of the natal chart with the current profile (contributions, scale of the profile, dispositors, rank under each shipped profile), the displayed moment read against the natal houses, transit events for the next 3 or 12 months, an analysis prompt for an AI assistant, included by default, that imposes one plan (a portrait of the person and their personality traits first, each trait with the figure or the aspect it rests on, and the traits that contradict or reinforce each other, each link with the figure or the aspect it comes from, then a reading in eight steps and twelve themes), covers the natal chart only and forbids recomputing any value: see [Analysis prompt](#analysis-prompt). |
 
-The time bar moves the displayed moment by steps (minute to year), plays it forward or backward at 1 min/s to 1 year/s, or jumps to a date. Two modes: *Thème recalculé* recomputes the whole chart for the moment at the birth place (the houses turn once a day); *Transits* keeps the natal chart and moves the current planets around it. Keyboard: `Space` play/pause, `←`/`→` one step, `Home` back to birth.
+The time bar moves the displayed moment by steps (minute to year), plays it forward or backward at 1 min/s to 1 year/s, or jumps to a date. It is attached under the animated picture (sphere, wheel, solar system) and stays on screen when the page scrolls; in the other views it runs along the bottom of the screen. On a phone, *Options* unfolds the secondary controls: range of the slider, mode, jump to a date. Two modes: *Thème recalculé* recomputes the whole chart for the moment at the birth place (the houses turn once a day); *Transits* keeps the natal chart and moves the current planets around it. Keyboard: `Space` play/pause, `←`/`→` one step, `Home` back to birth.
 
 Birth input: *Nouveau thème* opens a blank form (the summary in the header edits the current birth instead); place search over GeoNames (cities over 15,000 inhabitants worldwide, over 1,000 in French-speaking countries) or coordinates (`48.85, 2.35`, `48°51'N 2°21'E`); time zone detected from the coordinates, historical IANA offsets with daylight-saving gaps and overlaps reported, manual UTC offset or local mean time when the database is wrong for the period. A notice proposes the right offset for births in Alsace and Moselle before 1919 and in the unoccupied zone of France from 1940 to 1942, which did not follow the clocks of Paris.
 
@@ -41,7 +41,7 @@ make image-run   # serve the image on http://localhost:8080
 make smoke       # start the hardened image and check /healthz
 ```
 
-`make test` includes two browser tests: the 3D rendering ([`e2e/render.test.js`](e2e/render.test.js)), which counts the pixels of the legend colours at each construction step, so that a layer that stops being drawn fails the build, and the comparison below on two charts. They use `CHROME_PATH`, or an installed Chrome; without a browser they are skipped, except in CI (`CI=true`), where GitHub's Ubuntu runners provide Chrome.
+`make test` includes three browser tests: the 3D rendering ([`e2e/render.test.js`](e2e/render.test.js)), which counts the pixels of the legend colours at each construction step, so that a layer that stops being drawn fails the build; the time bar ([`e2e/timebar.test.js`](e2e/timebar.test.js)), whose play button must stay on screen from phone to desktop; and the comparison below on two charts. They use `CHROME_PATH`, or an installed Chrome; without a browser they are skipped, except in CI (`CI=true`), where GitHub's Ubuntu runners provide Chrome.
 
 ## Configuration
 
@@ -160,7 +160,7 @@ src/
 ├── three/        # Three.js scenes (celestial sphere, solar system) and their pure geometry
 └── components/   # React views and dialogs
 docs/             # architecture.md: design drivers, structure, choices, security, tests; dominance.md: scoring method
-e2e/              # browser tests run by `make test` (3D rendering, comparison); comparison of a running site (`make compare-site`)
+e2e/              # browser tests run by `make test` (3D rendering, time bar, comparison); comparison of a running site (`make compare-site`)
 scripts/          # Vite plugins (list of places, CSP meta tag); import cycle check; offline generators of the
                   # Swiss Ephemeris fixtures, the Chiron table, the time zone history and the zones of cities
 nginx/            # runtime web server configuration

@@ -31,11 +31,13 @@ interface Props {
   onStep: (step: number) => void
   selected: string | null
   onSelect: (id: string | null) => void
+  /** Playback controls, placed right under the animated picture. */
+  timeBar: ReactNode
 }
 
 export function ExplorerView(props: Props) {
   const {
-    chart, wheelChart, transit, aspects, crossAspects, bodies, layers, onLayers, latitudeScale, orientation, timeUnknown, step, onStep, selected, onSelect,
+    chart, wheelChart, transit, aspects, crossAspects, bodies, layers, onLayers, latitudeScale, orientation, timeUnknown, step, onStep, selected, onSelect, timeBar,
   } = props
   const last = CONSTRUCTION_STEPS.length
   const effective = layersForStep(step, layers)
@@ -60,6 +62,7 @@ export function ExplorerView(props: Props) {
       <div className="explorer__main">
         <div className="explorer__scene">
           <SkyView chart={chart} houses={chart.houses} bodies={bodies} layers={effective} latitudeScale={latitudeScale} selected={selected} onSelect={onSelect} />
+          {timeBar}
           <SceneLegend layers={effective} onToggle={step >= last ? (layer) => onLayers({ ...layers, [layer]: !layers[layer] }) : undefined} />
         </div>
         <aside className="explorer__side">
