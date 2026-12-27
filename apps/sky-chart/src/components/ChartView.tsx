@@ -28,12 +28,14 @@ export function ChartView({ wheelChart, transit, aspects, crossAspects, bodies, 
   return (
     <div className="chart-view">
       <div className="chart-view__wheel">
-        <ChartWheel
-          chart={wheelChart} transit={transit} bodies={bodies} aspects={aspects} crossAspects={crossAspects}
-          orientation={orientation} selected={selected} onSelect={onSelect}
-          title={transit ? 'Thème natal (intérieur) et transits (couronne extérieure)' : 'Roue du thème'}
-        />
-        {timeBar}
+        <div className="chart-view__player">
+          <ChartWheel
+            chart={wheelChart} transit={transit} bodies={bodies} aspects={aspects} crossAspects={crossAspects}
+            orientation={orientation} selected={selected} onSelect={onSelect}
+            title={transit ? 'Thème natal (intérieur) et transits (couronne extérieure)' : 'Roue du thème'}
+          />
+          {timeBar}
+        </div>
         {transit && (
           <p className="legend-note">Intérieur : thème natal. Couronne extérieure : positions au moment affiché, reliées au natal par les aspects de transit (orbes réduits).</p>
         )}

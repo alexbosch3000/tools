@@ -215,8 +215,10 @@ input[type='checkbox'] { accent-color: var(--accent); width: 1rem; height: 1rem;
 /* Chart view */
 .chart-view { display: grid; grid-template-columns: minmax(0, 1.15fr) minmax(340px, 1fr); gap: 1rem; align-items: start; }
 .chart-view__wheel { position: sticky; top: 0.5rem; }
-.chart-view__wheel .wheel { max-width: min(780px, calc(100svh - 11rem)); }
-.chart-view__wheel .timebar { margin-top: 0.5rem; border-radius: var(--radius); }
+/* The wheel shrinks to the height the time bar leaves, which depends on the fonts of the reader. */
+.chart-view__player { display: flex; flex-direction: column; max-height: calc(100svh - 1rem); }
+.chart-view__player .wheel { flex: 0 1 auto; min-height: 240px; }
+.chart-view__player .timebar { flex: none; margin-top: 0.5rem; border-radius: var(--radius); }
 .chart-view__side { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 .legend-note { color: var(--muted); font-size: 0.85rem; text-align: center; }
 
@@ -468,7 +470,8 @@ fieldset.field { gap: 0.5rem; }
   .dominance-config { position: static; }
   /* One column: without a box around the picture, the time bar sticks along the whole view and not only beside the picture. */
   .explorer__main, .chart-view, .solar { display: block; }
-  .explorer__scene, .chart-view__wheel, .solar__scene { display: contents; }
+  .explorer__scene, .chart-view__wheel, .chart-view__player, .solar__scene { display: contents; }
+  .chart-view__player .wheel { max-width: min(780px, calc(100svh - 11rem)); min-height: 0; }
   .explorer__side, .chart-view__side, .solar__explain { margin-top: 1rem; }
   .scene, .explorer__scene .scene { height: clamp(260px, 60svh, 640px); }
 }

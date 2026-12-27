@@ -206,7 +206,7 @@ Unit tests run in Node with `TZ=UTC` and no network; `make ci` runs them with li
 | Aspects, figures, analysis | Orbs, applying and separating, grand trine, T-square, grand cross, yod, dignities, balances |
 | Scene geometry | The ecliptic frame lands on the right directions; the cache check builds on first use; label anchors keep clear of bodies |
 | 3D rendering | In a real browser (software WebGL), each construction step draws the colours of its legend: equator, ring of signs, meridian, aspect chords. The test fails with the former cache bug that left the ecliptic undrawn |
-| Time bar | In a real browser, from a phone to a desktop: the play button is visible and not covered in every view and at every scroll position, the bar touches the picture and fits on the screen with it, its height does not change with the date displayed, a phone unfolds the secondary controls |
+| Time bar | In a real browser, from a phone to a desktop, and with a wide font: the play button is visible and not covered in every view and at every scroll position, the bar touches the picture and fits on the screen with it, its height does not change with the date displayed, a phone unfolds the secondary controls |
 | Chiron | Within 0.0005° of JPL Horizons between the table rows; speed, range, continuity across 0° |
 | Texts | Colours named in the explanations match the legend; counts match what is drawn; whole-sign and polar cases |
 | Dignity tables | Terms cover each sign once with the Egyptian totals, faces follow the Chaldean order from Mars at 0° Aries, triplicity rulers by sect, known cases |

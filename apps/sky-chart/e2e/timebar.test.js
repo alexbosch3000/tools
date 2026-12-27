@@ -10,7 +10,10 @@ const SCREENS = {
   tablet: { width: 820, height: 1180 },
   laptop: { width: 1280, height: 720 },
   desktop: { width: 1440, height: 900 },
+  'desktop with a wide font': { width: 1440, height: 900 },
 }
+/** Widens every text as a wide system font does, whatever the fonts installed: the bar then needs one more line. */
+const WIDE_FONT = '* { letter-spacing: 0.06em; }'
 /** Animated picture of the views under which the bar is attached; null when it runs along the bottom of the screen. */
 const VIEWS = {
   'Explorer en 3D': '.scene',
@@ -53,6 +56,7 @@ describe('time bar', () => {
       const page = await browser.newPage({ viewport })
       await page.goto(server.resolvedUrls.local[0])
       await page.getByRole('button', { name: 'Voir un exemple' }).click()
+      if (name.endsWith('wide font')) await page.addStyleTag({ content: WIDE_FONT })
       pages[name] = page
     }))
   }, 120000)
