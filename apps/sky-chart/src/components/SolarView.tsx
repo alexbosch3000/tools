@@ -1,5 +1,5 @@
 // React wrapper of the heliocentric 3D view, with the explanation of apparent retrograde motion.
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Chart } from '../astro/chart'
 import { BODIES, PLANET_IDS, type BodyId, type PlanetId } from '../astro/zodiac'
 import { isWebGLAvailable } from '../three/SkyScene'
@@ -12,9 +12,11 @@ interface Props {
   chart: Chart
   bodies: readonly BodyId[]
   selected: string | null
+  /** Playback controls, placed right under the animated picture. */
+  timeBar: ReactNode
 }
 
-export function SolarView({ chart, bodies, selected }: Props) {
+export function SolarView({ chart, bodies, selected, timeBar }: Props) {
   const containerRef = useRef<HTMLDivElement>(null)
   const sceneRef = useRef<SolarScene | null>(null)
   const [supported] = useState(isWebGLAvailable)
@@ -49,23 +51,24 @@ export function SolarView({ chart, bodies, selected }: Props) {
   const retrograde = PLANET_IDS.filter((id) => chart.points[id].retrograde)
   return (
     <div className="solar">
-      {supported ? (
-        <div className="solar__scene">
-        <div className="scene">
-          <div ref={containerRef} className="scene__canvas" role="img" aria-label="Système solaire en 3D, vu de dessus" />
-          <div className="scene__toolbar" role="toolbar" aria-label="Échelle">
-            <div className="segmented" role="group">
-              <button type="button" aria-pressed={preset === 'inner'} onClick={() => choose('inner')}>Planètes intérieures</button>
-              <button type="button" aria-pressed={preset === 'outer'} onClick={() => choose('outer')}>Système complet</button>
+      <div className="solar__scene">
+        {supported ? (
+          <div className="scene">
+            <div ref={containerRef} className="scene__canvas" role="img" aria-label="Système solaire en 3D, vu de dessus" />
+            <div className="scene__toolbar" role="toolbar" aria-label="Échelle">
+              <div className="segmented" role="group">
+                <button type="button" aria-pressed={preset === 'inner'} onClick={() => choose('inner')}>Planètes intérieures</button>
+                <button type="button" aria-pressed={preset === 'outer'} onClick={() => choose('outer')}>Système complet</button>
+              </div>
             </div>
+            <p className="scene__hint">Distances et orbites à l’échelle ; tailles des planètes et distance Terre-Lune exagérées.</p>
           </div>
-          <p className="scene__hint">Distances et orbites à l’échelle ; tailles des planètes et distance Terre-Lune exagérées.</p>
-        </div>
-        <LegendChips items={solarLegend(bodies)} label="Légende du système solaire" />
-        </div>
-      ) : (
-        <div className="scene scene--fallback" role="note"><p>La vue 3D nécessite WebGL.</p></div>
-      )}
+        ) : (
+          <div className="scene scene--fallback" role="note"><p>La vue 3D nécessite WebGL.</p></div>
+        )}
+        {timeBar}
+        {supported && <LegendChips items={solarLegend(bodies)} label="Légende du système solaire" />}
+      </div>
       <aside className="panel solar__explain">
         <h3>Lire cette vue</h3>
         <p>

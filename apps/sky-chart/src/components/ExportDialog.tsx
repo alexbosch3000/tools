@@ -91,7 +91,7 @@ export function ExportDialog({ build, name, localDate, momentLabel, dominanceLab
             <input type="checkbox" checked={withMoment && momentLabel !== null} disabled={momentLabel === null} onChange={(e) => setWithMoment(e.target.checked)} />
             Moment affiché{momentLabel ? ` (${momentLabel})` : ''}, lu avec les maisons natales
           </label>
-          {momentLabel === null && <p className="field__hint">Avancez ou reculez le temps avec la barre du bas pour inclure un autre moment.</p>}
+          {momentLabel === null && <p className="field__hint">Avancez ou reculez le temps avec la barre de temps pour inclure un autre moment.</p>}
           <div className="export__period">
             <span id="export-period">Événements de transit après le moment affiché</span>
             <div className="segmented segmented--small" role="radiogroup" aria-labelledby="export-period">

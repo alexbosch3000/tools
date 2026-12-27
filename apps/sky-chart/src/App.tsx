@@ -34,6 +34,9 @@ const TABS: readonly { id: ViewId; label: string; hint: string }[] = [
   { id: 'learn', label: 'Apprendre', hint: 'Cours de A à Z et glossaire' },
 ]
 
+/** Views built around one animated scene or wheel: the time bar is attached under it. */
+const DOCKED_VIEWS: readonly ViewId[] = ['explorer', 'chart', 'solar']
+
 type Dialog = 'birth' | 'settings' | 'saved' | 'export' | null
 
 /** Reads a birth shared through the URL fragment once, then removes it from the address bar. */
@@ -65,6 +68,7 @@ export function App() {
   /** The birth form edits the current chart (header summary) or starts a new one ("Nouveau thème"). */
   const [editingBirth, setEditingBirth] = useState(false)
   const [unit, setUnit] = useState<StepUnit>('hour')
+  const [scaleIndex, setScaleIndex] = useState(1)
   const [toast, setToast] = useState<string | null>(null)
 
   const resolved = useMemo(() => resolveBirth(birth) ?? resolveBirth(EXAMPLE_BIRTH)!, [birth])
@@ -171,6 +175,15 @@ export function App() {
   const analysisMoment = wheelChart === natal ? null : formatLocal(currentMs, offsetAt(currentMs))
   const birthLocal = formatLocal(birthMs, resolved.offsetMinutes)
 
+  const docked = DOCKED_VIEWS.includes(view)
+  const timeBar = (
+    <TimeBar
+      docked={docked} birthMs={birthMs} currentMs={currentMs} travel={travel} mode={mode} onMode={setMode}
+      zone={birth.zone} longitude={birth.lon} offsetAt={offsetAt} unit={unit} onUnit={setUnit}
+      scaleIndex={scaleIndex} onScaleIndex={setScaleIndex}
+    />
+  )
+
   return (
     <div className="app">
       <header className="header">
@@ -212,16 +225,16 @@ export function App() {
             chart={moving} wheelChart={wheelChart} transit={transit} aspects={aspects} crossAspects={crossAspects}
             bodies={bodies} layers={prefs.layers} onLayers={(layers) => setPrefs((current) => ({ ...current, layers }))}
             latitudeScale={prefs.latitudeScale} orientation={prefs.wheelOrientation}
-            timeUnknown={birth.timeUnknown} step={step} onStep={setStep} selected={selected} onSelect={select}
+            timeUnknown={birth.timeUnknown} step={step} onStep={setStep} selected={selected} onSelect={select} timeBar={timeBar}
           />
         )}
         {view === 'chart' && (
           <ChartView
             wheelChart={wheelChart} transit={transit} aspects={aspects} crossAspects={crossAspects} bodies={bodies}
-            orientation={prefs.wheelOrientation} timeUnknown={birth.timeUnknown} selected={selected} onSelect={select}
+            orientation={prefs.wheelOrientation} timeUnknown={birth.timeUnknown} selected={selected} onSelect={select} timeBar={timeBar}
           />
         )}
-        {view === 'solar' && <SolarView chart={moving} bodies={bodies} selected={selected} />}
+        {view === 'solar' && <SolarView chart={moving} bodies={bodies} selected={selected} timeBar={timeBar} />}
         {view === 'analysis' && (
           <AnalysisView chart={wheelChart} timeUnknown={birth.timeUnknown} momentLabel={analysisMoment} onSelect={(id) => { setSelected(id); navigate('chart') }} />
         )}
@@ -240,12 +253,7 @@ export function App() {
         {view === 'learn' && <LearnView onNavigate={navigate} />}
       </main>
 
-      {view !== 'learn' && (
-        <TimeBar
-          birthMs={birthMs} currentMs={currentMs} travel={travel} mode={mode} onMode={setMode}
-          zone={birth.zone} longitude={birth.lon} offsetAt={offsetAt} unit={unit} onUnit={setUnit}
-        />
-      )}
+      {!docked && view !== 'learn' && timeBar}
 
       <footer className="footer">
         <span>Éphémérides : Astronomy Engine · Lieux : GeoNames (CC BY 4.0) · Fonds de carte : Natural Earth</span>

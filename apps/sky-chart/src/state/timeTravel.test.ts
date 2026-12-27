@@ -25,7 +25,7 @@ describe('shiftTime', () => {
 
 describe('formatOffsetFromBirth', () => {
   it('describes offsets in French', () => {
-    expect(formatOffsetFromBirth(0)).toBe('moment de naissance')
+    expect(formatOffsetFromBirth(0)).toBe('naissance')
     expect(formatOffsetFromBirth(135 * 60000)).toBe('+2 h 15 min')
     expect(formatOffsetFromBirth(-(3 * 24 + 4) * 3600000)).toBe('−3 j 4 h')
     expect(formatOffsetFromBirth(430 * 24 * 3600000)).toBe('+1 an 2 mois')

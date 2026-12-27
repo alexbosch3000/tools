@@ -46,7 +46,7 @@ export const SPEEDS: readonly { label: string; msPerSecond: number }[] = [
 
 /** "+2 h 15 min", "−3 j 4 h", "+1 an 2 mois", "naissance" for a zero offset. */
 export function formatOffsetFromBirth(offsetMs: number): string {
-  if (Math.abs(offsetMs) < 30000) return 'moment de naissance'
+  if (Math.abs(offsetMs) < 30000) return 'naissance'
   const sign = offsetMs < 0 ? '−' : '+'
   let rest = Math.round(Math.abs(offsetMs) / MINUTE)
   const years = Math.floor(rest / (365.2425 * 1440))
