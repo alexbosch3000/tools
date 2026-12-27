@@ -213,6 +213,14 @@ describe('buildExport options', () => {
       }
     })
 
+    it('compares the ranks with the active profile too, absent from the shipped ones when customized', () => {
+      const custom = { ...DEFAULT_CONFIG, id: 'custom', label: 'Personnalisé' }
+      const exported = buildExport(input({ dominance: custom })).dominance!
+      expect(Object.keys(exported.planets[0].presetRanks)).not.toContain(exported.methodology.id)
+      const rule = READING_CONTRACT.split('\n- **Planète dominante** : ')[1].split('\n')[0]
+      expect(rule).toMatch(/^compare ses rangs selon les profils fournis et selon le profil actif\./)
+    })
+
     it('carries the exact profile, which imports back with the same fingerprint', () => {
       const parsed = parseDominanceConfig(JSON.parse(JSON.stringify(toConfigFile(dominance.config))))!
       expect(parsed.issues).toEqual([])

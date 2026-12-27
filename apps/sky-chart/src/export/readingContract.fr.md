@@ -28,7 +28,7 @@ Plan, règles et seuils communs à toute lecture d'un thème natal exporté par 
 - **Aspects lus** : conjonction, opposition, trigone, carré, sextile et quinconce. Les autres aspects mineurs ne sont pas interprétés.
 - **Élément ou mode dominant** : compte d'abord les 10 planètes, sans l'Ascendant ni le Milieu du Ciel. La dominante est nette avec 2 planètes d'écart ou plus sur la catégorie suivante. Sinon, écris « aucune dominante nette » et montre les deux comptes, même si l'export déclare une dominante.
 - **Élément ou mode faible** : 1 planète ou aucune parmi les 10.
-- **Planète dominante** : compare ses rangs selon les profils fournis. Elle est robuste avec 2 places d'écart ou moins, dépendante du profil avec 4 places ou plus, ni l'un ni l'autre entre les deux. Ne nomme pas une dominante unique quand les premiers scores sont proches ou que la planète dépend du profil.
+- **Planète dominante** : compare ses rangs selon les profils fournis et selon le profil actif. Elle est robuste avec 2 places d'écart ou moins, dépendante du profil avec 4 places ou plus, ni l'un ni l'autre entre les deux. Ne nomme pas une dominante unique quand les premiers scores sont proches ou que la planète dépend du profil.
 
 #### Traits de personnalité et figures
 
