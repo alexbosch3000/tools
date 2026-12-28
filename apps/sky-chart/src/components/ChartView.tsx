@@ -22,9 +22,8 @@ interface Props {
 }
 
 export function ChartView({ wheelChart, transit, aspects, crossAspects, bodies, orientation, timeUnknown, selected, onSelect, timeBar }: Props) {
-  const gridIds = [...bodies, 'asc', 'mc']
+  const gridIds: readonly string[] = [...bodies, 'asc', 'mc']
   const detailChart = transit ?? wheelChart
-  const showDetail = selected && (selected === 'asc' || selected === 'mc' || (bodies as readonly string[]).includes(selected))
   return (
     <div className="chart-view">
       <div className="chart-view__wheel">
@@ -42,10 +41,10 @@ export function ChartView({ wheelChart, transit, aspects, crossAspects, bodies, 
         {timeUnknown && <p className="warning">Heure de naissance inconnue : midi est utilisé ; Ascendant, maisons et Lune sont indicatifs.</p>}
       </div>
       <div className="chart-view__side">
-        {showDetail && (
+        {selected && (
           <BodyDetails
             chart={detailChart} id={selected}
-            aspects={transit ? crossAspects : aspects} onClose={() => onSelect(null)}
+            aspects={transit ? crossAspects : aspects} hidden={!gridIds.includes(selected)} onClose={() => onSelect(null)}
           />
         )}
         <section className="panel" aria-labelledby="positions-title">

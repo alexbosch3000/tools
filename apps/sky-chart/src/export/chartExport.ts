@@ -1,5 +1,5 @@
 // Builds the complete, self-describing data set of a chart for later analysis (by hand or by an AI assistant).
-import { balance, dignityOf, hemispheres, houseRulers, moonPhase, stelliums } from '../astro/analysis'
+import { balance, dignityOf, hemispheres, houseRulers, largestGroups, moonPhase, stelliums } from '../astro/analysis'
 import { norm360, zodiacPosition } from '../astro/angles'
 import { transitAspects, type Chart, type ChartSettings } from '../astro/chart'
 import { CUSP_PROXIMITY, houseOf, nearestCusp } from '../astro/houses'
@@ -142,10 +142,6 @@ export function buildExport(input: ExportInput): ChartExport {
   const rulers = houseRulers(natal)
   const ascSign = zodiacPosition(natal.houses.asc).sign
   const ascRuler = SIGNS[ascSign].ruler
-  const dominant = <K extends string>(rows: { key: K; members: string[] }[]) => {
-    const max = Math.max(...rows.map((r) => r.members.length))
-    return rows.filter((r) => r.members.length === max).map((r) => r.key)
-  }
   const warnings: string[] = []
   if (birth.timeUnknown) warnings.push('Heure de naissance inconnue : midi est utilisé ; Ascendant, maisons et Lune ne sont pas fiables.')
   if (resolved.ambiguous) warnings.push('L’heure locale a existé deux fois (changement d’heure) : la première occurrence est retenue.')
@@ -205,8 +201,8 @@ export function buildExport(input: ExportInput): ChartExport {
     balance: {
       elements: Object.fromEntries(elements.map((e) => [e.key, { count: e.members.length, members: e.members }])),
       modalities: Object.fromEntries(modalities.map((m) => [m.key, { count: m.members.length, members: m.members }])),
-      dominantElements: dominant(elements),
-      dominantModalities: dominant(modalities),
+      dominantElements: largestGroups(elements),
+      dominantModalities: largestGroups(modalities),
       hemispheres: hemi,
     },
     moonPhase: {

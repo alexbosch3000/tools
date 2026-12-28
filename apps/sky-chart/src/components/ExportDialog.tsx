@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import type { ChartExport } from '../export/exportTypes'
 import { exportFileName } from '../export/files'
 import { toMarkdown } from '../export/markdown'
+import { copyText } from './clipboard'
 import { download } from './download'
 
 export type ExportPeriod = 0 | 3 | 12
@@ -56,10 +57,9 @@ export function ExportDialog({ build, name, localDate, momentLabel, dominanceLab
   const fileName = exportFileName(name, localDate, format)
 
   const copy = () => {
-    navigator.clipboard?.writeText(text).then(
-      () => onToast('Export copié dans le presse-papiers.'),
-      () => onToast('Copie impossible : autorisez l’accès au presse-papiers ou téléchargez le fichier.'),
-    )
+    copyText(text).then((copied) => onToast(copied
+      ? 'Export copié dans le presse-papiers.'
+      : 'Copie impossible : autorisez l’accès au presse-papiers ou téléchargez le fichier.'))
   }
 
   return (

@@ -4,9 +4,10 @@ import { ASPECTS, type AspectId } from '../astro/zodiac'
 import { RULERSHIP_SYSTEMS } from '../astro/dignities'
 import { FAMILY_INFO, RULERSHIP_SYSTEM_LABELS } from '../content/dominance'
 import {
-  FAMILIES, matchingPreset, parseDominanceConfig, PRESETS, presetById, renameIfEdited, toConfigFile, weightShares, type DominanceConfig,
+  CONFIG_FORMAT_VERSION, FAMILIES, hasReadableVersion, matchingPreset, parseDominanceConfig, PRESETS, presetById, renameIfEdited, toConfigFile, weightShares, type DominanceConfig,
 } from '../dominance/config'
 import { formatNumber } from '../format'
+import { copyText } from './clipboard'
 import { download } from './download'
 
 interface Props {
@@ -46,6 +47,10 @@ export function DominanceConfigPanel({ config, onChange, onToast }: Props) {
       setReport({ error: 'Ce fichier n’est pas un profil de dominantes.' })
       return
     }
+    if (!hasReadableVersion(value)) {
+      setReport({ error: `Ce profil est écrit dans une autre version du format : seule la version ${CONFIG_FORMAT_VERSION} est lue.` })
+      return
+    }
     const imported = renameIfEdited(parsed.config)
     onChange(imported)
     setReport({ issues: parsed.issues })
@@ -61,10 +66,9 @@ export function DominanceConfigPanel({ config, onChange, onToast }: Props) {
     }
     file.text().then(apply, () => setReport({ error: 'Lecture du fichier impossible.' }))
   }
-  const copy = () => navigator.clipboard?.writeText(json).then(
-    () => onToast('Profil copié dans le presse-papiers.'),
-    () => onToast('Copie impossible : autorisez l’accès au presse-papiers ou téléchargez le fichier.'),
-  )
+  const copy = () => copyText(json).then((copied) => onToast(copied
+    ? 'Profil copié dans le presse-papiers.'
+    : 'Copie impossible : autorisez l’accès au presse-papiers ou téléchargez le fichier.'))
 
   return (
     <aside className="panel dominance-config" aria-labelledby="dominance-config-title">
@@ -76,7 +80,7 @@ export function DominanceConfigPanel({ config, onChange, onToast }: Props) {
       </select>
       <p className="field__hint">Version {config.version}. Exemples de pondération, pas des méthodes officielles.</p>
       {(config.dignities.term !== 0 || config.dignities.triplicity !== 0) && (
-        <p className="field__hint">Termes égyptiens et triplicités de Dorothée de Sidon : Lilly, dont le profil traditionnel reprend les points, emploie d’autres tables.</p>
+        <p className="field__hint">Termes égyptiens et triplicités de Dorothée de Sidon : Lilly, dont le profil traditionnel reprend une partie des points, emploie d’autres tables. Ne sont pas comptées : la marche directe, la distance qui libère des rayons du Soleil, la position orientale ou occidentale.</p>
       )}
 
       <fieldset className="field">

@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import { computeChart, DEFAULT_SETTINGS, isAboveHorizon, partOfFortune } from './chart'
 import { findAspects, findPatterns, type AspectPoint } from './aspects'
-import { balance, dignityOf, hemispheres, houseRulers, moonPhase, stelliums } from './analysis'
+import { balance, dignityOf, hemispheres, houseRulers, largestGroups, moonPhase, stelliums } from './analysis'
 import { ORB_SETS } from './orbs'
 import { HOUSE_SYSTEMS, PLANET_IDS } from './zodiac'
 import reference from './fixtures/swisseph.json'
@@ -129,6 +129,12 @@ describe('dignities and points', () => {
     expect(isAboveHorizon(100, { asc: 10, mcAboveHorizon: true })).toBe(false)
     expect(isAboveHorizon(280, { asc: 10, mcAboveHorizon: false })).toBe(false)
     expect(isAboveHorizon(100, { asc: 10, mcAboveHorizon: false })).toBe(true)
+  })
+
+  it('names every group that has the most points', () => {
+    const group = (key: string, size: number) => ({ key, members: Array.from({ length: size }, () => 'sun') })
+    expect(largestGroups([group('fire', 2), group('earth', 6), group('air', 4)])).toEqual(['earth'])
+    expect(largestGroups([group('cardinal', 6), group('fixed', 0), group('mutable', 6)])).toEqual(['cardinal', 'mutable'])
   })
 
   it('finds stelliums', () => {

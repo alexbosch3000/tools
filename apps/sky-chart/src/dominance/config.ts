@@ -1,4 +1,5 @@
 // Dominance profiles: the conventions, orbs, points and weights of a scoring method, its presets and its validation.
+import type { AngleName } from '../astro/houses'
 import { RULERSHIP_SYSTEMS, type RulershipSystem } from '../astro/dignities'
 import { ASPECTS, type AspectId } from '../astro/zodiac'
 
@@ -11,8 +12,6 @@ export const FAMILIES: readonly Family[] = ['angularity', 'aspects', 'rulerships
 /** How a contribution fades with the distance to exactness: in a straight line to zero at the orb, or all-or-nothing. */
 export type Decay = 'linear' | 'step'
 export const DECAYS: readonly Decay[] = ['linear', 'step']
-
-export type AngleName = 'asc' | 'mc' | 'dsc' | 'ic'
 
 export interface AspectRule {
   /** Largest distance from exactness counted, degrees. */
@@ -116,7 +115,7 @@ const WORKING_HYPOTHESIS: DominanceConfig = {
   },
 }
 
-/** Essential and accidental dignities scored with William Lilly's points (Christian Astrology, 1647). */
+/** Essential and accidental dignities scored with part of William Lilly's points (Christian Astrology, 1647): see section 8 of docs/dominance.md. */
 const TRADITIONAL: DominanceConfig = {
   id: 'traditional',
   label: 'Traditionnel (points de Lilly)',
@@ -269,6 +268,11 @@ export function parseDominanceConfig(value: unknown): ParsedConfig | null {
   const label = typeof value.label === 'string' && value.label.trim() ? value.label.replace(/\s+/g, ' ').trim().slice(0, 60) : 'Profil importé'
   const version = typeof value.version === 'string' && /^\d+\.\d+\.\d+$/.test(value.version) ? value.version : '1.0.0'
   return { config: { id, label, version, ...scoring, aspects: { ...aspects, types } }, issues }
+}
+
+/** False for a file written in another version of the format, whose fields could mean something else. A file may omit its version. */
+export function hasReadableVersion(value: unknown): boolean {
+  return !isRecord(value) || value.formatVersion === undefined || value.formatVersion === CONFIG_FORMAT_VERSION
 }
 
 /** The profile as written to a file: tagged with its format, so that it can be recognised when imported back. */

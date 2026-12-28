@@ -2,7 +2,8 @@
 import { diff180, norm360 } from '../astro/angles'
 import type { Chart } from '../astro/chart'
 import { PLANET_IDS } from '../astro/zodiac'
-import type { AngleName, DominanceConfig } from './config'
+import type { AngleName } from '../astro/houses'
+import type { DominanceConfig } from './config'
 import { decay, type Contribution, type RuleId } from './contributions'
 
 export const ANGLE_NAMES: readonly AngleName[] = ['asc', 'mc', 'dsc', 'ic']

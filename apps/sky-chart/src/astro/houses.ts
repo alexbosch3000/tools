@@ -200,6 +200,20 @@ export function computeHouses(system: HouseSystem, armc: number, latitude: numbe
   }
 }
 
+export type AngleName = 'asc' | 'mc' | 'dsc' | 'ic'
+
+/**
+ * Angle that a cusp marks, if any. The cusps of houses 1, 4, 7 and 10 are the four angles in the quadrant systems;
+ * equal houses only start from the Ascendant, and whole signs from the start of its sign.
+ */
+export function angleOfCusp(house: number, system: HouseSystem): AngleName | null {
+  if (system === 'wholeSign') return null
+  if (house === 1) return 'asc'
+  if (house === 7) return 'dsc'
+  if (system === 'equal') return null
+  return house === 4 ? 'ic' : house === 10 ? 'mc' : null
+}
+
 /** Below this distance in degrees, a body is reported as close to a cusp: conventions then differ between programs. */
 export const CUSP_PROXIMITY = 1
 

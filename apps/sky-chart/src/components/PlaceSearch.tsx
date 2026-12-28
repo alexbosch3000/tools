@@ -25,7 +25,15 @@ interface Option {
   place: ChosenPlace
 }
 
-export function PlaceSearch({ value, onChange }: { value: string; onChange: (place: ChosenPlace) => void }) {
+interface Props {
+  /** Label of the chosen place. */
+  value: string
+  onChange: (place: ChosenPlace) => void
+  /** Called with true while the text differs from the chosen place: it names no place until an option is chosen. */
+  onPending: (pending: boolean) => void
+}
+
+export function PlaceSearch({ value, onChange, onPending }: Props) {
   const [query, setQuery] = useState(value)
   const [places, setPlaces] = useState<PlaceEntry[] | null>(null)
   const [open, setOpen] = useState(false)
@@ -63,6 +71,7 @@ export function PlaceSearch({ value, onChange }: { value: string; onChange: (pla
   const choose = (option: Option) => {
     setQuery(option.place.label)
     setOpen(false)
+    onPending(false)
     onChange(option.place)
   }
 
@@ -80,14 +89,15 @@ export function PlaceSearch({ value, onChange }: { value: string; onChange: (pla
         autoComplete="off"
         placeholder="Ville, ou coordonnées (48.85, 2.35)"
         value={query}
-        onChange={(e) => { setQuery(e.target.value); setOpen(true); setActive(0) }}
+        onChange={(e) => { setQuery(e.target.value); onPending(e.target.value !== value); setOpen(true); setActive(0) }}
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         onKeyDown={(e) => {
           if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setActive((a) => Math.min(a + 1, options.length - 1)) }
           if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)) }
           if (e.key === 'Enter' && open && options[active]) { e.preventDefault(); choose(options[active]) }
-          if (e.key === 'Escape') setOpen(false)
+          // Escape closes the list first: without this, the browser would close the dialog that holds the field.
+          if (e.key === 'Escape' && open && options.length > 0) { e.preventDefault(); setOpen(false) }
         }}
       />
       {open && options.length > 0 && (

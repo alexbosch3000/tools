@@ -1,6 +1,6 @@
 # sky-chart
 
-Calculate, visualise in 3D and understand a natal chart (astral chart) for any date between 1 January 1900 and 31 December 2030. Static single-page application: every computation runs in the browser, no backend, no data sent anywhere. The interface is in French. Design and rationale: [docs/architecture.md](docs/architecture.md).
+Calculate, visualise in 3D and understand a natal chart (astral chart) for any date between 1 January 1900 and 31 December 2030. Static single-page application: every computation runs in the browser, no backend, no data sent anywhere. The interface is in French. Behaviour, rule by rule: [docs/functional-specification.md](docs/functional-specification.md). Design and rationale: [docs/architecture.md](docs/architecture.md).
 
 | | |
 |---|---|
@@ -41,7 +41,7 @@ make image-run   # serve the image on http://localhost:8080
 make smoke       # start the hardened image and check /healthz
 ```
 
-`make test` includes four browser tests: the 3D rendering ([`e2e/render.test.js`](e2e/render.test.js)), which counts the pixels of the legend colours at each construction step, so that a layer that stops being drawn fails the build; the time bar ([`e2e/timebar.test.js`](e2e/timebar.test.js)), whose play button must stay on screen from phone to desktop; the width of the pages ([`e2e/phone.test.js`](e2e/phone.test.js)), which must not exceed the screen of a phone; and the comparison below on two charts. They use `CHROME_PATH`, or an installed Chrome; without a browser they are skipped, except in CI (`CI=true`), where GitHub's Ubuntu runners provide Chrome.
+`make test` includes seven browser tests: the 3D rendering ([`e2e/render.test.js`](e2e/render.test.js)), which counts the pixels of the legend colours at each construction step, so that a layer that stops being drawn fails the build; the time bar ([`e2e/timebar.test.js`](e2e/timebar.test.js)), whose play button must stay on screen from phone to desktop; the width of the pages ([`e2e/phone.test.js`](e2e/phone.test.js)), which must not exceed the screen of a phone; the birth form ([`e2e/birthForm.test.js`](e2e/birthForm.test.js)), whose place and offset must be the ones written in it; what the texts of the views announce ([`e2e/views.test.js`](e2e/views.test.js)); saving and copying over plain HTTP ([`e2e/plainHttp.test.js`](e2e/plainHttp.test.js)), as on a NAS; and the comparison below on two charts. They use `CHROME_PATH`, or an installed Chrome; without a browser they are skipped, except in CI (`CI=true`), where GitHub's Ubuntu runners provide Chrome.
 
 ## Configuration
 
@@ -69,7 +69,7 @@ The same site is published on GitHub Pages (https://alexbosch3000.github.io/tool
 - Security headers (CSP without inline scripts, `nosniff`, referrer and permissions policies) are defined in [`nginx/security-headers.conf`](nginx/security-headers.conf). Text assets are served gzip-compressed.
 - GitHub Pages sends none of these headers: the build also writes the same Content Security Policy, without `frame-ancestors`, into a `<meta>` tag of `index.html` ([`scripts/csp-plugin.js`](scripts/csp-plugin.js)). The `app-sky-chart` workflow owns the repository's Pages site; see [Hand over GitHub Pages](../../docs/deployment.md#hand-over-github-pages).
 - Fingerprinted files under `/assets/` are cached for one year; `index.html` is always revalidated, so a new deployment is picked up on the next page load.
-- First load: about 370 kB compressed for the application, Chiron's table and the history of the time zones included; the list of places (about 530 kB compressed) and the time-zone lookup (about 30 kB) load only when the birth form needs them. The 3D views need WebGL; without it they show a notice and the other views keep working.
+- First load: about 380 kB compressed for the application, Chiron's table and the history of the time zones included; the list of places (about 530 kB compressed) and the time-zone lookup (about 30 kB) load only when the birth form needs them. On a first visit this form opens by itself, so the list of places loads at once. The 3D views need WebGL; without it they show a notice and the other views keep working.
 
 ## Data
 
@@ -159,8 +159,9 @@ src/
 ├── wheel/        # chart wheel geometry
 ├── three/        # Three.js scenes (celestial sphere, solar system) and their pure geometry
 └── components/   # React views and dialogs
-docs/             # architecture.md: design drivers, structure, choices, security, tests; dominance.md: scoring method
-e2e/              # browser tests run by `make test` (3D rendering, time bar, phone width, comparison); comparison of a running site (`make compare-site`)
+docs/             # functional-specification.md: behaviour of each view, rules, limits; architecture.md: design drivers,
+                  # structure, choices, security, tests; dominance.md: scoring method
+e2e/              # browser tests run by `make test` (3D rendering, time bar, phone width, birth form, views, plain HTTP, comparison); comparison of a running site (`make compare-site`)
 scripts/          # Vite plugins (list of places, CSP meta tag); import cycle check; offline generators of the
                   # Swiss Ephemeris fixtures, the Chiron table, the time zone history and the zones of cities
 nginx/            # runtime web server configuration

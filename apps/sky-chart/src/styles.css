@@ -86,8 +86,8 @@ input[type='checkbox'] { accent-color: var(--accent); width: 1rem; height: 1rem;
 .warning { color: var(--warn); }
 .warning::before { content: '⚠ '; }
 .toast {
-  position: fixed; left: 50%; bottom: 7.5rem; transform: translateX(-50%); z-index: 20;
-  background: var(--panel-2); border: 1px solid var(--accent); padding: 0.6rem 1rem; border-radius: var(--radius);
+  position: fixed; inset: auto auto 7.5rem 50%; margin: 0; transform: translateX(-50%); z-index: 20;
+  color: var(--text); background: var(--panel-2); border: 1px solid var(--accent); padding: 0.6rem 1rem; border-radius: var(--radius);
 }
 
 /* Layout */
@@ -334,7 +334,7 @@ button.trio-card:hover { border-color: var(--accent); }
 .birth-line { stroke: var(--text); stroke-width: 1.5; stroke-dasharray: 4 3; }
 .crosshair { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; pointer-events: none; }
 .ephemeris-chart__line { fill: none; stroke-width: 2; stroke-linejoin: round; }
-.ephemeris-chart__retro { fill: #ef6b6b; fill-opacity: 0.08; }
+.ephemeris-chart__retro { fill: none; stroke-width: 7; stroke-opacity: 0.45; stroke-linecap: round; }
 .end-label { font-size: 13px; font-family: var(--symbol-font); dominant-baseline: central; }
 .hover-readout { min-height: 1.5rem; font-size: 0.85rem; color: var(--muted); font-family: var(--symbol-font); }
 .legend { display: flex; flex-wrap: wrap; gap: 0.3rem 1rem; font-size: 0.85rem; margin: 0.4rem 0; padding: 0; list-style: none; }
