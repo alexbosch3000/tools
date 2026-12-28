@@ -23,9 +23,9 @@ This document holds behaviour only. Other subjects live elsewhere:
 - A change of behaviour updates its rule in the same pull request. A new rule takes the next number of its area; the
   number of a removed rule is not reused.
 - Texts between quotes are the French labels of the interface, copied from the source.
-- Rules describe the implemented behaviour. Section [17](#17-observed-differences-between-texts-and-behaviour) lists
-  the places where the result differs from what the interface says or offers: these are observations, not rules to
-  preserve.
+- Rules describe the implemented behaviour. A place where the result differs from what
+  the interface says or offers is an observation, not a rule to preserve: it goes to section
+  [17](#17-observed-differences-between-texts-and-behaviour).
 
 ## Contents
 
@@ -173,7 +173,7 @@ Dialog "Données de naissance".
 | BIRTH-12 | Search ignores case, accents and punctuation, reads `St` and `Ste` as `Saint` and `Sainte`, and knows French names of foreign cities. Letters without an accent-free decomposition, such as `ø`, must be typed. |
 | BIRTH-13 | A last word can narrow the search to a department, region or country code: `Paris 75`, `Springfield US`. |
 | BIRTH-14 | Coordinates are accepted as decimals (`48.85, 2.35`, `-33.87 151.21`) or as whole degrees, optional minutes and seconds, with letters (`48°51'N 2°21'E`, `48 51 N, 2 21 E`). West is `O` or `W`. Decimals combined with letters are not read. |
-| BIRTH-15 | Arrow keys move in the list, Enter chooses. |
+| BIRTH-15 | Arrow keys move in the list, Enter chooses, Escape closes the list and keeps the form open. |
 | BIRTH-16 | Without a result: "Aucun lieu trouvé. Essayez une ville proche, ou saisissez des coordonnées." |
 | BIRTH-17 | The place counts once chosen. While the text differs from the chosen place, the form asks for a choice and cannot be submitted; typing the chosen text back restores the place. The line under the field shows the coordinates of the chosen place. |
 
@@ -201,7 +201,7 @@ flowchart TD
 | BIRTH-21 | A local time skipped by a clock change is read with the offset in force before the jump; a warning says that it did not exist. |
 | BIRTH-22 | A local time that occurred twice takes the first occurrence; a warning says to use a manual offset for the second. |
 | BIRTH-23 | Before 1970 a hint says that the IANA database only guarantees the time of the city that names the zone. |
-| BIRTH-24 | A manual offset is written `+2`, `-3:30` or `+05:45`, within 14 hours of UTC. The default is `+01:00`. |
+| BIRTH-24 | A manual offset is written `+2`, `-3:30` or `+05:45`, within 14 hours of UTC. The default is `+01:00`. While the text cannot be read, the form shows "Fuseau horaire ou décalage invalide." and cannot be submitted. |
 | BIRTH-25 | A notice proposes another offset for a birth in France in the zone `Europe/Paris` when the offsets differ: departments 57, 67 and 68 up to 31 December 1918 (time of Berlin); departments south of the demarcation line, or crossed by it, from 14 June 1940 to 31 October 1942. |
 | BIRTH-26 | The notice of BIRTH-25 never applies by itself. Its button switches to "Décalage manuel" with the proposed offset. It is also shown for typed coordinates in the zone `Europe/Paris`, whose department is unknown. |
 
@@ -346,7 +346,7 @@ Shared with "Carte du ciel". It opens for a displayed body, the Ascendant or the
 
 | ID | Rule |
 |---|---|
-| CARD-01 | Content: position, house, retrograde motion, closeness to a cusp, latitude, declination, altitude, distance, speed, traditional meaning of the body, sign and house, dignity, aspects. |
+| CARD-01 | Content: position, house, retrograde motion, closeness to a cusp, latitude, declination, altitude, distance, speed, traditional meaning of the body, sign and house, dignity, aspects. For a body hidden in "Réglages", the card says that it is not drawn. |
 | CARD-02 | In "Explorer en 3D" the card describes the displayed moment and the aspects between bodies of that moment. |
 | CARD-03 | In "Carte du ciel", mode "Transits", it describes the moving body in the natal houses and lists the transit aspects in which this body takes part, as the moving body or as the natal point. |
 
@@ -362,7 +362,7 @@ Goal: read the chart as astrologers draw it, with exact values.
 | WHEEL-04 | Line colour gives the nature of the aspect, thickness its tightness, dashes a minor aspect. Conjunctions are not drawn between natal bodies. |
 | WHEEL-05 | In mode "Transits" an outer ring holds the moving bodies, linked to the natal points by dotted lines. The labels of the angles are hidden. |
 | WHEEL-06 | "Positions" lists the displayed bodies: position to the second, house (with the flag of CALC-12), speed per day, altitude and dignity. In mode "Transits" the column "En transit" replaces the dignity. A row selects its body. |
-| WHEEL-07 | "Angles et maisons" lists the twelve cusps and names the house system used. "Maisons égales" and "Signes entiers" add a row for the Midheaven. |
+| WHEEL-07 | "Angles et maisons" lists the twelve cusps and names the house system used. A cusp bears the name of an angle only when it is that angle; the other angles have their own row: the Midheaven and the Imum Coeli with "Maisons égales", the four angles with "Signes entiers". |
 | WHEEL-08 | "Aspects" ("Aspects natals" in mode "Transits") is a triangular grid of the displayed bodies, the Ascendant and the Midheaven: symbol, orb, "a" for applying, "s" for separating. |
 
 ## 9. Système solaire
@@ -385,9 +385,9 @@ Goal: read the chart in a sensible order, from the general to the detail.
 | ID | Block | Content |
 |---|---|---|
 | ANA-01 | Notices | Chart recalculated for another moment; unknown birth time |
-| ANA-02 | Sun, Moon, Ascendant | Sign, position, house, keywords. A click selects the point and opens "Carte du ciel". |
+| ANA-02 | Sun, Moon, Ascendant | Sign, position, house, keywords. A click selects the point and opens "Carte du ciel" with its detail card, even for a body hidden in "Réglages". |
 | ANA-03 | "Maître d’Ascendant" | Modern ruler, its sign and house, and the traditional ruler when it differs |
-| ANA-04 | "Éléments", "Modes" | Bars of CALC-32 and the first largest group as "Dominante" |
+| ANA-04 | "Éléments", "Modes" | Bars of CALC-32 and the largest group as "Dominante"; in a tie, all the largest groups as "Dominantes" |
 | ANA-05 | "Hémisphères" | Number of planets above and below the horizon, east and west |
 | ANA-06 | "Phase de la Lune natale" | Drawing, name, elongation, illuminated share, meaning |
 | ANA-07 | "Figures et concentrations" | Figures and stelliums, or "Aucune figure majeure ni stellium." |
@@ -432,12 +432,12 @@ warnings are specified in [dominance.md](dominance.md).
 | DOM-21 | A shipped profile that is edited is renamed "Personnalisé (d’après ...)"; it takes its name back when its values are restored. |
 | DOM-22 | A profile is copied ("Copier le JSON"), downloaded (`profil-dominantes-<id>.json`) or imported from a file of 100,000 bytes at most or from pasted text. The other parameters of the method are only editable in that JSON. |
 | DOM-23 | An imported profile is checked field by field. Out-of-range values take those of the default profile and are listed under "Valeurs remplacées par celles du profil par défaut :". Missing fields take the default value, and unknown fields are dropped, without a message. |
-| DOM-24 | Import errors: "Ce texte n’est pas du JSON valide.", "Ce fichier n’est pas un profil de dominantes.", "Fichier trop volumineux pour un profil (100 Ko au plus).", "Lecture du fichier impossible." |
+| DOM-24 | Import errors: "Ce texte n’est pas du JSON valide.", "Ce fichier n’est pas un profil de dominantes.", "Ce profil est écrit dans une autre version du format : seule la version 1 est lue." (a file without `formatVersion` is accepted), "Fichier trop volumineux pour un profil (100 Ko au plus).", "Lecture du fichier impossible." |
 
 ## 12. Évolution
 
-Goal: see what changes with time. A click in either chart, or on an event, sets the displayed moment, stops playback and
-keeps the current mode.
+Goal: see what changes with time. A click in either chart, or on an event, sets the displayed moment and stops
+playback. The first chart also selects the mode "Thème recalculé"; the other two keep the current mode.
 
 ### "Sensibilité à l’heure de naissance"
 
@@ -453,7 +453,7 @@ keeps the current mode.
 | ID | Rule |
 |---|---|
 | EVO-10 | Window around the displayed moment: "±7 j", "±1 mois", "±6 mois", "±1 an" (default), "±5 ans", "±20 ans", cut at the limits of TIME-01. |
-| EVO-11 | One curve per displayed planet. The Moon is drawn up to "±1 mois" only. |
+| EVO-11 | One curve per displayed planet. The Moon is drawn up to "±1 mois" only. Retrograde parts are thicker. |
 | EVO-12 | Hovering gives the date and the positions of that moment. Lines mark the birth and the displayed moment. |
 
 ### "Événements autour du moment affiché"
@@ -595,18 +595,8 @@ Dialog "Exporter le thème". Opening it stops playback; the content is frozen at
 
 ## 17. Observed differences between texts and behaviour
 
-Observed on the published site at commit `36a4ac6`. An entry is removed once the text and the behaviour agree.
-
-| ID | Expected from the text or the feature | Observed |
-|---|---|---|
-| OBS-03 | An invalid offset is refused: "Fuseau horaire ou décalage invalide." | The last valid offset stays in force and the form can be submitted. |
-| OBS-04 | Escape closes the open list of places | It closes the whole form. |
-| OBS-05 | "I · AS" gives the Ascendant, "X · MC" the Midheaven (WHEEL-07) | With "Signes entiers" these rows give the start of the sign, and the degree of the Ascendant is not in the table. With "Maisons égales" the row "X · MC" gives the tenth cusp. |
-| OBS-06 | "Dominante" names the largest group (ANA-04) | In a tie, only the first group is named: Cardinal 6 and Mutable 6 give "Cardinal". The export lists both. |
-| OBS-07 | "Cliquer dans le graphique pour afficher le thème à cette heure (mode « thème recalculé »)." | The click keeps the current mode, "Transits" included. |
-| OBS-08 | "Les boucles épaissies sont les rétrogradations." | Retrograde parts have the same thickness as the rest of the curve. |
-| OBS-09 | A click on the Sun, the Moon or a planet in "Analyse" opens its detail | When the body is hidden in "Réglages", "Carte du ciel" opens without a detail card. |
-| OBS-10 | A profile file declares `formatVersion: 1` | The number is not read on import: a file with another version is accepted without a message. |
+None is known. An entry gives an identifier (`OBS-`, numbered from 11), what the text or the feature leads to expect, and
+what is observed. It is removed once both agree, and its number is not reused.
 
 ## 18. Traceability
 
@@ -619,16 +609,16 @@ Paths are relative to [`src/`](../src) unless they start with `e2e/`.
 | TIME | `components/TimeBar.tsx`, `state/timeTravel.ts`, `state/useTimeTravel.ts` | `state/timeTravel.test.ts`, `e2e/timebar.test.js` |
 | CALC | `astro/chart.ts`, `astro/ephemeris.ts`, `astro/chiron.ts`, `astro/houses.ts`, `astro/orbs.ts`, `astro/aspects.ts`, `astro/analysis.ts`, `astro/zodiac.ts` | `astro/chart.test.ts`, `astro/ephemeris.test.ts`, `astro/chiron.test.ts`, `astro/houses.test.ts`, `astro/astrotheme.test.ts`, `astro/astrodienst.test.ts` |
 | SKY, CARD | `components/ExplorerView.tsx`, `components/SkyView.tsx`, `components/SceneLegend.tsx`, `components/BodyDetails.tsx`, `content/steps.ts`, `content/legend.ts`, `three/SkyScene.ts` | `content/steps.test.ts`, `content/legend.test.ts`, `content/colors.test.ts`, `three/*.test.ts`, `e2e/render.test.js` |
-| WHEEL | `components/ChartView.tsx`, `components/ChartWheel.tsx`, `components/Tables.tsx`, `wheel/layout.ts` | `wheel/layout.test.ts`, `format.test.ts` |
+| WHEEL | `components/ChartView.tsx`, `components/ChartWheel.tsx`, `components/Tables.tsx`, `wheel/layout.ts` | `wheel/layout.test.ts`, `format.test.ts`, `components/angles.test.ts` |
 | SOLAR | `components/SolarView.tsx`, `three/SolarScene.ts` | `content/legend.test.ts` |
-| ANA | `components/AnalysisView.tsx`, `astro/analysis.ts`, `content/meanings.ts` | `astro/chart.test.ts` |
-| DOM | `components/Dominance*.tsx`, `components/DispositorGraph.tsx`, `dominance/`, `content/dominance.ts` | `dominance/*.test.ts`, `content/dominance.test.ts`, `astro/dignities.test.ts` |
-| EVO | `components/EvolutionView.tsx`, `astro/timeline.ts` | `astro/timeline.test.ts` |
+| ANA | `components/AnalysisView.tsx`, `astro/analysis.ts`, `content/meanings.ts` | `astro/chart.test.ts`, `components/AnalysisView.test.ts`, `e2e/views.test.js` |
+| DOM | `components/Dominance*.tsx`, `components/DispositorGraph.tsx`, `dominance/`, `content/dominance.ts` | `dominance/*.test.ts`, `content/dominance.test.ts`, `astro/dignities.test.ts`, `e2e/views.test.js` |
+| EVO | `components/EvolutionView.tsx`, `astro/timeline.ts` | `astro/timeline.test.ts`, `e2e/views.test.js` |
 | LEARN | `components/LearnView.tsx`, `content/lessons.ts`, `content/meanings.ts` | `content/lessons.test.ts` |
 | SET, SAVE, DATA | `components/SettingsDialog.tsx`, `components/SavedDialog.tsx`, `state/storage.ts` | `state/state.test.ts`, `e2e/plainHttp.test.js` |
 | SHARE | `App.tsx`, `state/birth.ts`, `components/clipboard.ts` | `state/state.test.ts`, `e2e/plainHttp.test.js` |
 | EXP | `components/ExportDialog.tsx`, `export/` | `components/ExportDialog.test.ts`, `export/*.test.ts`, `e2e/siteComparison.test.js` |
 | TEXT, ENV | `format.ts`, `styles.css`, `content/`, `components/clipboard.ts` | `format.test.ts`, `e2e/phone.test.js`, `e2e/plainHttp.test.js` |
 
-The settings dialog, the detail card, the solar scene and the keyboard shortcuts have no dedicated interface test; the
+The settings dialog, the solar scene and the keyboard shortcuts have no dedicated interface test; the
 comparison of a running site goes through the birth form, the settings and the JSON export.

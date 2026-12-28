@@ -96,7 +96,8 @@ export function PlaceSearch({ value, onChange, onPending }: Props) {
           if (e.key === 'ArrowDown') { e.preventDefault(); setOpen(true); setActive((a) => Math.min(a + 1, options.length - 1)) }
           if (e.key === 'ArrowUp') { e.preventDefault(); setActive((a) => Math.max(a - 1, 0)) }
           if (e.key === 'Enter' && open && options[active]) { e.preventDefault(); choose(options[active]) }
-          if (e.key === 'Escape') setOpen(false)
+          // Escape closes the list first: without this, the browser would close the dialog that holds the field.
+          if (e.key === 'Escape' && open && options.length > 0) { e.preventDefault(); setOpen(false) }
         }}
       />
       {open && options.length > 0 && (

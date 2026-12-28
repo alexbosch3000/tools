@@ -4,7 +4,7 @@ import { ASPECTS, type AspectId } from '../astro/zodiac'
 import { RULERSHIP_SYSTEMS } from '../astro/dignities'
 import { FAMILY_INFO, RULERSHIP_SYSTEM_LABELS } from '../content/dominance'
 import {
-  FAMILIES, matchingPreset, parseDominanceConfig, PRESETS, presetById, renameIfEdited, toConfigFile, weightShares, type DominanceConfig,
+  CONFIG_FORMAT_VERSION, FAMILIES, hasReadableVersion, matchingPreset, parseDominanceConfig, PRESETS, presetById, renameIfEdited, toConfigFile, weightShares, type DominanceConfig,
 } from '../dominance/config'
 import { formatNumber } from '../format'
 import { copyText } from './clipboard'
@@ -45,6 +45,10 @@ export function DominanceConfigPanel({ config, onChange, onToast }: Props) {
     const parsed = parseDominanceConfig(value)
     if (!parsed) {
       setReport({ error: 'Ce fichier n’est pas un profil de dominantes.' })
+      return
+    }
+    if (!hasReadableVersion(value)) {
+      setReport({ error: `Ce profil est écrit dans une autre version du format : seule la version ${CONFIG_FORMAT_VERSION} est lue.` })
       return
     }
     const imported = renameIfEdited(parsed.config)

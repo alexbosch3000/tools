@@ -148,7 +148,8 @@ planets, the Sun's for Mercury and Venus; for the seven traditional planets thes
 
 The profile file is JSON (`format: "sky-chart-dominance-config"`, `formatVersion: 1`), copied, downloaded
 and imported from the view. Import validates every field: a missing field takes the value of the default
-profile; an out-of-range or mistyped field too, and the view lists it; unknown fields are dropped.
+profile; an out-of-range or mistyped field too, and the view lists it; unknown fields are dropped. A file with
+another `formatVersion` is refused; a file without one is read as version 1.
 
 | Field | Range | Meaning |
 |---|---|---|

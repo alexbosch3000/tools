@@ -142,6 +142,10 @@ export function App() {
     setOffset(0)
     setDialog(null)
   }
+  const jump = (utcMs: number) => {
+    setPlaying(false)
+    setOffset(utcMs - birthMs)
+  }
   const navigate = (next: ViewId, nextStep?: number) => {
     setView(next)
     if (nextStep) setStep(nextStep)
@@ -252,7 +256,7 @@ export function App() {
         {view === 'evolution' && (
           <EvolutionView
             natal={natal} birthMs={birthMs} currentMs={evolutionMs} place={place} settings={settings} bodies={bodies}
-            mode={mode} offsetAt={offsetAt} onJump={(utcMs) => { setPlaying(false); setOffset(utcMs - birthMs) }}
+            mode={mode} offsetAt={offsetAt} onJump={jump} onRecast={(utcMs) => { setMode('recast'); jump(utcMs) }}
           />
         )}
         {view === 'learn' && <LearnView onNavigate={navigate} />}

@@ -1,7 +1,8 @@
 // French texts of the dominance engine: families, rules, warnings, and one sentence per contribution.
 import { ASPECTS, PLANET_IDS, SIGNS, type PlanetId } from '../astro/zodiac'
 import type { PatternId } from '../astro/aspects'
-import type { AngleName, Family } from '../dominance/config'
+import type { AngleName } from '../astro/houses'
+import type { Family } from '../dominance/config'
 import type { Contribution, RuleId } from '../dominance/contributions'
 import type { Dispositors } from '../dominance/dispositors'
 import type { DominanceWarning, WarningCode } from '../dominance/engine'

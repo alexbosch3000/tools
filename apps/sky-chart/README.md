@@ -41,7 +41,7 @@ make image-run   # serve the image on http://localhost:8080
 make smoke       # start the hardened image and check /healthz
 ```
 
-`make test` includes six browser tests: the 3D rendering ([`e2e/render.test.js`](e2e/render.test.js)), which counts the pixels of the legend colours at each construction step, so that a layer that stops being drawn fails the build; the time bar ([`e2e/timebar.test.js`](e2e/timebar.test.js)), whose play button must stay on screen from phone to desktop; the width of the pages ([`e2e/phone.test.js`](e2e/phone.test.js)), which must not exceed the screen of a phone; the place of the birth form ([`e2e/birthForm.test.js`](e2e/birthForm.test.js)), which must be the one written in it; saving and copying over plain HTTP ([`e2e/plainHttp.test.js`](e2e/plainHttp.test.js)), as on a NAS; and the comparison below on two charts. They use `CHROME_PATH`, or an installed Chrome; without a browser they are skipped, except in CI (`CI=true`), where GitHub's Ubuntu runners provide Chrome.
+`make test` includes seven browser tests: the 3D rendering ([`e2e/render.test.js`](e2e/render.test.js)), which counts the pixels of the legend colours at each construction step, so that a layer that stops being drawn fails the build; the time bar ([`e2e/timebar.test.js`](e2e/timebar.test.js)), whose play button must stay on screen from phone to desktop; the width of the pages ([`e2e/phone.test.js`](e2e/phone.test.js)), which must not exceed the screen of a phone; the birth form ([`e2e/birthForm.test.js`](e2e/birthForm.test.js)), whose place and offset must be the ones written in it; what the texts of the views announce ([`e2e/views.test.js`](e2e/views.test.js)); saving and copying over plain HTTP ([`e2e/plainHttp.test.js`](e2e/plainHttp.test.js)), as on a NAS; and the comparison below on two charts. They use `CHROME_PATH`, or an installed Chrome; without a browser they are skipped, except in CI (`CI=true`), where GitHub's Ubuntu runners provide Chrome.
 
 ## Configuration
 
@@ -161,7 +161,7 @@ src/
 └── components/   # React views and dialogs
 docs/             # functional-specification.md: behaviour of each view, rules, limits; architecture.md: design drivers,
                   # structure, choices, security, tests; dominance.md: scoring method
-e2e/              # browser tests run by `make test` (3D rendering, time bar, phone width, birth form, plain HTTP, comparison); comparison of a running site (`make compare-site`)
+e2e/              # browser tests run by `make test` (3D rendering, time bar, phone width, birth form, views, plain HTTP, comparison); comparison of a running site (`make compare-site`)
 scripts/          # Vite plugins (list of places, CSP meta tag); import cycle check; offline generators of the
                   # Swiss Ephemeris fixtures, the Chiron table, the time zone history and the zones of cities
 nginx/            # runtime web server configuration

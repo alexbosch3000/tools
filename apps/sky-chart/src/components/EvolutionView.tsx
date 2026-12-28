@@ -19,6 +19,8 @@ interface Props {
   /** Offset from UTC used to display dates (time zone of the birth place). */
   offsetAt: (utcMs: number) => number
   onJump: (utcMs: number) => void
+  /** Shows the whole chart recalculated for an instant, whatever the current mode. */
+  onRecast: (utcMs: number) => void
 }
 
 const MINUTE = 60000
@@ -36,7 +38,7 @@ function rowLabel(row: SensitivityRow): string {
   return `${BODIES[row.id].name} (maison)`
 }
 
-function Sensitivity({ birthMs, currentMs, place, settings, offsetAt, onJump }: Props) {
+function Sensitivity({ birthMs, currentMs, place, settings, offsetAt, onRecast }: Props) {
   const [rangeIndex, setRangeIndex] = useState(1)
   const range = SENSITIVITY_RANGES[rangeIndex].ms
   const rows = useMemo(
@@ -70,7 +72,7 @@ function Sensitivity({ birthMs, currentMs, place, settings, offsetAt, onJump }: 
     const rect = svg.getBoundingClientRect()
     const px = ((e.clientX - rect.left) / rect.width) * width
     if (px < labelWidth) return
-    onJump(birthMs - range + ((px - labelWidth) / plot) * 2 * range)
+    onRecast(birthMs - range + ((px - labelWidth) / plot) * 2 * range)
   }
 
   return (

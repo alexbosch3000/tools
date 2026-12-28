@@ -28,6 +28,12 @@ export function balance(chart: Chart): { elements: Weighted<Element>[]; modaliti
   return { elements, modalities }
 }
 
+/** Keys of the groups that have the most points: several when they are tied. */
+export function largestGroups<K extends string>(groups: readonly Weighted<K>[]): K[] {
+  const most = Math.max(...groups.map((g) => g.members.length))
+  return groups.filter((g) => g.members.length === most).map((g) => g.key)
+}
+
 /**
  * Planets on each side of the horizon and of the meridian, read on the ecliptic like the houses: a planet of
  * high latitude close to the horizon can have an altitude of the opposite sign.

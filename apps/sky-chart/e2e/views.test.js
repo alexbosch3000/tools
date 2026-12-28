@@ -1,0 +1,82 @@
+// Checks in a real browser that the views do what their texts announce: detail of a hidden body, time charts, import of a profile.
+// Runs with `make test`, skipped without a browser (see browser.js).
+import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
+import { createServer } from 'vite'
+import { launchBrowser } from './browser'
+
+describe('views', () => {
+  let server
+  let browser
+  let page
+
+  beforeAll(async () => {
+    browser = await launchBrowser({ webgl: false })
+    if (!browser) return
+    server = await createServer({ server: { port: 0, hmr: false }, logLevel: 'error' })
+    await server.listen()
+  }, 120000)
+
+  afterAll(async () => {
+    await browser?.close()
+    await server?.close()
+  })
+
+  beforeEach(async (context) => {
+    if (!browser) return context.skip()
+    page = await browser.newPage({ viewport: { width: 1280, height: 900 } })
+    page.setDefaultTimeout(5000)
+    await page.goto(server.resolvedUrls.local[0], { timeout: 30000 })
+    await page.getByRole('button', { name: 'Voir un exemple' }).click()
+    return () => page.close()
+  }, 60000)
+
+  const openTab = (name) => page.locator('.tabs__tab', { hasText: name }).click()
+
+  it('details a body hidden in the settings, without dimming the wheel', async () => {
+    await page.getByRole('button', { name: 'Réglages' }).click()
+    await page.getByRole('checkbox', { name: /Lune$/ }).uncheck()
+    await page.keyboard.press('Escape')
+    await openTab('Analyse')
+    await page.locator('.trio-card', { hasText: 'Lune' }).first().click()
+    const card = page.locator('.details')
+    expect(await card.locator('h3').innerText()).toContain('Lune')
+    expect(await card.innerText()).toContain('Masqué dans les réglages')
+    expect(await page.locator('.wheel__body.is-dim').count()).toBe(0)
+
+    await page.locator('.wheel__body').first().click()
+    expect(await card.innerText()).not.toContain('Masqué dans les réglages')
+  }, 60000)
+
+  it('shows the recalculated chart for the hour chosen in the sensitivity chart', async () => {
+    await openTab('Évolution')
+    await page.getByRole('button', { name: 'Transits', exact: true }).click()
+    await page.locator('.timeline-chart').click({ position: { x: 300, y: 60 } })
+    expect(await page.getByRole('button', { name: 'Thème recalculé', exact: true }).getAttribute('aria-pressed')).toBe('true')
+    expect(await page.locator('.timebar .badge').innerText()).not.toBe('naissance')
+  }, 60000)
+
+  it('thickens the retrograde parts of the longitude curves', async () => {
+    await openTab('Évolution')
+    const width = (name) => page.locator(name).first().evaluate((path) => Number.parseFloat(getComputedStyle(path).strokeWidth))
+    expect(await page.locator('.ephemeris-chart__retro').evaluateAll((all) => all.some((path) => path.getAttribute('d')))).toBe(true)
+    expect(await width('.ephemeris-chart__retro')).toBeGreaterThanOrEqual(2 * await width('.ephemeris-chart__line'))
+  }, 60000)
+
+  it('refuses a dominance profile written in another version of the format', async () => {
+    await openTab('Dominantes')
+    await page.getByText('Importer depuis un texte').click()
+    const importText = async (profile) => {
+      await page.fill('#dominance-paste', JSON.stringify(profile))
+      await page.getByRole('button', { name: 'Appliquer' }).click()
+    }
+    const label = () => page.locator('#dominance-preset').evaluate((select) => select.selectedOptions[0].textContent)
+    const profile = { format: 'sky-chart-dominance-config', formatVersion: 2, label: 'Essai', weights: { angularity: 100 } }
+    await importText(profile)
+    expect(await page.getByRole('alert').innerText()).toBe('Ce profil est écrit dans une autre version du format : seule la version 1 est lue.')
+    expect(await label()).toBe('Hypothèse 40/25/25/10')
+
+    await importText({ ...profile, formatVersion: 1 })
+    expect(await label()).toBe('Essai')
+    expect(await page.getByRole('alert').count()).toBe(0)
+  }, 60000)
+})

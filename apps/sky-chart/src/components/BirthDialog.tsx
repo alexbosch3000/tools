@@ -37,7 +37,7 @@ export function BirthDialog({ open, initial, onSubmit, onClose, onExample }: Pro
   const [draft, setDraft] = useState<BirthInput>(initial)
   const [offsetText, setOffsetText] = useState(initial.zone.kind === 'offset' ? formatOffset(initial.zone.minutes).slice(3) : '+01:00')
   const [submitted, setSubmitted] = useState(false)
-  /** The text of the place field names no chosen place: the previous one must not be used in its stead. */
+  /** The text of the place field differs from the chosen place. */
   const [placePending, setPlacePending] = useState(false)
 
   useEffect(() => {
@@ -63,7 +63,12 @@ export function BirthDialog({ open, initial, onSubmit, onClose, onExample }: Pro
     else update({ zone: { kind } })
   }
 
-  const error = validateBirth(placePending ? { ...draft, lat: NaN, lon: NaN } : draft)
+  // A text that names no place, or no offset, must not leave the previous one in force.
+  const error = validateBirth({
+    ...draft,
+    ...(placePending ? { lat: NaN, lon: NaN } : {}),
+    ...(draft.zone.kind === 'offset' ? { zone: { kind: 'offset', minutes: parseOffset(offsetText) ?? NaN } } : {}),
+  })
   const resolved = useMemo(() => (error ? null : resolveBirth(draft)), [draft, error])
   const notice = useMemo(() => (error ? null : legalTimeNotice(draft)), [draft, error])
   const applyNotice = (minutes: number) => {

@@ -1,10 +1,10 @@
-// Checks in a real browser that the birth form never calculates a chart for another place than the one written in it.
+// Checks in a real browser that the birth form never calculates a chart for another place or offset than the ones written in it.
 // Runs with `make test`, skipped without a browser (see browser.js).
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { createServer } from 'vite'
 import { launchBrowser } from './browser'
 
-describe('place of the birth form', () => {
+describe('birth form', () => {
   let server
   let browser
   let page
@@ -53,5 +53,29 @@ describe('place of the birth form', () => {
     expect(await submit().isEnabled()).toBe(false)
     await page.fill('#birth-place', chosen)
     expect(await submit().isEnabled()).toBe(true)
+  }, 60000)
+
+  it('refuses an offset it cannot read', async () => {
+    await page.getByRole('radio', { name: 'Décalage manuel' }).click()
+    expect(await submit().isEnabled()).toBe(true)
+    for (const wrong of ['abc', '', '+15:00']) {
+      await page.fill('#birth-offset', wrong)
+      expect(await submit().isEnabled(), wrong).toBe(false)
+      expect(await page.locator('.preview').innerText()).toBe('Fuseau horaire ou décalage invalide.')
+    }
+    await page.fill('#birth-offset', '-3:30')
+    expect(await submit().isEnabled()).toBe(true)
+    expect(await page.locator('.preview').innerText()).toContain('UTC-03:30')
+  }, 60000)
+
+  it('closes the list of places with Escape, then the form', async () => {
+    const form = page.getByRole('heading', { name: 'Données de naissance' })
+    await page.fill('#birth-place', 'Marseille')
+    await page.getByRole('option', { name: /^Marseille \(13\), France/ }).waitFor()
+    await page.keyboard.press('Escape')
+    expect(await page.locator('.combobox__list').count()).toBe(0)
+    expect(await form.isVisible()).toBe(true)
+    await page.keyboard.press('Escape')
+    await form.waitFor({ state: 'hidden', timeout: 2000 })
   }, 60000)
 })

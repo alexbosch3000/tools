@@ -42,8 +42,9 @@ export function ExplorerView(props: Props) {
   const last = CONSTRUCTION_STEPS.length
   const effective = layersForStep(step, layers)
   const explanation = explainStep(step, { chart, bodies, latitudeScale, transitMode: transit !== null })
-  const detail: ReactNode = selected && (selected === 'asc' || selected === 'mc' || (bodies as readonly string[]).includes(selected))
-    ? <BodyDetails chart={chart} id={selected} aspects={chart.aspects} onClose={() => onSelect(null)} />
+  const shown: readonly string[] = [...bodies, 'asc', 'mc']
+  const detail: ReactNode = selected
+    ? <BodyDetails chart={chart} id={selected} aspects={chart.aspects} hidden={!shown.includes(selected)} onClose={() => onSelect(null)} />
     : null
 
   return (
