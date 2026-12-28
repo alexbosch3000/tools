@@ -69,7 +69,7 @@ The same site is published on GitHub Pages (https://alexbosch3000.github.io/tool
 - Security headers (CSP without inline scripts, `nosniff`, referrer and permissions policies) are defined in [`nginx/security-headers.conf`](nginx/security-headers.conf). Text assets are served gzip-compressed.
 - GitHub Pages sends none of these headers: the build also writes the same Content Security Policy, without `frame-ancestors`, into a `<meta>` tag of `index.html` ([`scripts/csp-plugin.js`](scripts/csp-plugin.js)). The `app-sky-chart` workflow owns the repository's Pages site; see [Hand over GitHub Pages](../../docs/deployment.md#hand-over-github-pages).
 - Fingerprinted files under `/assets/` are cached for one year; `index.html` is always revalidated, so a new deployment is picked up on the next page load.
-- First load: about 370 kB compressed for the application, Chiron's table and the history of the time zones included; the list of places (about 530 kB compressed) and the time-zone lookup (about 30 kB) load only when the birth form needs them. The 3D views need WebGL; without it they show a notice and the other views keep working.
+- First load: about 380 kB compressed for the application, Chiron's table and the history of the time zones included; the list of places (about 530 kB compressed) and the time-zone lookup (about 30 kB) load only when the birth form needs them. On a first visit this form opens by itself, so the list of places loads at once. The 3D views need WebGL; without it they show a notice and the other views keep working.
 
 ## Data
 

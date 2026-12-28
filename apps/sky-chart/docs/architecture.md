@@ -26,7 +26,7 @@ Constraints that shape everything else:
 - **Hosted anywhere static files can be served**: GitHub Pages, a NAS, a container platform.
 - **Readable by people who never saw a chart**: texts must describe what the picture shows (section 3, "Texts follow the scene").
 
-Non-goals: sidereal zodiac, asteroids and Chiron, predictions presented as facts, multi-user features, a server.
+Non-goals: sidereal zodiac, asteroids other than Chiron, predictions presented as facts, multi-user features, a server.
 
 ## 2. Views and modules
 
@@ -136,7 +136,7 @@ description cannot guarantee.
 | Birth input | name, local date and time, time known or not, place label, latitude, longitude, zone mode (IANA, manual offset or local mean time) | `localStorage`, share link |
 | Chart | UTC instant, place, sky (sidereal time, obliquity), houses (cusps, angles, system used), points (longitude, latitude, speed, house, altitude...), aspects with orb and phase, figures | memory only: recomputed on demand |
 | Preferences | house system, node type, orb set and factor, aspects, displayed bodies, wheel orientation, 3D layers, latitude exaggeration, dominance profile and the profile compared with | `localStorage` |
-| Dominance profile | versioned (`format: "sky-chart-dominance-config"`, `version: 1`): id, label, version, rulership system, family weights and the parameters of each family; no birth data. A fingerprint (FNV-1a of the canonical JSON, without id, label and version) identifies the parameters | `localStorage`, file chosen by the user |
+| Dominance profile | versioned (`format: "sky-chart-dominance-config"`, `formatVersion: 1`): id, label, version, rulership system, family weights and the parameters of each family; no birth data. A fingerprint (FNV-1a of the canonical JSON, without id, label and version) identifies the parameters | `localStorage`, file chosen by the user |
 | Export | versioned data set (`format: "sky-chart-export"`, `version: 1`) with the reading conventions inside; optional dominance section (active profile, ranking, contributions, dispositors, scores and conventions of each shipped profile) | file chosen by the user |
 
 A chart is never stored: it is a pure function of the birth input, the place and the settings, so
@@ -187,7 +187,7 @@ user and a read-only root filesystem; metrics, traces and graceful shutdown do n
 |---|---|
 | Operability | The standard `Makefile` targets; one image, no runtime configuration (`BASE_PATH` is a build-time choice) |
 | Observability | NGINX writes one JSON object per request on stdout. The page sends nothing to any server, so there is deliberately no client telemetry: usage and errors are not observable, which is the price of the privacy constraint |
-| Availability | Static files: any number of replicas behind a load balancer, no state, no warm-up. First load is about 345 kB compressed; the 3D views need WebGL and say so when it is missing, the other views keep working |
+| Availability | Static files: any number of replicas behind a load balancer, no state, no warm-up. The weight of the first load is in the [README](../README.md#operations); the 3D views need WebGL and say so when it is missing, the other views keep working |
 | Disaster recovery | Nothing to restore server-side. The site is rebuilt from `main` (image by digest, Pages by workflow). The only data worth keeping is on the user's side: an export or a share link recreates a chart anywhere |
 | Auditability | Every image carries OCI labels and a provenance attestation; the numbers are traceable to a documented source and tolerance (README, *Accuracy*) |
 
