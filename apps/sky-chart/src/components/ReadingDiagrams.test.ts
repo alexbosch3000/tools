@@ -26,7 +26,7 @@ describe('TraitMap', () => {
       const [, svg, words] = /(<svg.*<\/svg>)(.*)/.exec(render(createElement(TraitMap, { traits, links })))!
       expect(svg).toContain('aria-hidden="true"')
       const drawn = [...svg.matchAll(/<title>\d+\. (.*?)<\/title>/g)].map((m) => m[1])
-      const listed = [...words.split('</ol>')[0].matchAll(/<li>(.*?)<\/li>/g)].map((m) => m[1].replace(/<[^>]+>/g, ''))
+      const listed = [...words.split('</ol>')[0].matchAll(/<li>(.*?)<\/li>/g)].map((m) => textOf(m[1]))
       expect(listed).toEqual(drawn)
       expect(listed).toHaveLength(links.length)
       for (const { quality } of traits) expect(textOf(svg)).toContain(traitText(quality).name)
