@@ -5,6 +5,7 @@ import { ASPECTS, ELEMENTS, MODALITIES, SIGNS, type BodyId, type Element, type M
 import { bodyLabel, enumerate, formatArc, roman } from '../format'
 import { involves, isSecondary, otherEnd, type Figure, type NearAngle, type ReadingAspect, type Role } from '../reading/facts'
 import type { KeyRole, StructuralTension, Tension } from '../reading/tensions'
+import type { Tendency, TendencyGroup } from '../reading/tendencies'
 import type { Factor, Placement, ThemeId, Unread } from '../reading/themes'
 import { orbOf, type Area, type Quality, type Support, type TraitLink } from '../reading/traits'
 import { DIGNITY_LABELS, HOUSE_MEANINGS, PATTERN_MEANINGS, SIGN_KEYWORDS, STRENGTH_LABELS } from './meanings'
@@ -94,11 +95,14 @@ const AREAS: Readonly<Record<Area, string>> = {
   ic: 'la vie privée',
 }
 
-/** What each pole of a tension stands for, in everyday words. */
-const POLES: Readonly<Record<PlanetId | 'asc' | 'mc', string>> = {
+/** What each point stands for in the diagrams, in everyday words. */
+const EVERYDAY: Readonly<Record<BodyId | 'asc' | 'mc' | 'ic', string>> = {
   sun: 'affirmation de soi', moon: 'besoins émotionnels', mercury: 'raisonnement', venus: 'liens et plaisir', mars: 'action',
-  jupiter: 'expansion', saturn: 'limites', uranus: 'liberté', neptune: 'idéal', pluto: 'pouvoir', asc: 'image de soi', mc: 'vie publique',
+  jupiter: 'expansion', saturn: 'limites', uranus: 'liberté', neptune: 'idéal', pluto: 'pouvoir',
+  chiron: 'soin d’une blessure', node: 'direction à suivre', lilith: 'part sauvage', fortune: 'aisance',
+  asc: 'image de soi', mc: 'vie publique', ic: 'vie privée',
 }
+export const everyday = (id: string): string => EVERYDAY[id as keyof typeof EVERYDAY]
 
 const KEY_ROLES: Readonly<Record<KeyRole, string>> = {
   luminary: 'luminaire', angle: 'angle', chartRuler: 'maître du thème', dominant: 'dominante robuste',
@@ -144,14 +148,17 @@ export const areasText = (supports: readonly Support[]) =>
   enumerate([...new Set(supports.flatMap((s) => (s.kind === 'stellium' ? [] : [AREAS[s.area]])))])
 
 export const LINK_LABELS: Readonly<Record<TraitLink['kind'], string>> = { contradiction: 'contradiction', reinforcement: 'renforcement' }
+export const LINK_EFFECTS: Readonly<Record<TraitLink['kind'], string>> = {
+  contradiction: 'les deux traits peuvent se freiner ou alterner', reinforcement: 'les deux traits peuvent s’appuyer l’un sur l’autre',
+}
 
 export const linkEvidence = (link: TraitLink, orb: OrbFormat = formatArc) =>
   `${link.aspects.map((a) => aspectText(a, orb)).join(' et ')}${link.figure ? `, dans la figure ${figureName(link.figure)}` : ''}`
 
-const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
+export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.slice(1)
 
 /** "Besoins émotionnels / limites". */
-export const polesText = ({ aspect }: Tension) => capitalize([aspect.a, aspect.b].map((id) => POLES[id as keyof typeof POLES]).join(' / '))
+export const polesText = ({ aspect }: Tension) => capitalize([aspect.a, aspect.b].map(everyday).join(' / '))
 
 /** "Lune : luminaire ; Saturne : dominante robuste"; empty when neither pole has a key role. */
 export const rolesText = ({ aspect, roles }: Tension) => [aspect.a, aspect.b]
@@ -214,6 +221,40 @@ export function balanceText({ elements, modalities }: { elements: Weighted<Eleme
   return `Élément : ${describe(elements, ELEMENTS)} ; mode : ${describe(modalities, MODALITIES)}`
 }
 
+export const TENDENCY_GROUPS: Readonly<Record<TendencyGroup['id'], { title: string; source: string }>> = {
+  elements: { title: 'Tempérament', source: 'Éléments' },
+  modes: { title: 'Rythme', source: 'Modes' },
+  horizon: { title: 'Vie extérieure ou intime', source: 'Hémisphères, de part et d’autre de l’horizon' },
+  meridian: { title: 'Soi ou les autres', source: 'Hémisphères, de part et d’autre du méridien' },
+}
+
+/** Everyday word of a tendency, then the astrological name that it stands for. */
+export const TENDENCIES: Readonly<Record<Tendency['key'], { word: string; name: string }>> = {
+  fire: { word: 'énergie', name: ELEMENTS.fire.name },
+  earth: { word: 'sens du concret', name: ELEMENTS.earth.name },
+  air: { word: 'idées', name: ELEMENTS.air.name },
+  water: { word: 'émotions', name: ELEMENTS.water.name },
+  cardinal: { word: 'initier', name: MODALITIES.cardinal.name },
+  fixed: { word: 'maintenir', name: MODALITIES.fixed.name },
+  mutable: { word: 'adapter', name: MODALITIES.mutable.name },
+  above: { word: 'vie extérieure', name: 'Au-dessus de l’horizon' },
+  below: { word: 'vie intime', name: 'Au-dessous de l’horizon' },
+  east: { word: 'initiative personnelle', name: 'Est, côté Ascendant' },
+  west: { word: 'relation aux autres', name: 'Ouest, côté Descendant' },
+}
+/** "dominante nette : maintenir", "aucune dominante nette ; faible : émotions". */
+export function groupText({ tendencies }: TendencyGroup): string {
+  const wordsOf = (lean: Tendency['lean']) => tendencies.filter((t) => t.lean === lean).map((t) => TENDENCIES[t.key].word)
+  const [clear, weak] = [wordsOf('clear'), wordsOf('weak')]
+  return `${clear.length ? `dominante nette : ${enumerate(clear)}` : 'aucune dominante nette'}${weak.length ? ` ; faible : ${enumerate(weak)}` : ''}`
+}
+
+/** "Feu : 3 planètes, 4 avec l’Ascendant et le Milieu du Ciel (Vénus, Jupiter, Pluton, Milieu du Ciel)". */
+export function tendencyText({ key, count, members }: Tendency): string {
+  const withAngles = members.length > count ? `, ${members.length} avec l’Ascendant et le Milieu du Ciel` : ''
+  return `${TENDENCIES[key].name} : ${planetCount(count)}${withAngles}${members.length ? ` (${members.map(bodyLabel).join(', ')})` : ''}`
+}
+
 const names = (ids: readonly BodyId[], none: string) => (ids.length ? enumerate(ids.map(bodyLabel)) : none)
 
 /** One factor of a theme: its name, then what the chart says of it. `balance` is the summary of the elements and modes. */
@@ -243,3 +284,28 @@ const UNREAD: Readonly<Record<Unread, string>> = {
 /** Said in each section that an unknown birth time shortens. */
 export const unreadText = (items: readonly string[]) => `Heure de naissance inconnue. Non interprété ici : ${items.join(', ')}.`
 export const themeUnread = (unread: readonly Unread[]) => unreadText(unread.map((id) => UNREAD[id]))
+
+/** The same factor in everyday words, for the card of a theme: what it stands for, then how the chart colours it. */
+export function factorWords(factor: Factor, tendencies: readonly TendencyGroup[]): { label: string; text: string }[] {
+  const words = (ids: readonly BodyId[]) => enumerate(ids.map(everyday))
+  const line = (label: string, text: string) => [{ label: capitalize(label), text }]
+  switch (factor.kind) {
+    case 'body': return line(everyday(factor.place.id), SIGN_KEYWORDS[factor.place.sign])
+    case 'angle': return line(everyday(factor.angle), SIGN_KEYWORDS[factor.sign])
+    case 'chartRuler': return line('conduite de sa vie', SIGN_KEYWORDS[factor.place.sign])
+    case 'house': return line(HOUSE_MEANINGS[factor.house - 1].domain, `${SIGN_KEYWORDS[factor.sign]}${factor.occupants.length ? ` ; avec ${words(factor.occupants)}` : ''}`)
+    case 'occupied': return line('domaines intimes', factor.occupants.length ? words(factor.occupants) : 'rien de notable')
+    case 'element': return line(TENDENCIES[factor.element].word, `${planetCount(factor.members.length)} sur dix`)
+    case 'balance': return tendencies.filter((group) => group.id === 'elements' || group.id === 'modes')
+      .flatMap((group) => line(TENDENCY_GROUPS[group.id].title, groupText(group)))
+  }
+}
+
+/** "Liens et plaisir + idéal" for two points that agree, "liens et plaisir / action" for two that disagree. */
+export const pairWords = ({ a, b }: ReadingAspect, agrees: boolean) => capitalize([a, b].map(everyday).join(agrees ? ' + ' : ' / '))
+
+/** What balances a tension, in everyday words: what links both poles, then what supports each of them. */
+export function counterweightWords({ aspect, mediators, supports }: Tension): { bridges: string[]; sides: [string[], string[]] } {
+  const side = (pole: string) => supports.filter((x) => involves(x, pole)).map((x) => everyday(otherEnd(x, pole)))
+  return { bridges: mediators.map((m) => everyday(m.body)), sides: [side(aspect.a), side(aspect.b)] }
+}

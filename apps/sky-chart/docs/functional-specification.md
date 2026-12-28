@@ -417,7 +417,7 @@ flowchart LR
 | ID | Block | Content |
 |---|---|---|
 | ANA-01 | Notices | Chart recalculated for another moment; unknown birth time |
-| ANA-12 | "Personnalité" | Open. The sentence that calls the traits a symbolic reading, then each trait (CALC-50): name, strength, side of the personality, resource, possible excess, facts it rests on. Then "Liens entre ces traits" (CALC-52). |
+| ANA-12 | "Personnalité" | Open. The sentence that calls the traits a symbolic reading, then each trait (CALC-50): name, strength, side of the personality, resource, possible excess, facts it rests on. Then "Liens entre ces traits" (CALC-52), as a map (ANA-23). |
 | ANA-13 | "Lecture en 8 étapes" | Eight folded sections. The title and a one-line summary stay visible; the body opens on a sentence that says what the step looks for. |
 | ANA-14 | "Thématiques" | Twelve folded sections. The title and the question of the theme stay visible. |
 
@@ -427,7 +427,7 @@ flowchart LR
 | "Étape 2 - Angles" | Ascendant and Midheaven (ANA-02), planets near an angle (CALC-42), aspects to the angles |
 | "Étape 3 - Maître du thème" | ANA-03 |
 | "Étape 4 - Trio de base" | Sun, Moon and Ascendant (ANA-02), aspect between Sun and Moon, sect, Moon phase (ANA-06) |
-| "Étape 5 - Répartitions" | ANA-04, ANA-05, stelliums (CALC-31) |
+| "Étape 5 - Répartitions" | Profile of tendencies (ANA-04, ANA-05), then "Concentrations": stelliums (CALC-31) |
 | "Étape 6 - Dominantes" | For each planet: rank under the current profile, "robuste", "intermédiaire" or "dépend du profil" (CALC-43), roles (CALC-44) |
 | "Étape 7 - Planète par planète" | ANA-11, ANA-09, secondary points, figures (CALC-41), ANA-10 |
 | "Étape 8 - Synthèse" | "Ce qui revient": up to four planets with two reasons or more, a robust rank among the first three counting as one. "Ce qui se contredit": the traits that contradict each other, then the tensions of the distribution (CALC-48). |
@@ -436,8 +436,8 @@ flowchart LR
 |---|---|---|
 | ANA-02 | Ascendant, Midheaven, Sun, Moon | Sign, position, house, keywords. A click selects the point and opens "Carte du ciel" with its detail card, even for a body hidden in "Réglages". |
 | ANA-03 | "Maître d’Ascendant" | Traditional ruler: sign, house, dignity, domain, aspects. Then the same for the modern ruler when it differs. |
-| ANA-04 | "Éléments", "Modes" | For each group, the number of planets, then the count of CALC-32 in brackets; "Dominante nette" or "Aucune dominante nette" (CALC-36); weak categories (CALC-37) |
-| ANA-05 | "Hémisphères" | Number of planets above and below the horizon, east and west |
+| ANA-04 | "Tempérament", "Rythme" | Elements and modes as bars, all at the same scale. Everyday word, then name: énergie (Feu), sens du concret (Terre), idées (Air), émotions (Eau); initier (Cardinal), maintenir (Fixe), adapter (Mutable). Number of planets, then the count of CALC-32 in brackets when it differs. "Dominante nette" or "Aucune dominante nette" (CALC-36); weak categories (CALC-37) |
+| ANA-05 | "Vie extérieure ou intime", "Soi ou les autres" | Hemispheres (CALC-34) as the same bars: above and below the horizon, east and west. "Dominante nette" from seven planets on one side |
 | ANA-06 | "Phase de la Lune natale" | Drawing, name, elongation, illuminated share, meaning |
 | ANA-09 | "Aspects les plus serrés" | Aspects of the reading (CALC-40), tightest first, with their strength (CALC-24): eight between planets and angles, then, apart, four that involve Chiron, the North Node or Lilith. The Part of Fortune is left out. |
 | ANA-10 | "Maîtres des maisons" | For each house: sign of the cusp, traditional ruler and where it stands, the same for the modern ruler when it differs, domain |
@@ -447,14 +447,25 @@ The twelve themes, with the factors of the contract:
 
 | Theme | Content |
 |---|---|
-| The first eleven | "Facteurs": planets, angles, houses (domain, sign, rulers, planets and points in it), planets of an element. "Concordances" and "Discordances" (CALC-53). |
-| "Tensions et ressources" | The six heaviest tensions (CALC-45), with their poles in everyday words, the aspect, the roles of the poles, the figure and the counterweights (CALC-46). Then the tensions of the distribution and those of secondary points (CALC-47, CALC-48). |
+| The first eleven | Card of the theme (ANA-24). |
+| "Tensions et ressources" | The six heaviest tensions (CALC-45), each as a balance (ANA-25). Then the tensions of the distribution and those of secondary points (CALC-47, CALC-48). |
+
+The diagrams of the reading:
+
+| ID | Diagram | Content |
+|---|---|---|
+| ANA-23 | Map of traits | The traits as boxes, the best supported one first. A numbered line for each link: dashed red for a contradiction, solid blue for a reinforcement. No two lines cross. Beside it, the numbered list of the links in words and what each kind means. No map without a link. |
+| ANA-24 | Card of a theme | "Ce qui colore ce thème": planets, angles, houses, element, each with an everyday word and keywords. "Ce qui s’accorde" and "Ce qui se contrarie": the aspects of CALC-53 as pairs of everyday words, each with a bar and a word for its strength (CALC-24). |
+| ANA-25 | Balance of a tension | The two poles in everyday words, an arrow that pulls them apart, the strength. Below, "Relie les deux" (mediators) and "Soutien" under the pole supported (CALC-46), or "Aucun contrepoids". |
 
 | ID | Rule |
 |---|---|
 | ANA-20 | The bodies hidden in "Réglages" and the aspects ticked there change nothing in this view. |
 | ANA-21 | The texts are traditional keywords and fixed sentences, assembled from the chart without AI. The view states that they are not a personal interpretation and that astrology has no scientific validation. |
 | ANA-22 | Without a birth time, every section stays. It says "Heure de naissance inconnue. Non interprété ici :", then what it leaves out (CALC-54). |
+| ANA-26 | Each diagram ends with "Voir l’appui astrologique", folded: the positions, aspects, orbs, figures, roles and members that it rests on. ANA-24 and ANA-25 use no astrological term outside this part. |
+| ANA-27 | A diagram gives a screen reader the same information as text: the map is hidden from it, since the list beside it says the same; the other diagrams are text. |
+| ANA-28 | No planet, sign or aspect glyph appears in this view without its name. |
 
 ## 11. Dominantes
 
@@ -667,7 +678,7 @@ Paths are relative to [`src/`](../src) unless they start with `e2e/`.
 | SKY, CARD | `components/ExplorerView.tsx`, `components/SkyView.tsx`, `components/SceneLegend.tsx`, `components/BodyDetails.tsx`, `content/steps.ts`, `content/legend.ts`, `three/SkyScene.ts` | `content/steps.test.ts`, `content/legend.test.ts`, `content/colors.test.ts`, `three/*.test.ts`, `e2e/render.test.js` |
 | WHEEL | `components/ChartView.tsx`, `components/ChartWheel.tsx`, `components/Tables.tsx`, `wheel/layout.ts` | `wheel/layout.test.ts`, `format.test.ts`, `components/angles.test.ts` |
 | SOLAR | `components/SolarView.tsx`, `three/SolarScene.ts` | `content/legend.test.ts` |
-| ANA | `components/AnalysisView.tsx`, `components/AnalysisParts.tsx`, `components/ReadingSteps.tsx`, `components/ReadingThemes.tsx`, `reading/`, `content/reading.ts`, `content/meanings.ts` | `components/AnalysisView.test.ts`, `content/reading.test.ts`, `reading/*.test.ts`, `e2e/views.test.js` |
+| ANA | `components/AnalysisView.tsx`, `components/AnalysisParts.tsx`, `components/ReadingSteps.tsx`, `components/ReadingThemes.tsx`, `components/ReadingDiagrams.tsx`, `reading/`, `content/reading.ts`, `content/meanings.ts` | `components/AnalysisView.test.ts`, `components/ReadingDiagrams.test.ts`, `content/reading.test.ts`, `reading/*.test.ts`, `e2e/views.test.js`, `e2e/phone.test.js` |
 | DOM | `components/Dominance*.tsx`, `components/DispositorGraph.tsx`, `dominance/`, `content/dominance.ts` | `dominance/*.test.ts`, `content/dominance.test.ts`, `astro/dignities.test.ts`, `e2e/views.test.js` |
 | EVO | `components/EvolutionView.tsx`, `astro/timeline.ts` | `astro/timeline.test.ts`, `e2e/views.test.js` |
 | LEARN | `components/LearnView.tsx`, `content/lessons.ts`, `content/meanings.ts` | `content/lessons.test.ts`, `content/meanings.test.ts` |

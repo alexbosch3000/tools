@@ -51,6 +51,21 @@ describe('width of the views on a phone', () => {
     await style.evaluate((element) => element.remove())
   }, 30000)
 
+  it('keeps the map of traits readable on the narrowest screen', async (context) => {
+    if (!page) return context.skip()
+    await page.setViewportSize({ width: 320, height: 844 })
+    await page.locator('.tabs__tab', { hasText: 'Analyse' }).click()
+    const { size, overflowing } = await page.locator('.trait-map__drawing').evaluate((svg) => ({
+      size: Number.parseFloat(getComputedStyle(svg).fontSize) * (svg.getBoundingClientRect().width / svg.viewBox.baseVal.width),
+      overflowing: [...svg.querySelectorAll('.trait-map__trait')].filter((trait) => {
+        const [box, name] = ['rect', 'text'].map((tag) => trait.querySelector(tag).getBoundingClientRect())
+        return name.left < box.left || name.right > box.right
+      }).map((trait) => trait.textContent),
+    }))
+    expect(size).toBeGreaterThan(11)
+    expect(overflowing).toEqual([])
+  }, 30000)
+
   it('leaves room for the explanation of the aspects', async (context) => {
     if (!page) return context.skip()
     await page.setViewportSize({ width: 360, height: 844 })

@@ -2,11 +2,12 @@
 import { useMemo } from 'react'
 import type { Chart } from '../astro/chart'
 import {
-  areasText, LINK_LABELS, linkEvidence, PERSONALITY_DISCLAIMER, PERSONALITY_TITLE, STEPS_TITLE, supportStrength, supportText, THEMES_TITLE, traitText, unreadText,
+  areasText, PERSONALITY_DISCLAIMER, PERSONALITY_TITLE, STEPS_TITLE, supportStrength, supportText, THEMES_TITLE, traitText, unreadText,
 } from '../content/reading'
 import type { DominanceConfig } from '../dominance/config'
 import { readChart, type Reading } from '../reading/reading'
 import { Unread } from './AnalysisParts'
+import { TraitMap } from './ReadingDiagrams'
 import { ReadingSteps } from './ReadingSteps'
 import { ReadingThemes } from './ReadingThemes'
 
@@ -43,16 +44,7 @@ function Personality({ reading: { facts, traits, links } }: { reading: Reading }
       {traits.length > 1 && (
         <>
           <h3>Liens entre ces traits</h3>
-          {links.length === 0 && <p>Aucun lien net entre ces traits.</p>}
-          <ul className="plain-list">
-            {links.map((link) => (
-              <li key={link.traits.map((t) => t.quality).join('-')}>
-                <strong>{link.traits.map((t) => traitText(t.quality).name).join(' / ')}</strong> : {LINK_LABELS[link.kind]}
-                <span className="muted"> - {linkEvidence(link)}</span>
-              </li>
-            ))}
-          </ul>
-          <p className="card__note">Deux traits qui se contredisent peuvent se freiner ou alterner. Deux traits qui se renforcent peuvent s’appuyer l’un sur l’autre.</p>
+          {links.length ? <TraitMap traits={traits} links={links} /> : <p>Aucun lien net entre ces traits.</p>}
         </>
       )}
     </section>
