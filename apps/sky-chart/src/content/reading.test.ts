@@ -99,7 +99,7 @@ describe('sentences', () => {
   it('gives the poles, the weight and the counterweights of a tension', () => {
     const [first, , , , last] = tensions.ranked
     expect(polesText(first)).toBe('Besoins émotionnels / limites')
-    expect(rolesText(first)).toBe('Lune : luminaire ; Saturne : dominante robuste')
+    expect(rolesText(first)).toBe('Lune : luminaire ; Saturne : dominante dans la plupart des profils')
     expect(counterweightText(first, decimal)).toBe('Médiateur : Soleil (sextile Lune 2.5, trigone Saturne 0.1)')
     expect(rolesText(last)).toBe('')
     expect(counterweightText(last, decimal)).toBe(

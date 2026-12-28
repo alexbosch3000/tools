@@ -34,7 +34,7 @@ export interface ExportInput {
   offsetAt?: (utcMs: number) => number
   generatedAt: Date
   withPrompt: boolean
-  /** Dominance profile in use: the reading ranks the planets with it. */
+  /** Dominance profile in use; the traits and the tensions exported do not depend on it. */
   profile: DominanceConfig
   /** Adds the detail of the dominants under that profile. */
   withDominance: boolean

@@ -6,7 +6,7 @@ import reference from '../astro/fixtures/swisseph.json'
 import { nearestCusp } from '../astro/houses'
 import { findEvents } from '../astro/timeline'
 import { BODIES, BODY_IDS, PLANET_IDS } from '../astro/zodiac'
-import { configFingerprint, DEFAULT_CONFIG, parseDominanceConfig, PRESETS, presetById, toConfigFile, type DominanceConfig } from '../dominance/config'
+import { configFingerprint, DEFAULT_CONFIG, parseDominanceConfig, PRESETS, presetById, toConfigFile } from '../dominance/config'
 import { computeDominance, ranksOf } from '../dominance/engine'
 import { quietChart, simulatedCharts } from '../reading/fixtures/charts'
 import { EXAMPLE_BIRTH, resolveBirth, type BirthInput } from '../state/birth'
@@ -155,10 +155,12 @@ describe('buildExport', () => {
       expect(buildExport(input({ settings, natal: computeChart(resolved.utcMs, place, settings) })).reading).toEqual(reading)
     })
 
-    it('ranks with the profile in use, whether or not the dominants are exported', () => {
+    it('is the same whatever the profile in use, and whether or not the dominants are exported', () => {
       expect(buildExport(input({ withDominance: true })).reading).toEqual(reading)
-      const scores = (chart: typeof natal, profile: DominanceConfig) => buildExport(input({ natal: chart, profile })).reading.tensions.map((t) => t.score)
-      expect(simulatedCharts(20).some((chart) => `${scores(chart, PRESETS[0])}` !== `${scores(chart, PRESETS[2])}`)).toBe(true)
+      for (const chart of simulatedCharts(20)) {
+        const [first, ...others] = PRESETS.map((profile) => buildExport(input({ natal: chart, profile })).reading)
+        for (const other of others) expect(other).toEqual(first)
+      }
     })
   })
 

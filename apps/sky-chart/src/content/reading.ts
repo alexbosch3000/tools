@@ -105,7 +105,7 @@ const EVERYDAY: Readonly<Record<BodyId | 'asc' | 'mc' | 'ic', string>> = {
 export const everyday = (id: string): string => EVERYDAY[id as keyof typeof EVERYDAY]
 
 const KEY_ROLES: Readonly<Record<KeyRole, string>> = {
-  luminary: 'luminaire', angle: 'angle', chartRuler: 'maître du thème', dominant: 'dominante robuste',
+  luminary: 'luminaire', angle: 'angle', chartRuler: 'maître du thème', dominant: 'dominante dans la plupart des profils',
 }
 
 /** How an orb is written: arc minutes in the views, decimal degrees in the exports. */
@@ -160,7 +160,7 @@ export const capitalize = (text: string) => text.charAt(0).toUpperCase() + text.
 /** "Besoins émotionnels / limites". */
 export const polesText = ({ aspect }: Tension) => capitalize([aspect.a, aspect.b].map(everyday).join(' / '))
 
-/** "Lune : luminaire ; Saturne : dominante robuste"; empty when neither pole has a key role. */
+/** "Lune : luminaire ; Saturne : dominante dans la plupart des profils"; empty when neither pole has a key role. */
 export const rolesText = ({ aspect, roles }: Tension) => [aspect.a, aspect.b]
   .flatMap((id, i) => (roles[i].length ? [`${bodyLabel(id)} : ${roles[i].map((r) => KEY_ROLES[r]).join(', ')}`] : [])).join(' ; ')
 
