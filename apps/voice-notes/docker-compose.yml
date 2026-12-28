@@ -58,7 +58,7 @@ services:
   # whisper.cpp server: transcribes one recording at a time, in French, skipping silences (Silero VAD).
   # It has no authentication: no published port, and a network shared with voice-notes only.
   whisper:
-    image: ghcr.io/ggml-org/whisper.cpp:main@sha256:d00759d2a7165f09ecee614bcf48f91262bfb3da323d4f4dbe90fa9568015a3a
+    image: ghcr.io/ggml-org/whisper.cpp:main@sha256:760fb8e435d72cbfc43aaaad1a2309b84b60ad0ef33fd29964ffd4f09318c05b
     user: "${PUID:-1026}:${PGID:-100}"
     restart: unless-stopped
     entrypoint: ["sh", "-c"]
