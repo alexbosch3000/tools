@@ -199,11 +199,11 @@ Without these rules, more data gives the assistant more room to pick the ranking
 
 ### Acceptance criteria
 
-- [ ] Two exports of one chart with two active presets have the same `dominance.profiles`.
-- [ ] In the sample chart, Uranus shows 9th (12.66), 8th (22.34) and 2nd (41.26) with their parts.
-- [ ] The skill's `validate_export.py` accepts the new JSON.
-- [ ] The Markdown export of the sample chart with its prompt stays under 40 kB.
-- [ ] The dominance option unchecked: no dominance section, as today.
+- [x] Two exports of one chart with two active presets have the same `dominance.profiles`.
+- [x] In the sample chart, Uranus shows 9th (12.66), 8th (22.34) and 2nd (41.26) with their parts.
+- [x] The skill's `validate_export.py` accepts the new JSON.
+- [x] The Markdown export of the sample chart with its prompt stays under 40 kB.
+- [x] The dominance option unchecked: no dominance section, as today.
 
 ### Manual check
 

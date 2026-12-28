@@ -23,7 +23,7 @@ export const READING_NOTES: readonly string[] = [
   'Les maîtrises « modernes » attribuent Pluton au Scorpion, Uranus au Verseau, Neptune aux Poissons ; les maîtrises traditionnelles gardent Mars, Saturne et Jupiter.',
   'Les équilibres (éléments, modes) comptent les dix planètes plus l’Ascendant et le Milieu du Ciel, une fois chacun.',
   'Si l’heure de naissance est inconnue, midi est utilisé : l’Ascendant, les maisons et la Lune ne sont pas fiables.',
-  'Les dominantes (`dominance`), quand elles sont présentes, classent les dix planètes selon un profil explicite (angularité, aspects, maîtrises, dignités, avec leurs poids) : chaque score se décompose en contributions datées de leur règle et des données utilisées ; `presetRanks` donne le rang sous chacun des profils fournis. Les pondérations sont des hypothèses de travail, pas une mesure.',
+  'Les dominantes (`dominance`), quand elles sont présentes, classent les dix planètes selon un profil explicite (angularité, aspects, maîtrises, dignités, avec leurs poids) : chaque score se décompose en contributions datées de leur règle et des données utilisées ; `presetRanks` donne le rang sous chacun des profils fournis, `profiles` leurs scores, leurs parts, leurs paramètres et leurs dispositeurs, sans le détail des contributions. Le profil actif est un choix fait dans l’application, pas le plus juste. Les pondérations sont des hypothèses de travail, pas une mesure.',
   'L’astrologie est une tradition symbolique sans validation scientifique ; les significations ne figurent pas dans ce fichier.',
 ]
 
