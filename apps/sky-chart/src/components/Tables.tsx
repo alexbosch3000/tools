@@ -4,8 +4,8 @@ import type { Chart } from '../astro/chart'
 import { dignityOf } from '../astro/analysis'
 import { ASPECT_COLORS, ASPECTS, BODIES, HOUSE_SYSTEM_LABELS, PLANET_IDS, type BodyId, type PlanetId } from '../astro/zodiac'
 import { DIGNITY_LABELS } from '../content/meanings'
-import { CUSP_PROXIMITY, nearestCusp } from '../astro/houses'
-import { bodyGlyph, bodyLabel, formatArc, formatNumber, formatPosition, formatPositionPrecise, pointName, roman } from '../format'
+import { angleOfCusp, CUSP_PROXIMITY, nearestCusp, type AngleName } from '../astro/houses'
+import { ANGLE_SYMBOLS, bodyGlyph, bodyLabel, formatArc, formatNumber, formatPosition, formatPositionPrecise, pointName, roman } from '../format'
 
 interface PositionsProps {
   chart: Chart
@@ -69,6 +69,8 @@ export function PositionsTable({ chart, transit, bodies, selected, onSelect }: P
 
 export function AnglesTable({ chart }: { chart: Chart }) {
   const { houses } = chart
+  const angles: [AngleName, number][] = [['asc', houses.asc], ['ic', houses.mc + 180], ['dsc', houses.asc + 180], ['mc', houses.mc]]
+  const marks = houses.cusps.map((_, i) => angleOfCusp(i + 1, houses.system))
   return (
     <div className="table-wrap">
       <table className="data-table data-table--compact">
@@ -79,13 +81,13 @@ export function AnglesTable({ chart }: { chart: Chart }) {
         <tbody>
           {houses.cusps.map((cusp, i) => (
             <tr key={i}>
-              <th scope="row">{i === 0 ? 'I · AS' : i === 3 ? 'IV · FC' : i === 6 ? 'VII · DS' : i === 9 ? 'X · MC' : roman(i + 1)}</th>
+              <th scope="row">{[roman(i + 1), ...(marks[i] ? [ANGLE_SYMBOLS[marks[i]]] : [])].join(' · ')}</th>
               <td className="num-text">{formatPositionPrecise(cusp)}</td>
             </tr>
           ))}
-          {(houses.system === 'equal' || houses.system === 'wholeSign') && (
-            <tr><th scope="row">MC</th><td className="num-text">{formatPositionPrecise(houses.mc)}</td></tr>
-          )}
+          {angles.filter(([angle]) => !marks.includes(angle)).map(([angle, lon]) => (
+            <tr key={angle}><th scope="row">{ANGLE_SYMBOLS[angle]}</th><td className="num-text">{formatPositionPrecise(lon)}</td></tr>
+          ))}
         </tbody>
       </table>
     </div>

@@ -12,10 +12,12 @@ interface Props {
   chart: Chart
   id: string
   aspects: readonly Aspect[]
+  /** The settings hide this body: the view beside the card does not draw it. */
+  hidden: boolean
   onClose: () => void
 }
 
-export function BodyDetails({ chart, id, aspects, onClose }: Props) {
+export function BodyDetails({ chart, id, aspects, hidden, onClose }: Props) {
   const isAngle = id === 'asc' || id === 'mc'
   const lon = id === 'asc' ? chart.houses.asc : id === 'mc' ? chart.houses.mc : chart.points[id as BodyId]?.lon
   if (lon === undefined) return null
@@ -37,6 +39,7 @@ export function BodyDetails({ chart, id, aspects, onClose }: Props) {
       <p className="details__position">
         {formatPositionPrecise(lon)}{point?.retrograde ? ' · rétrograde ℞' : ''} · maison {roman(house)}
       </p>
+      {hidden && <p className="details__note">Masqué dans les réglages : cet astre n’est pas dessiné.</p>}
       {near && Math.abs(near.distance) < CUSP_PROXIMITY && (
         <p className="details__note">
           {near.distance < 0

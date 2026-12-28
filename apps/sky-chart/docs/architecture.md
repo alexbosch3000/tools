@@ -1,7 +1,8 @@
 # sky-chart architecture
 
 How the natal chart application is designed: the need it answers, its views and modules, how data
-flows through them, and the technical choices behind them. Read this before adding a feature.
+flows through them, and the technical choices behind them. Read this before adding a feature. What each view does, rule
+by rule, is in [functional-specification.md](functional-specification.md).
 
 ## 1. Problem and design drivers
 
@@ -25,7 +26,7 @@ Constraints that shape everything else:
 - **Hosted anywhere static files can be served**: GitHub Pages, a NAS, a container platform.
 - **Readable by people who never saw a chart**: texts must describe what the picture shows (section 3, "Texts follow the scene").
 
-Non-goals: sidereal zodiac, asteroids and Chiron, predictions presented as facts, multi-user features, a server.
+Non-goals: sidereal zodiac, asteroids other than Chiron, predictions presented as facts, multi-user features, a server.
 
 ## 2. Views and modules
 
@@ -135,7 +136,7 @@ description cannot guarantee.
 | Birth input | name, local date and time, time known or not, place label, latitude, longitude, zone mode (IANA, manual offset or local mean time) | `localStorage`, share link |
 | Chart | UTC instant, place, sky (sidereal time, obliquity), houses (cusps, angles, system used), points (longitude, latitude, speed, house, altitude...), aspects with orb and phase, figures | memory only: recomputed on demand |
 | Preferences | house system, node type, orb set and factor, aspects, displayed bodies, wheel orientation, 3D layers, latitude exaggeration, dominance profile and the profile compared with | `localStorage` |
-| Dominance profile | versioned (`format: "sky-chart-dominance-config"`, `version: 1`): id, label, version, rulership system, family weights and the parameters of each family; no birth data. A fingerprint (FNV-1a of the canonical JSON, without id, label and version) identifies the parameters | `localStorage`, file chosen by the user |
+| Dominance profile | versioned (`format: "sky-chart-dominance-config"`, `formatVersion: 1`): id, label, version, rulership system, family weights and the parameters of each family; no birth data. A fingerprint (FNV-1a of the canonical JSON, without id, label and version) identifies the parameters | `localStorage`, file chosen by the user |
 | Export | versioned data set (`format: "sky-chart-export"`, `version: 1`) with the reading conventions inside; optional dominance section (active profile, ranking, contributions, dispositors, scores and conventions of each shipped profile) | file chosen by the user |
 
 A chart is never stored: it is a pure function of the birth input, the place and the settings, so
@@ -186,7 +187,7 @@ user and a read-only root filesystem; metrics, traces and graceful shutdown do n
 |---|---|
 | Operability | The standard `Makefile` targets; one image, no runtime configuration (`BASE_PATH` is a build-time choice) |
 | Observability | NGINX writes one JSON object per request on stdout. The page sends nothing to any server, so there is deliberately no client telemetry: usage and errors are not observable, which is the price of the privacy constraint |
-| Availability | Static files: any number of replicas behind a load balancer, no state, no warm-up. First load is about 345 kB compressed; the 3D views need WebGL and say so when it is missing, the other views keep working |
+| Availability | Static files: any number of replicas behind a load balancer, no state, no warm-up. The weight of the first load is in the [README](../README.md#operations); the 3D views need WebGL and say so when it is missing, the other views keep working |
 | Disaster recovery | Nothing to restore server-side. The site is rebuilt from `main` (image by digest, Pages by workflow). The only data worth keeping is on the user's side: an export or a share link recreates a chart anywhere |
 | Auditability | Every image carries OCI labels and a provenance attestation; the numbers are traceable to a documented source and tolerance (README, *Accuracy*) |
 
@@ -208,6 +209,9 @@ Unit tests run in Node with `TZ=UTC` and no network; `make ci` runs them with li
 | 3D rendering | In a real browser (software WebGL), each construction step draws the colours of its legend: equator, ring of signs, meridian, aspect chords. The test fails with the former cache bug that left the ecliptic undrawn |
 | Time bar | In a real browser, from a phone to a desktop, and with a wide font: the play button is visible and not covered in every view and at every scroll position, the bar touches the picture and fits on the screen with it, its height does not change with the date displayed, a phone unfolds the secondary controls |
 | Phone width | In a real browser, no view, sections unfolded, is wider than a screen of 390, 360 or 320 px, nor with the text spacing of WCAG 1.4.12; only the tables and the charts scroll sideways, inside their own frame |
+| Birth form | In a real browser, a place typed over the chosen one blocks the form until an option is chosen, an unreadable offset blocks it too, and Escape closes the list of places before the form |
+| Views | In a real browser: detail of a body hidden in the settings, mode set by the sensitivity chart, thickness of the retrograde parts, refusal of a profile in another version of the format |
+| Plain HTTP | In a real browser, on another host than localhost: a chart is saved, and the link, the export and the dominance profile are copied, without the functions that browsers reserve to secure pages |
 | Chiron | Within 0.0005° of JPL Horizons between the table rows; speed, range, continuity across 0° |
 | Texts | Colours named in the explanations match the legend; counts match what is drawn; whole-sign and polar cases |
 | Dignity tables | Terms cover each sign once with the Egyptian totals, faces follow the Chaldean order from Mars at 0° Aries, triplicity rulers by sect, known cases |

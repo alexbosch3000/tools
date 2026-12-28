@@ -1,7 +1,7 @@
 // Checks the validation of dominance profiles read from storage or a file, and their fingerprint.
 import { describe, expect, it } from 'vitest'
 import {
-  configFingerprint, CONFIG_FORMAT, DEFAULT_CONFIG, matchingPreset, mixesDoctrines, parseDominanceConfig, PRESETS, presetById, renameIfEdited, toConfigFile, weightShares,
+  configFingerprint, CONFIG_FORMAT, DEFAULT_CONFIG, hasReadableVersion, matchingPreset, mixesDoctrines, parseDominanceConfig, PRESETS, presetById, renameIfEdited, toConfigFile, weightShares,
 } from './config'
 
 const parse = (value: unknown) => parseDominanceConfig(value)
@@ -20,6 +20,13 @@ describe('parseDominanceConfig', () => {
     expect(parse([1, 2])).toBeNull()
     expect(parse('{}')).toBeNull()
     expect(parse({ format: 'sky-chart-export' })).toBeNull()
+  })
+
+  it('recognises the version of the file format', () => {
+    expect(hasReadableVersion(toConfigFile(DEFAULT_CONFIG))).toBe(true)
+    expect(hasReadableVersion({ weights: { angularity: 70 } })).toBe(true)
+    expect(hasReadableVersion({ ...toConfigFile(DEFAULT_CONFIG), formatVersion: 2 })).toBe(false)
+    expect(hasReadableVersion({ ...toConfigFile(DEFAULT_CONFIG), formatVersion: '1' })).toBe(false)
   })
 
   it('fills missing fields with the default profile, silently', () => {

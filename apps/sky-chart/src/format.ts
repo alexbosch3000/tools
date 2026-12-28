@@ -1,6 +1,7 @@
 // French display formats for instants, positions and bodies.
 import { formatDegreeInSign, formatDegreeInSignSeconds, zodiacPosition } from './astro/angles'
 import type { ChartSettings } from './astro/chart'
+import type { AngleName } from './astro/houses'
 import { BODIES, SIGNS, type BodyId } from './astro/zodiac'
 import { formatOffset } from './astro/time'
 import type { EventPrecision } from './astro/timeline'
@@ -71,9 +72,16 @@ export function bodyLabel(id: string): string {
 }
 
 export function bodyGlyph(id: string): string {
-  if (id === 'asc') return 'AS'
-  if (id === 'mc') return 'MC'
+  if (id === 'asc' || id === 'mc') return ANGLE_SYMBOLS[id]
   return BODIES[id as BodyId]?.glyph ?? id
+}
+
+/** French abbreviations of the four angles. */
+export const ANGLE_SYMBOLS: Readonly<Record<AngleName, string>> = { asc: 'AS', ic: 'FC', dsc: 'DS', mc: 'MC' }
+
+/** "Feu", "Feu et Terre", "Cardinal, Fixe et Mutable". */
+export function enumerate(items: readonly string[]): string {
+  return items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} et ${items[items.length - 1]}`
 }
 
 const ROMAN = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII']

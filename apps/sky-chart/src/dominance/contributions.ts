@@ -1,7 +1,8 @@
 // Shape of a dominance contribution: which rule gave how many points to which planet, and the data it used.
 import type { PatternId } from '../astro/aspects'
 import type { AspectId, PlanetId } from '../astro/zodiac'
-import type { AngleName, Decay, Family } from './config'
+import type { AngleName } from '../astro/houses'
+import type { Decay, Family } from './config'
 
 export type RuleId =
   | 'angleProximity' | 'houseAngular' | 'houseSuccedent' | 'houseCadent'

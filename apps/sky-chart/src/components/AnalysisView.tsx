@@ -1,13 +1,13 @@
 // Chart synthesis: base trio, balance of elements and modalities, hemispheres, lunar phase, figures, rulers, readings.
 import type { ReactNode } from 'react'
 import type { Chart } from '../astro/chart'
-import { balance, dignityOf, hemispheres, houseRulers, moonPhase, stelliums } from '../astro/analysis'
+import { balance, dignityOf, hemispheres, houseRulers, largestGroups, moonPhase, stelliums } from '../astro/analysis'
 import { signOf } from '../astro/angles'
 import { ASPECTS, ASPECT_COLORS, BODIES, ELEMENTS, MODALITIES, PLANET_IDS, SIGNS, type PlanetId } from '../astro/zodiac'
 import {
   ASPECT_MEANINGS, BODY_MEANINGS, DIGNITY_LABELS, HOUSE_MEANINGS, MOON_PHASES, PATTERN_MEANINGS, SIGN_KEYWORDS,
 } from '../content/meanings'
-import { bodyGlyph, bodyLabel, formatArc, formatPosition, roman } from '../format'
+import { bodyGlyph, bodyLabel, enumerate, formatArc, formatPosition, roman } from '../format'
 
 interface Props {
   chart: Chart
@@ -44,6 +44,11 @@ function Bars({ rows, max }: { rows: { label: string; color: string; members: st
       ))}
     </ul>
   )
+}
+
+/** Names of the largest groups of a balance, all of them when they are tied. */
+function Leaders({ names }: { names: string[] }) {
+  return <>{names.length > 1 ? 'Dominantes' : 'Dominante'} : <strong>{enumerate(names)}</strong></>
 }
 
 /** Two-segment bar for a pair of opposite hemispheres. */
@@ -89,8 +94,6 @@ export function AnalysisView({ chart, timeUnknown, momentLabel, onSelect }: Prop
   const ascSign = signOf(chart.houses.asc)
   const ascRuler = SIGNS[ascSign].ruler
   const ascTraditionalRuler = SIGNS[ascSign].traditionalRuler
-  const dominantElement = [...elements].sort((a, b) => b.members.length - a.members.length)[0]
-  const dominantModality = [...modalities].sort((a, b) => b.members.length - a.members.length)[0]
   const tight = chart.aspects.filter((a) => a.a !== 'fortune' && a.b !== 'fortune').slice(0, 8)
   const maxBar = Math.max(...elements.map((e) => e.members.length), ...modalities.map((m) => m.members.length), 1)
 
@@ -140,11 +143,11 @@ export function AnalysisView({ chart, timeUnknown, momentLabel, onSelect }: Prop
       <div className="analysis__grid">
         <Card title="Éléments">
           <Bars max={maxBar} rows={elements.map((e) => ({ label: ELEMENTS[e.key].name, color: ELEMENTS[e.key].color, members: e.members }))} />
-          <p className="card__note">Dominante : <strong>{ELEMENTS[dominantElement.key].name}</strong>. Dix planètes, Ascendant et MC comptés une fois chacun.</p>
+          <p className="card__note"><Leaders names={largestGroups(elements).map((key) => ELEMENTS[key].name)} />. Dix planètes, Ascendant et MC comptés une fois chacun.</p>
         </Card>
         <Card title="Modes">
           <Bars max={maxBar} rows={modalities.map((m) => ({ label: MODALITIES[m.key].name, color: '#7f95b8', members: m.members }))} />
-          <p className="card__note">Dominante : <strong>{MODALITIES[dominantModality.key].name}</strong> (cardinal : initier, fixe : maintenir, mutable : adapter).</p>
+          <p className="card__note"><Leaders names={largestGroups(modalities).map((key) => MODALITIES[key].name)} /> (cardinal : initier, fixe : maintenir, mutable : adapter).</p>
         </Card>
         <Card title="Hémisphères">
           <Split left={hemi.above} right={hemi.below} leftLabel="Au-dessus de l’horizon" rightLabel="Au-dessous" />

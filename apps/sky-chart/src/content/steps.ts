@@ -2,7 +2,7 @@
 import type { Chart } from '../astro/chart'
 import { ASPECT_COLORS, ASPECTS, BODIES, ELEMENTS, HOUSE_SYSTEM_LABELS, PLANET_IDS, SIGNS, type BodyId } from '../astro/zodiac'
 import { skyAspects } from '../three/sceneAspects'
-import { bodyLabel, formatArc, formatNumber, formatPosition, roman } from '../format'
+import { bodyLabel, enumerate, formatArc, formatNumber, formatPosition, roman } from '../format'
 import { colorName } from './colors'
 import { QUADRANT_LABELS, SCENE_COLORS } from './legend'
 import { PATTERN_MEANINGS } from './meanings'
@@ -25,10 +25,9 @@ export interface StepExplanation {
   warnings: string[]
 }
 
-const list = (items: string[]) => items.length <= 1 ? items.join('') : `${items.slice(0, -1).join(', ')} et ${items[items.length - 1]}`
 const colored = (hex: string) => colorName(hex)
 
-const elementColors = () => list(Object.values(ELEMENTS).map((e) => `${e.name} en ${colored(e.color)}`))
+const elementColors = () => enumerate(Object.values(ELEMENTS).map((e) => `${e.name} en ${colored(e.color)}`))
 
 export function explainStep(step: number, { chart, bodies, latitudeScale, transitMode }: StepContext): StepExplanation {
   const planets = bodies.filter((id) => (PLANET_IDS as readonly string[]).includes(id))
@@ -46,7 +45,7 @@ export function explainStep(step: number, { chart, bodies, latitudeScale, transi
         + `Le point ${colored(SCENE_COLORS.earthMarker)} sur le globe marque le lieu.`,
         `À cet instant, le Soleil est à ${Math.round(Math.abs(p.sun.altitude))}° ${p.sun.altitude >= 0 ? 'au-dessus' : 'au-dessous'} de l’horizon `
         + `(tracé à l’étape 3) : c’est un thème ${chart.isDay ? 'diurne' : 'nocturne'}. `
-        + (up.length ? `Au-dessus de l’horizon : ${list(up)}.` : 'Aucune planète n’est au-dessus de l’horizon.'),
+        + (up.length ? `Au-dessus de l’horizon : ${enumerate(up)}.` : 'Aucune planète n’est au-dessus de l’horizon.'),
       )
       break
     }
@@ -88,7 +87,7 @@ export function explainStep(step: number, { chart, bodies, latitudeScale, transi
           : `La maison I commence à l’Ascendant ; les maisons I à VI sont ${side} l’horizon.`),
       )
       if (busiest.length > 0) {
-        paragraphs.push(`Maison la plus occupée : ${busiest.map((x) => `${roman(x.i + 1)} (${list(x.c.map((id) => BODIES[id].name))})`).join(' ; ')}.`)
+        paragraphs.push(`Maison la plus occupée : ${busiest.map((x) => `${roman(x.i + 1)} (${enumerate(x.c.map((id) => BODIES[id].name))})`).join(' ; ')}.`)
       }
       if (system !== chart.houses.requested) {
         warnings.push(`${HOUSE_SYSTEM_LABELS[chart.houses.requested]} n’est pas défini à cette latitude : maisons de Porphyre utilisées.`)
@@ -107,7 +106,7 @@ export function explainStep(step: number, { chart, bodies, latitudeScale, transi
         + (tight ? ` Le plus serré : ${name(tight.type)} ${bodyLabel(tight.a)} - ${bodyLabel(tight.b)} (orbe ${formatArc(tight.orb)}).` : ''),
       )
       for (const pattern of chart.patterns) {
-        paragraphs.push({ strong: PATTERN_MEANINGS[pattern.type].name, text: `: ${list(pattern.points.map(bodyLabel))}.` })
+        paragraphs.push({ strong: PATTERN_MEANINGS[pattern.type].name, text: `: ${enumerate(pattern.points.map(bodyLabel))}.` })
       }
       if (transitMode) {
         paragraphs.push('Mode transits : la sphère montre le ciel du moment affiché ; la roue montre le thème natal, relié aux planètes en transit par des traits pointillés.')

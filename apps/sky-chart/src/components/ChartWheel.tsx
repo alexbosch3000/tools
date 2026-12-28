@@ -3,10 +3,10 @@ import { useMemo, useState } from 'react'
 import type { Aspect } from '../astro/aspects'
 import type { Chart } from '../astro/chart'
 import { arc, formatDegreeInSign, separation, zodiacPosition } from '../astro/angles'
-import type { AngleName } from '../dominance/config'
+import { angleOfCusp, type AngleName } from '../astro/houses'
 import { ASPECT_COLORS, ASPECTS, BODIES, ELEMENTS, SIGNS, type BodyId } from '../astro/zodiac'
 import { polar, spreadLongitudes } from '../wheel/layout'
-import { bodyLabel, roman, signName } from '../format'
+import { ANGLE_SYMBOLS, bodyLabel, roman, signName } from '../format'
 
 interface Props {
   chart: Chart
@@ -30,7 +30,6 @@ const R_OUTER = 290
 const R_ZODIAC = 248
 const R_ASPECT = 118
 const R_TRANSIT = 316
-const ANGLE_LABELS: Record<string, string> = { asc: 'AS', dsc: 'DS', mc: 'MC', ic: 'FC' }
 const aspectInfo = (id: string) => ASPECTS.find((a) => a.id === id)!
 
 /** SVG path of an annular sector between two longitudes. */
@@ -52,7 +51,9 @@ export function ChartWheel({
 }: Props) {
   const [hovered, setHovered] = useState<string | null>(null)
   const ref = orientation === 'asc' ? chart.houses.asc : 0
-  const focus = hovered ?? selected
+  const visible = new Set<string>([...bodies, 'asc', 'mc'])
+  // A body hidden in the settings can be selected from the analysis: nothing on the wheel is then in focus.
+  const focus = hovered ?? (selected !== null && visible.has(selected) ? selected : null)
   const hasTransit = Boolean(transit)
   const extent = hasTransit ? 345 : 318
   const glyphRadius = compact ? 214 : 218
@@ -66,17 +67,16 @@ export function ChartWheel({
     [bodies, transit],
   )
 
-  const angles = [
+  const angles: { id: AngleName; lon: number }[] = [
     { id: 'asc', lon: chart.houses.asc }, { id: 'ic', lon: chart.houses.mc + 180 },
     { id: 'dsc', lon: chart.houses.asc + 180 }, { id: 'mc', lon: chart.houses.mc },
   ]
   const lonOf = (id: string, source: Chart) => id === 'asc' ? source.houses.asc : id === 'mc' ? source.houses.mc
     : source.points[id as BodyId]?.lon
-  const visible = new Set<string>([...bodies, 'asc', 'mc'])
   const shownAspects = showAspects ? aspects.filter((a) => visible.has(a.a) && visible.has(a.b)) : []
   const shownCross = transit && showAspects ? crossAspects.filter((a) => visible.has(a.a) && visible.has(a.b)) : []
   const involves = (a: Aspect) => focus !== null && (a.a === focus || a.b === focus)
-  const zones = angularity ? angles.filter((a) => angularity.weights[a.id as AngleName] > 0) : []
+  const zones = angularity ? angles.filter((a) => angularity.weights[a.id] > 0) : []
   const isAngular = (lon: number) => zones.some((a) => separation(a.lon, lon) < angularity!.orb)
 
   return (
@@ -123,7 +123,7 @@ export function ChartWheel({
         const [x1, y1] = polar(cusp, R_ASPECT, ref)
         const [x2, y2] = polar(cusp, R_ZODIAC, ref)
         const [nx, ny] = polar(mid, R_ASPECT + 15, ref)
-        const isAngle = i % 3 === 0
+        const isAngle = angleOfCusp(i + 1, chart.houses.system) !== null
         return (
           <g key={i}>
             {!isAngle && <line x1={f(x1)} y1={f(y1)} x2={f(x2)} y2={f(y2)} className="wheel__cusp" />}
@@ -134,14 +134,14 @@ export function ChartWheel({
 
       {zones.map((a) => (
         <path key={`zone-${a.id}`} d={sector(a.lon - angularity!.orb, a.lon + angularity!.orb, R_ASPECT, R_ZODIAC, ref)}
-          className="wheel__angular-zone" opacity={0.08 + 0.12 * angularity!.weights[a.id as AngleName]} />
+          className="wheel__angular-zone" opacity={0.08 + 0.12 * angularity!.weights[a.id]} />
       ))}
 
       {showAngles && angles.map((a) => {
         const [x1, y1] = polar(a.lon, R_ASPECT, ref)
         const [x2, y2] = polar(a.lon, R_OUTER + 8, ref)
         const [lx, ly] = polar(a.lon, R_OUTER + (hasTransit ? 30 : 4), ref)
-        const label = ANGLE_LABELS[a.id]
+        const label = ANGLE_SYMBOLS[a.id]
         return (
           <g key={a.id} className={`wheel__angle wheel__angle--${a.id}`}>
             <line x1={f(x1)} y1={f(y1)} x2={f(x2)} y2={f(y2)} />
