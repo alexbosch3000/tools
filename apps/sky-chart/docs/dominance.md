@@ -92,8 +92,9 @@ aspect type of the profile **closest to exactness** within its orb is kept, at m
 points = weight_type * decay(orb, orb_type)    to both planets, rule aspect, evidence: partner, type, orb
 ```
 
-Aspect figures (grand trine, T-square, grand cross, yod) are found among these aspects with the same
-function as the *Analyse* view (`findPatterns`); each member receives `patternMember` points, the apex of
+Aspect figures (grand trine, T-square, grand cross, yod) are found among these aspects
+(`findScoredPatterns`). The kite and the mystic rectangle, which the *Analyse* view also names, are not
+scored: a kite counts as the grand trine it contains. Each member receives `patternMember` points, the apex of
 a T-square or a yod `patternApex` instead. A figure needs its aspect types in the profile: a yod needs
 the quincunx and the sextile.
 

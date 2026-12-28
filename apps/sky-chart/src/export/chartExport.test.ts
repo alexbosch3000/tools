@@ -96,10 +96,19 @@ describe('buildExport', () => {
     const total = (rows: Record<string, { count: number }>) => Object.values(rows).reduce((sum, r) => sum + r.count, 0)
     expect(total(data.balance.elements)).toBe(12)
     expect(total(data.balance.modalities)).toBe(12)
-    expect(data.balance.dominantElements.length).toBeGreaterThan(0)
     const { above, below, east, west } = data.balance.hemispheres
     expect(above.length + below.length).toBe(PLANET_IDS.length)
     expect(east.length + west.length).toBe(PLANET_IDS.length)
+  })
+
+  it('declares a dominant only when it is clear among the ten planets', () => {
+    expect(data.balance.dominantElements).toEqual([])
+    expect(data.balance.dominantModalities).toEqual(['fixed'])
+  })
+
+  it('exports a kite and a mystic rectangle', () => {
+    const patterns = [{ type: 'kite' as const, points: ['sun', 'moon', 'mars', 'venus'] }, { type: 'mysticRectangle' as const, points: ['sun', 'moon', 'mars', 'venus'] }]
+    expect(buildExport(input({ natal: { ...natal, patterns } })).patterns.map((p) => p.name)).toEqual(['Cerf-volant', 'Rectangle mystique'])
   })
 
   it('records the sect, the Moon phase and the ruler of the Ascendant', () => {

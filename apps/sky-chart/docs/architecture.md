@@ -16,7 +16,7 @@ feature:
 | Trust the numbers | A reading built on a wrong Ascendant is worthless | Astronomy Engine for the sky, houses ported from published formulas, both checked against the Swiss Ephemeris (section 8) |
 | Move through time | Houses turn in a day, planets cross signs in weeks or years | Time bar from one minute to one year per step, 1900 to 2030; recast chart or transits over the natal chart |
 | Check how sure the birth time is | A few minutes can change the Ascendant sign | Evolution: sensitivity of the Ascendant, Midheaven, Moon and houses to the time |
-| Read a chart in a sensible order | Beginners drown in 13 bodies and 20 aspects | Analysis: trio, balances, figures, dignities, house rulers; course and glossary |
+| Read a chart in a sensible order | Beginners drown in 13 bodies and 20 aspects | Analysis: angles, luminaries, balances, planets, aspects, figures, house rulers; course and glossary |
 | Know which planets stand out, and why | "Dominant planet" claims are usually opaque and change with the method | Dominantes: a deterministic score with explicit, adjustable weights, each point traced to a rule and the data it used; profiles compared side by side |
 | Keep a chart for later | Analysis often happens elsewhere, by hand or with an AI assistant | Export of the whole chart as Markdown or JSON, saved charts, share link |
 
@@ -204,7 +204,7 @@ Unit tests run in Node with `TZ=UTC` and no network; `make ci` runs them with li
 | Legal time | From the local date, time and place typed on both sites to the instant they show; every change of the bundled history, on both sides of it |
 | Time zones | Historical offsets, daylight-saving gaps and overlaps, local mean time, with explicit zones |
 | Horizon and sect | The sect follows the altitude of the Sun at every reference instant, Midheaven below the horizon included; hemispheres do not depend on the house system |
-| Aspects, figures, analysis | Orbs, applying and separating, grand trine, T-square, grand cross, yod, dignities, balances |
+| Aspects, figures, analysis | Orbs, applying and separating, grand trine, T-square, grand cross, yod, kite, mystic rectangle, dignities, balances and their clear dominant |
 | Scene geometry | The ecliptic frame lands on the right directions; the cache check builds on first use; label anchors keep clear of bodies |
 | 3D rendering | In a real browser (software WebGL), each construction step draws the colours of its legend: equator, ring of signs, meridian, aspect chords. The test fails with the former cache bug that left the ecliptic undrawn |
 | Time bar | In a real browser, from a phone to a desktop, and with a wide font: the play button is visible and not covered in every view and at every scroll position, the bar touches the picture and fits on the screen with it, its height does not change with the date displayed, a phone unfolds the secondary controls |
@@ -213,6 +213,7 @@ Unit tests run in Node with `TZ=UTC` and no network; `make ci` runs them with li
 | Views | In a real browser: detail of a body hidden in the settings, mode set by the sensitivity chart, thickness of the retrograde parts, refusal of a profile in another version of the format |
 | Plain HTTP | In a real browser, on another host than localhost: a chart is saved, and the link, the export and the dominance profile are copied, without the functions that browsers reserve to secure pages |
 | Chiron | Within 0.0005° of JPL Horizons between the table rows; speed, range, continuity across 0° |
+| Reading contract | The grid of strengths, the lead of a clear dominant, the order of *Analyse* and of the last lesson are those of `readingContract.fr.md` |
 | Texts | Colours named in the explanations match the legend; counts match what is drawn; whole-sign and polar cases |
 | Dignity tables | Terms cover each sign once with the Egyptian totals, faces follow the Chaldean order from Mars at 0° Aries, triplicity rulers by sect, known cases |
 | Dominance engine | Each family on synthetic charts and on two charts of the Swiss Ephemeris fixtures (angles, aspects, dispositor loops and mutual reception, domiciles by rulership system), bounds, weights, tie-break, determinism, monotony; results of three profiles on two charts compared with reviewed files (`src/dominance/fixtures`, never rewritten in CI); profile validation, fingerprint, graph layout, comparison |

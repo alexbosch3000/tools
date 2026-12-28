@@ -57,7 +57,7 @@ export const LESSONS: readonly Lesson[] = [
     title: '6. Les aspects',
     paragraphs: [
       'Un aspect est un angle remarquable entre deux astres le long de l’écliptique : conjonction (0°), sextile (60°), carré (90°), trigone (120°), opposition (180°), et des aspects mineurs. On tolère un écart, l’orbe, plus large pour le Soleil et la Lune.',
-      'Un aspect est appliquant quand l’astre le plus rapide se rapproche de l’angle exact, séparant quand il s’en éloigne. Certaines figures combinent plusieurs aspects : grand trigone, carré en T, grand carré, Yod.',
+      'Un aspect est appliquant quand l’astre le plus rapide se rapproche de l’angle exact, séparant quand il s’en éloigne. Certaines figures combinent plusieurs aspects : grand trigone, carré en T, grand carré, Yod, cerf-volant, rectangle mystique.',
     ],
     view: 'explorer', step: 5,
   },
@@ -83,15 +83,16 @@ export const LESSONS: readonly Lesson[] = [
     paragraphs: [
       'En faisant avancer le temps, le thème recalculé montre la rotation de la Terre (les maisons défilent en un jour) et le mouvement propre des planètes (la Lune change de signe tous les 2,5 jours, le Soleil tous les mois).',
       'Le mode transits garde les maisons et planètes de naissance fixes et fait circuler les planètes du jour autour : c’est la lecture prévisionnelle classique.',
-      'Les rétrogradations sont un effet de perspective : vue d’une Terre qui la dépasse, une planète extérieure semble reculer pendant quelques semaines. La vue Système solaire permet de le voir.',
+      'Les rétrogradations sont un effet de perspective : vue d’une Terre qui la dépasse, une planète extérieure semble reculer : deux à trois mois pour Mars, environ quatre mois pour Jupiter et plus de cinq pour Neptune et Pluton. La vue Système solaire permet de le voir.',
     ],
     view: 'evolution',
   },
   {
     title: '10. Lire un thème, de A à Z',
     paragraphs: [
-      'Commencer par la vue d’ensemble : répartition dans les éléments et les modes, hémisphères dominants, phase de la Lune. Puis le trio de base : Soleil, Lune, Ascendant (signe et maison), et le maître d’Ascendant.',
-      'Viennent ensuite les planètes une à une (signe, maison, aspects), en commençant par les aspects les plus serrés et les figures. Enfin, relier les maisons par leurs maîtres. L’onglet Analyse suit cet ordre ; l’onglet Dominantes aide à hiérarchiser les planètes.',
+      'Vérifier d’abord les données : sans heure de naissance sûre, ni les angles, ni les maisons, ni le maître d’Ascendant ne se lisent. Avec une heure sûre, commencer par les angles (signes de l’Ascendant et du Milieu du Ciel), puis le maître d’Ascendant : son signe, sa maison, ses dignités.',
+      'Vient le trio de base : Soleil, Lune, Ascendant, avec la phase de la Lune. Puis les répartitions : éléments, modes, hémisphères. Un élément ou un mode ne domine nettement qu’avec deux planètes d’avance sur le suivant. L’onglet Dominantes aide ensuite à hiérarchiser les planètes.',
+      'Lire alors les planètes une à une (signe, maison, dignité), leurs aspects en commençant par les plus serrés, puis les figures. Les maîtres des maisons relient les domaines de vie entre eux. Finir par une synthèse : ce qui revient par plusieurs facteurs, puis ce qui se contredit. L’onglet Analyse suit cet ordre.',
     ],
     view: 'analysis',
   },

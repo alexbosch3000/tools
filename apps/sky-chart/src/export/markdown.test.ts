@@ -43,6 +43,12 @@ describe('toMarkdown', () => {
     expect(row).toMatch(/\| 10°\d{2}'\d{2}" Capricorne \| \d+ \| non \|/)
   })
 
+  it('gives both counts of the elements and modes, and the dominant only when it is clear', () => {
+    expect(markdown).toContain('| Feu | 3 | 4 | Vénus, Jupiter, Pluton, Milieu du Ciel |')
+    expect(markdown).toContain('Élément dominant : aucune dominante nette.')
+    expect(markdown).toContain('Mode dominant : Fixe.')
+  })
+
   it('gives the distance of the Moon with enough digits to be useful', () => {
     const moon = markdown.split('\n').find((line) => line.startsWith('| Lune |'))!
     expect(moon).toMatch(/\| 0\.00\d{3} \|/)

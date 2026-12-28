@@ -1,6 +1,6 @@
 // Aspect family: aspects found again from the positions with the profile's own orbs, and membership of aspect figures.
 import { separation } from '../astro/angles'
-import { findPatterns, type Aspect } from '../astro/aspects'
+import { findScoredPatterns, type Aspect } from '../astro/aspects'
 import type { Chart } from '../astro/chart'
 import { ASPECTS, PLANET_IDS, type PlanetId } from '../astro/zodiac'
 import type { DominanceConfig } from './config'
@@ -49,7 +49,7 @@ export function aspectContributions(chart: Chart, config: DominanceConfig): Cont
     }
   }
   const planetAspects = aspects.filter((a) => isPlanet(a.a) && isPlanet(a.b))
-  for (const pattern of findPatterns(PLANET_IDS, planetAspects)) {
+  for (const pattern of findScoredPatterns(PLANET_IDS, planetAspects)) {
     const hasApex = pattern.type === 'tSquare' || pattern.type === 'yod'
     pattern.points.forEach((planet, index) => {
       const apex = hasApex && index === 0
