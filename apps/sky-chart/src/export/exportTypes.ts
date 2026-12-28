@@ -83,6 +83,30 @@ export interface ExportContribution {
   text: string
 }
 
+export type ExportFamilies = Record<Family, { raw: number; normalized: number; weighted: number }>
+
+export interface ExportDispositors {
+  system: 'traditional' | 'modern'
+  /** Ruler of the sign of each planet. */
+  of: Record<string, string>
+  cycles: string[][]
+  final: string | null
+  /** The graph in sentences. */
+  text: string[]
+}
+
+/** A shipped profile applied to the chart: its scores and conventions, without the detail of the contributions. */
+export interface ExportProfile {
+  id: string
+  label: string
+  version: string
+  fingerprint: string
+  config: DominanceConfig
+  /** Ranked, the most dominant first. */
+  planets: { id: string; rank: number; total: number; families: ExportFamilies }[]
+  dispositors: ExportDispositors
+}
+
 export interface ExportDominance {
   methodology: { id: string; label: string; version: string; fingerprint: string }
   /** Every parameter of the profile, enough to compute the scores again. */
@@ -96,20 +120,14 @@ export interface ExportDominance {
     rank: number
     /** Out of 100. */
     total: number
-    families: Record<Family, { raw: number; normalized: number; weighted: number }>
+    families: ExportFamilies
     /** Rank of the planet under each shipped profile, by profile id. */
     presetRanks: Record<string, number>
     contributions: ExportContribution[]
   }[]
-  dispositors: {
-    system: 'traditional' | 'modern'
-    /** Ruler of the sign of each planet. */
-    of: Record<string, string>
-    cycles: string[][]
-    final: string | null
-    /** The graph in sentences. */
-    text: string[]
-  }
+  /** Every shipped profile, in the order of `presets`, whatever the active one: what explains `presetRanks`. */
+  profiles: ExportProfile[]
+  dispositors: ExportDispositors
   warnings: string[]
 }
 

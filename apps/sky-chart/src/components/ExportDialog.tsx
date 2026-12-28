@@ -103,7 +103,7 @@ export function ExportDialog({ build, name, localDate, momentLabel, dominanceLab
           <p className="field__hint">Changements de signe, stations, entrées en maison et aspects exacts des planètes (Lune exclue) aux points natals.</p>
           <label className="check">
             <input type="checkbox" checked={withDominance} onChange={(e) => setWithDominance(e.target.checked)} />
-            Dominantes planétaires du thème natal (profil « {dominanceLabel} »), avec le rang selon chaque profil fourni
+            Dominantes planétaires du thème natal : détail du profil « {dominanceLabel} », scores et rangs selon chaque profil fourni
           </label>
           <label className="check">
             <input type="checkbox" checked={withPrompt} onChange={(e) => setWithPrompt(e.target.checked)} />

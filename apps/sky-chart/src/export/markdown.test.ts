@@ -114,7 +114,7 @@ describe('toMarkdown', () => {
     it('names sections that exist in the export', () => {
       const text = toMarkdown(buildExport({ ...base, withPrompt: true, moment: { chart: natal, offsetMinutes: 60 }, events: [] }))
       const headings = text.split('\n').filter((line) => /^###? /.test(line)).map((line) => line.replace(/^#+ /, ''))
-      const titles = ['Données', 'Équilibres', 'Figures et concentrations', 'Dominantes planétaires', 'Barème du profil', 'Moment affiché (transits)', 'Événements']
+      const titles = ['Données', 'Équilibres', 'Figures et concentrations', 'Dominantes planétaires', 'Barème du profil', 'Scores selon chaque profil', 'Conventions de chaque profil', 'Moment affiché (transits)', 'Événements']
       for (const title of titles) {
         expect(AI_PROMPT, title).toContain(`« ${title} »`)
         expect(headings).toContain(title)
@@ -140,6 +140,40 @@ describe('toMarkdown', () => {
     expect(markdown).toMatch(/^### 1\. \S+ \(\d+\.\d{2}\)$/m)
     expect(markdown).toMatch(/^- Angularité : /m)
     expect(markdown).toContain('### Dispositeurs (maîtrises traditionnelles)')
+  })
+
+  describe('comparison of the profiles', () => {
+    const rowsOf = (text: string, title: string) => {
+      const lines = text.slice(text.indexOf(`### ${title}`)).split('\n')
+      const start = lines.findIndex((line) => line.startsWith('|'))
+      return lines.slice(start, lines.indexOf('', start)).map((line) => line.slice(2, -2).split(' | '))
+    }
+
+    it('gives the rank, the score and the parts of each planet under every profile', () => {
+      const [header, , ...rows] = rowsOf(markdown, 'Scores selon chaque profil')
+      expect(header).toEqual(['Planète', ...PRESETS.map((p) => p.label)])
+      expect(rows).toHaveLength(10)
+      expect(rows.find((row) => row[0] === 'Uranus')).toEqual([
+        'Uranus', '9. 12.66 (0.0 + 12.7 + 0.0 + 0.0)', '8. 22.34 (0.0 + 5.3 + 0.0 + 17.0)', '2. 41.26 (0.0 + 24.3 + 7.0 + 10.0)',
+      ])
+    })
+
+    it('gives what separates the profiles', () => {
+      const rows = Object.fromEntries(rowsOf(markdown, 'Conventions de chaque profil').map(([name, ...values]) => [name, values]))
+      expect(rows['Système de maîtrises']).toEqual(['traditionnelles', 'traditionnelles', 'modernes'])
+      expect(rows['Dignités : poids et barème']).toEqual(['10 %, de 0 à 10 points', '30 %, de -15 à 15 points', '10 %, de -5 à 5 points'])
+      expect(rows['Orbe des angles']).toEqual(['15°', '10°', '10°'])
+      expect(rows['Orbes des aspects'][2]).toContain('Quinconce 3°')
+      expect(rows['Figures d’aspects']).toEqual(['non comptées', 'non comptées', 'membre +1, sommet +2'])
+      expect(rows['Dignités comptées'][0]).toBe('Domicile +10, Exaltation +8')
+      expect(rows['Dignités comptées'][1]).toContain('Pérégrin -5')
+    })
+
+    it.each(PRESETS)('lists the dispositors of both rulership systems once, the active one first: $label', (dominance) => {
+      const titles = toMarkdown(buildExport({ ...base, dominance })).match(/^### Dispositeurs .*$/gm)
+      const both = ['### Dispositeurs (maîtrises traditionnelles)', '### Dispositeurs (maîtrises modernes)']
+      expect(titles).toEqual(dominance.rulershipSystem === 'modern' ? both.reverse() : both)
+    })
   })
 
   describe('scale of the profile', () => {

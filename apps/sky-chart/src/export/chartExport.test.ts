@@ -213,6 +213,31 @@ describe('buildExport options', () => {
       }
     })
 
+    it('gives the scores, the parts and the dispositors of every shipped profile', () => {
+      expect(dominance.profiles.map((p) => p.id)).toEqual(PRESETS.map((p) => p.id))
+      dominance.profiles.forEach((profile, i) => {
+        const expected = computeDominance(natal, PRESETS[i])
+        expect(profile).toMatchObject(expected.methodology)
+        expect(profile.planets.map((p) => p.id)).toEqual(expected.planets.map((p) => p.id))
+        profile.planets.forEach((p, k) => {
+          expect(p.rank).toBe(k + 1)
+          expect(p.total).toBe(Number(expected.planets[k].total.toFixed(4)))
+          expect(Object.values(p.families).reduce((sum, f) => sum + f.weighted, 0)).toBeCloseTo(p.total, 3)
+          expect(dominance.planets.find((x) => x.id === p.id)!.presetRanks[profile.id]).toBe(p.rank)
+        })
+        expect(profile.dispositors).toMatchObject({ system: PRESETS[i].rulershipSystem, final: expected.dispositors.final })
+        const imported = parseDominanceConfig(JSON.parse(JSON.stringify(toConfigFile(profile.config))))!
+        expect(configFingerprint(imported.config)).toBe(profile.fingerprint)
+      })
+    })
+
+    it('gives the same profiles whatever the active one, customized included', () => {
+      const custom = { ...DEFAULT_CONFIG, id: 'custom', label: 'Personnalisé', weights: { ...DEFAULT_CONFIG.weights, aspects: 80 } }
+      for (const active of [...PRESETS, custom]) {
+        expect(buildExport(input({ dominance: active })).dominance!.profiles, active.id).toEqual(dominance.profiles)
+      }
+    })
+
     it('compares the ranks with the active profile too, absent from the shipped ones when customized', () => {
       const custom = { ...DEFAULT_CONFIG, id: 'custom', label: 'Personnalisé' }
       const exported = buildExport(input({ dominance: custom })).dominance!
