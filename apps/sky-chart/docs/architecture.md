@@ -16,7 +16,7 @@ feature:
 | Trust the numbers | A reading built on a wrong Ascendant is worthless | Astronomy Engine for the sky, houses ported from published formulas, both checked against the Swiss Ephemeris (section 8) |
 | Move through time | Houses turn in a day, planets cross signs in weeks or years | Time bar from one minute to one year per step, 1900 to 2030; recast chart or transits over the natal chart |
 | Check how sure the birth time is | A few minutes can change the Ascendant sign | Evolution: sensitivity of the Ascendant, Midheaven, Moon and houses to the time |
-| Read a chart in a sensible order | Beginners drown in 13 bodies and 20 aspects | Analysis: angles, luminaries, balances, planets, aspects, figures, house rulers; course and glossary |
+| Read a chart in a sensible order | Beginners drown in 13 bodies and 20 aspects | Analysis: a guided reading, from the personality traits to eight steps and twelve life themes, each statement with the facts it rests on; course and glossary |
 | Know which planets stand out, and why | "Dominant planet" claims are usually opaque and change with the method | Dominantes: a deterministic score with explicit, adjustable weights, each point traced to a rule and the data it used; profiles compared side by side |
 | Keep a chart for later | Analysis often happens elsewhere, by hand or with an AI assistant | Export of the whole chart as Markdown or JSON, saved charts, share link |
 
@@ -35,7 +35,7 @@ Non-goals: sidereal zodiac, asteroids other than Chiron, predictions presented a
 | Explorer en 3D | Six construction steps on the celestial sphere (Three.js) next to the wheel; legend and layer switches |
 | Carte du ciel | Wheel (SVG), positions, angles and cusps, aspect grid; bi-wheel in transit mode |
 | Système solaire | Heliocentric view with orbits, the Moon's orbit, the zodiac ring and lines of sight (retrograde motion) |
-| Analyse | Synthesis of the chart and planet-by-planet keywords |
+| Analyse | Guided reading in the order of the reading contract: personality traits and their links, eight steps, twelve life themes |
 | Dominantes | Planets ranked by a configurable profile: stacked bars, contributions of the selected planet, angle orbs on the wheel, dispositor graph, comparison with another profile |
 | Évolution | Birth-time sensitivity, longitudes over time, dated events |
 | Apprendre | Course, glossary, precision and limits |
@@ -44,9 +44,10 @@ Non-goals: sidereal zodiac, asteroids other than Chiron, predictions presented a
 |---|---|---|
 | `src/astro` | Pure computation: ephemeris, Chiron (interpolated JPL Horizons table in `astro/data`), sidereal time and houses, aspects and figures, analysis, time zones, places, timeline events | `astronomy-engine` only |
 | `src/dominance` | Pure dominance engine: profiles and their validation, the four scoring families, dispositors, ranking, layout of the dispositor graph, comparison of two results ([dominance.md](dominance.md)) | `astro` |
+| `src/reading` | Pure reading of a chart, as data without words: aspects and figures that count, ranks and roles, tensions with their counterweights, traits and their links, life themes | `astro`, `dominance` |
 | `src/state` | Birth input and validation, browser persistence, share link, time-travel model and its one React hook | `astro`, `dominance/config` |
-| `src/content` | French texts (meanings, lessons, glossary, explanations of the dominance rules), the 3D legend and the step explanations built from it, colour names | `astro`, `dominance` (types), `format`, `state` (types), `three/sceneAspects` |
-| `src/export` | The export data set and its dominance section, its Markdown writer, the AI prompt, file names | `astro`, `dominance`, `content`, `state`, `format` |
+| `src/content` | French texts (meanings, lessons, glossary, explanations of the dominance rules, sentences of the guided reading), the 3D legend and the step explanations built from it, colour names | `astro`, `dominance` (types), `reading`, `format`, `state` (types), `three/sceneAspects` |
+| `src/export` | The export data set, its dominance and reading sections, its Markdown writer, the AI prompt, file names | `astro`, `dominance`, `reading`, `content`, `state`, `format` |
 | `src/wheel` | Geometry of the chart wheel (label spreading) | `astro` |
 | `src/three` | Three.js scenes: `SkyScene` (camera, controls, render loop, picking) assembled from layer builders (`skyLayers`, `skyOverlays`, `skyBodies`, `lines`), and `SolarScene`; pure geometry and selections (`geometry`, `sceneAspects`, `camera`) | `astro`, `content/legend`, `state` (types) |
 | `src/components` | React views and dialogs; no astronomy of their own | all of the above |
@@ -71,19 +72,21 @@ flowchart TB
             state[state: birth, storage, time travel model]
             content[content: meanings, lessons, legend, steps]
             dom[dominance: profiles, scoring, dispositors]
+            read[reading: facts, tensions, traits, themes]
             exp[export: data set, Markdown, file names]
             geo[three/geometry, sceneAspects]
             wheel[wheel layout]
         end
     end
     views --> sky & solar
-    views --> astro & state & content & exp & wheel & dom
+    views --> astro & state & content & exp & wheel & dom & read
     sky & solar --> geo
     solar --> astro
     content --> astro
-    exp --> astro & content & dom
+    exp --> astro & content & dom & read
     dom --> astro
-    content --> dom
+    read --> astro & dom
+    content --> dom & read
     state --> astro & dom
     storage[(localStorage<br>sky-chart:v1)] <--> state
 ```
@@ -137,7 +140,7 @@ description cannot guarantee.
 | Chart | UTC instant, place, sky (sidereal time, obliquity), houses (cusps, angles, system used), points (longitude, latitude, speed, house, altitude...), aspects with orb and phase, figures | memory only: recomputed on demand |
 | Preferences | house system, node type, orb set and factor, aspects, displayed bodies, wheel orientation, 3D layers, latitude exaggeration, dominance profile and the profile compared with | `localStorage` |
 | Dominance profile | versioned (`format: "sky-chart-dominance-config"`, `formatVersion: 1`): id, label, version, rulership system, family weights and the parameters of each family; no birth data. A fingerprint (FNV-1a of the canonical JSON, without id, label and version) identifies the parameters | `localStorage`, file chosen by the user |
-| Export | versioned data set (`format: "sky-chart-export"`, `version: 1`) with the reading conventions inside; optional dominance section (active profile, ranking, contributions, dispositors, scores and conventions of each shipped profile) | file chosen by the user |
+| Export | versioned data set (`format: "sky-chart-export"`, `version: 1`) with the reading conventions inside and the traits and tensions derived by the reading; optional dominance section (active profile, ranking, contributions, dispositors, scores and conventions of each shipped profile) | file chosen by the user |
 
 A chart is never stored: it is a pure function of the birth input, the place and the settings, so
 there is nothing to migrate when a formula is corrected.
@@ -159,6 +162,7 @@ there is nothing to migrate when a formula is corrected.
 | A body stays in the house its longitude gives; the export flags it within 1° of a cusp | The houses match the cusps displayed | Astrotheme's rule, which moves it to the next house: a convention of one site |
 | GeoNames embedded at build time (Vite virtual module), loaded lazily | No geocoding service to call or to pay, no leak of the birth place | An online geocoder: sends the place of birth to a third party |
 | Dominance profiles as typed TypeScript presets plus a validated JSON import and export | `tsc` checks the presets; a file shares a method without code; the fingerprint ties a result to its exact parameters | Rule files loaded at run time with JSON Schemas: a second description of the types to keep in step, and no consumer for the schemas |
+| The rules of the reading (traits, links, tensions, themes) in one module, exported with their results | The view, the export and any assistant start from the same facts; the module holds no text, so a rule is tested without reading a sentence | Rules kept in each assistant: two copies that drift apart. Texts written by a model in the page: see the next row |
 | No call to an AI model from the page; the export carries the results and a prompt | Birth data stays in the browser and the CSP stays `'self'`; any assistant can read the file; the prompt forbids recomputing the scores | An API key in the browser or a backend: leaks a secret or the birth data, ties the app to one vendor |
 | The prompt in two files: a reading contract shared with the `natal-chart-reading` skill, and the chat instructions | The same chart gets the same plan and the same verdicts with and without the skill; this repository is public, so the skill can read the contract without a credential | One prompt per tool: the plans, the dominant element and the rule for an unknown birth time had drifted apart. A prompt loaded at run time: a request that can fail, and no test that it matches the export |
 | One legend module shared by scene, legend and texts | Texts cannot drift from colours (section 3) | Hand-written descriptions |
@@ -213,7 +217,8 @@ Unit tests run in Node with `TZ=UTC` and no network; `make ci` runs them with li
 | Views | In a real browser: detail of a body hidden in the settings, mode set by the sensitivity chart, thickness of the retrograde parts, refusal of a profile in another version of the format |
 | Plain HTTP | In a real browser, on another host than localhost: a chart is saved, and the link, the export and the dominance profile are copied, without the functions that browsers reserve to secure pages |
 | Chiron | Within 0.0005° of JPL Horizons between the table rows; speed, range, continuity across 0° |
-| Reading contract | The grid of strengths, the lead of a clear dominant, the order of *Analyse* and of the last lesson are those of `readingContract.fr.md` |
+| Reading contract | The grid of strengths, the lead of a clear dominant, the titles and the order of the steps and themes of *Analyse*, the factors of each theme and the order of the last lesson are those of `readingContract.fr.md` |
+| Guided reading | The traits, links and tensions of the example, which are those of the reading skill; each rule on a chart whose only aspects are those of the test; limits and wording on simulated charts; without a birth time, no sentence on the angles, the houses or what depends on them |
 | Texts | Colours named in the explanations match the legend; counts match what is drawn; whole-sign and polar cases |
 | Dignity tables | Terms cover each sign once with the Egyptian totals, faces follow the Chaldean order from Mars at 0° Aries, triplicity rulers by sect, known cases |
 | Dominance engine | Each family on synthetic charts and on two charts of the Swiss Ephemeris fixtures (angles, aspects, dispositor loops and mutual reception, domiciles by rulership system), bounds, weights, tie-break, determinism, monotony; results of three profiles on two charts compared with reviewed files (`src/dominance/fixtures`, never rewritten in CI); profile validation, fingerprint, graph layout, comparison |

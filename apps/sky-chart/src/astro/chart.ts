@@ -1,6 +1,6 @@
 // Assembles a chart for an instant and a place: positions, signs, houses, local altitude and aspects.
 import { arc, asind, atan2d, cosd, norm360, signOf, sind } from './angles'
-import { findAspects, findCrossAspects, findPatterns, type Aspect, type AspectPoint, type Pattern } from './aspects'
+import { findAspects, findCrossAspects, findPatterns, READING_ASPECTS, type Aspect, type AspectPoint, type Pattern } from './aspects'
 import { computeSky, type LilithType, type NodeType, type SkyState } from './ephemeris'
 import { computeHouses, houseOf, localSiderealDegrees, type Houses } from './houses'
 import type { OrbSetId } from './orbs'
@@ -142,10 +142,7 @@ export function computeChart(utcMs: number, place: GeoPlace, settings: ChartSett
   const chart: Chart = { utcMs, place, settings, sky, houses, points, isDay, aspects: [], patterns: [] }
   const ids: BodyId[] = [...PLANET_IDS, 'chiron', 'node', 'lilith', 'fortune']
   chart.aspects = findAspects(aspectPoints(chart, ids, true), settings)
-  const patternAspects = findAspects(aspectPoints(chart, PLANET_IDS, false), {
-    ...settings,
-    aspects: ['conjunction', 'opposition', 'trine', 'square', 'sextile', 'quincunx'],
-  })
+  const patternAspects = findAspects(aspectPoints(chart, PLANET_IDS, false), { ...settings, aspects: READING_ASPECTS })
   chart.patterns = findPatterns(PLANET_IDS, patternAspects)
   return chart
 }

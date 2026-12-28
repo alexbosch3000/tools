@@ -92,7 +92,7 @@ export const LESSONS: readonly Lesson[] = [
     paragraphs: [
       'Vérifier d’abord les données : sans heure de naissance sûre, ni les angles, ni les maisons, ni le maître d’Ascendant ne se lisent. Avec une heure sûre, commencer par les angles (signes de l’Ascendant et du Milieu du Ciel), puis le maître d’Ascendant : son signe, sa maison, ses dignités.',
       'Vient le trio de base : Soleil, Lune, Ascendant, avec la phase de la Lune. Puis les répartitions : éléments, modes, hémisphères. Un élément ou un mode ne domine nettement qu’avec deux planètes d’avance sur le suivant. L’onglet Dominantes aide ensuite à hiérarchiser les planètes.',
-      'Lire alors les planètes une à une (signe, maison, dignité), leurs aspects en commençant par les plus serrés, puis les figures. Les maîtres des maisons relient les domaines de vie entre eux. Finir par une synthèse : ce qui revient par plusieurs facteurs, puis ce qui se contredit. L’onglet Analyse suit cet ordre.',
+      'Lire alors les planètes une à une (signe, maison, dignité), leurs aspects en commençant par les plus serrés, puis les figures. Les maîtres des maisons relient les domaines de vie entre eux. Finir par une synthèse : ce qui revient par plusieurs facteurs, puis ce qui se contredit. L’onglet Analyse suit cet ordre, étape par étape, après les traits de personnalité et avant douze thématiques.',
     ],
     view: 'analysis',
   },

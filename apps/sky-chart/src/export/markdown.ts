@@ -1,12 +1,14 @@
 // Markdown rendering of a chart export: readable by a person and easy to paste into an AI assistant.
 import { planetCount } from '../astro/analysis'
+import type { PatternId } from '../astro/aspects'
 import { ORB_SETS } from '../astro/orbs'
 import { ASPECTS, HOUSE_SYSTEM_LABELS, type HouseSystem } from '../astro/zodiac'
 import { DOMINANCE_DISCLAIMER, FAMILY_INFO, RULE_LABELS } from '../content/dominance'
+import { figureName, LINK_LABELS, unreadText } from '../content/reading'
 import { FAMILIES, weightShares, type Decay, type DominanceConfig, type Family } from '../dominance/config'
 import { familyBounds } from '../dominance/engine'
 import { bodyName, ELEMENT_NAMES, MODALITY_NAMES } from './chartExport'
-import type { ChartExport, ExportAspect, ExportDispositors, ExportDominance, ExportPoint } from './exportTypes'
+import type { ChartExport, ExportAspect, ExportDispositors, ExportDominance, ExportPoint, ExportReading } from './exportTypes'
 
 /**
  * Text safe inside a table cell: backslashes are escaped first so that an escape is never itself
@@ -165,6 +167,36 @@ function dominanceBlocks(d: ExportDominance): string[] {
   ]
 }
 
+const bullets = (lines: readonly string[], none: string) => (lines.length ? lines.map((line) => `- ${line}`).join('\n') : none)
+
+/** Traits, links between traits and tensions that the application derives with the rules of the reading contract. */
+function readingBlocks({ traits, traitLinks, tensions, structuralTensions, secondaryTensions, quincunxes }: ExportReading, timeKnown: boolean): string[] {
+  return [
+    'Dérivés des tables ci-dessus avec les règles et les seuils du contrat de lecture. Les mots des traits sont symboliques, pas un constat sur la personne.',
+    ...(timeKnown ? [] : [`> ${unreadText(['l’Ascendant', 'le Milieu du Ciel', 'le maître du thème', 'les hémisphères', 'la Part de Fortune'])}`]),
+    '### Traits de personnalité',
+    traits.length
+      ? table(['Trait', 'Domaine', 'Ressource', 'Excès possible', 'Appui', 'Force'], traits.map((t) => [t.name, t.areas, t.resource, t.excess, t.supports.join(' ; '), t.strength]))
+      : 'Aucun trait net.',
+    '### Liens entre traits',
+    traitLinks.length
+      ? table(['Traits', 'Lien', 'Appui'], traitLinks.map((l) => [l.traits.join(' / '), LINK_LABELS[l.kind], l.text]))
+      : 'Aucun lien net entre ces traits.',
+    '### Tensions et contrepoids',
+    tensions.length
+      ? table(['Tension', 'Fait', 'Poids', 'Figures', 'Contrepoids'], tensions.map((t) => [
+        t.poles, t.text, t.rolesText, t.figures.map((f) => figureName({ type: f.type as PatternId, points: f.points })).join(' ; '), t.counterweights,
+      ]))
+      : 'Aucun aspect tendu entre planètes ou avec un angle.',
+    '### Tensions de la répartition',
+    bullets(structuralTensions.map((t) => t.text), 'Aucune.'),
+    '### Tensions avec un point secondaire',
+    bullets(secondaryTensions.map((t) => t.text), 'Aucune.'),
+    '### Quinconces lus',
+    bullets(quincunxes.map((q) => q.text), 'Aucun.'),
+  ]
+}
+
 export function toMarkdown(data: ChartExport): string {
   const { birth, settings, sky } = data
   const out: string[] = []
@@ -265,6 +297,7 @@ export function toMarkdown(data: ChartExport): string {
   )
 
   if (data.dominance) section('Dominantes planétaires', ...dominanceBlocks(data.dominance))
+  section('Traits et tensions', ...readingBlocks(data.reading, data.birth.timeKnown))
 
   if (data.moment) {
     section(

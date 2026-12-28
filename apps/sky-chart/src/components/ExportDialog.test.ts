@@ -15,7 +15,7 @@ describe('ExportDialog', () => {
   it('includes the dominants and the analysis prompt by default', () => {
     const build = vi.fn((options: ExportOptions) => buildExport({
       birth: EXAMPLE_BIRTH, resolved, natal, settings: DEFAULT_SETTINGS, bodies: [], generatedAt: new Date('2026-12-13T10:00:00Z'),
-      withPrompt: options.withPrompt, dominance: options.withDominance ? DEFAULT_CONFIG : null,
+      withPrompt: options.withPrompt, profile: DEFAULT_CONFIG, withDominance: options.withDominance,
     }))
     const html = renderToStaticMarkup(createElement(ExportDialog, {
       build, name: EXAMPLE_BIRTH.name, localDate: EXAMPLE_BIRTH.date, momentLabel: null,

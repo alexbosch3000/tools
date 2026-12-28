@@ -72,7 +72,7 @@ flowchart LR
 | Understand how a chart is built from the sky | Explorer en 3D, Apprendre |
 | Read exact positions, houses and aspects | Carte du ciel |
 | Understand retrograde motion | Système solaire |
-| Get an ordered synthesis of a chart | Analyse |
+| Read a chart step by step: personality traits, tensions, life themes | Analyse |
 | Know which planets stand out, and why | Dominantes |
 | Check how much the birth time matters; date the events | Évolution |
 | Compare the sky of another day with the birth chart | Time bar, mode "Transits" |
@@ -209,7 +209,7 @@ flowchart TD
 
 | ID | Rule |
 |---|---|
-| BIRTH-30 | Noon is used. Warnings appear in "Explorer en 3D" (steps 3 to 5), "Carte du ciel", "Analyse" (Ascendant, houses, hemispheres and rulerships not significant, Moon within ±6°) and "Dominantes". |
+| BIRTH-30 | Noon is used. Warnings appear in "Explorer en 3D" (steps 3 to 5), "Carte du ciel", "Analyse" (Moon within ±6°; each section says what it leaves out, ANA-22) and "Dominantes". |
 | BIRTH-31 | Angles and houses stay displayed for noon. |
 
 ## 5. Time bar
@@ -309,13 +309,37 @@ The bar ("Voyage dans le temps") sets the displayed moment. It is attached under
 
 | ID | Rule |
 |---|---|
-| CALC-30 | Figures are searched among the ten planets with the five major aspects and the quincunx, whatever aspects are ticked, with the current orb set and tolerance: grand trine, T-square, grand cross, yod, kite, mystic rectangle. A grand cross replaces the T-squares it contains, a kite the grand trine it contains. |
+| CALC-30 | Figures of the chart are searched among the ten planets with the five major aspects and the quincunx, whatever aspects are ticked, with the current orb set and tolerance: grand trine, T-square, grand cross, yod, kite, mystic rectangle. A grand cross replaces the T-squares it contains, a kite the grand trine it contains. |
 | CALC-31 | A stellium is three planets or more in one sign or in one house. |
 | CALC-32 | Balance of elements and modes: the ten planets, the Ascendant and the Midheaven, one point each. |
 | CALC-33 | Dignity of a planet, first match: domicile (modern or traditional ruler), exaltation, exile, fall. |
 | CALC-34 | Hemispheres are read on the ecliptic. East runs from the Midheaven to the Imum Coeli through the Ascendant. |
 | CALC-35 | Moon phase: eight phases of 45° from the elongation of the Moon to the Sun. |
 | CALC-36 | An element or a mode is a clear dominant when it holds at least two planets more than the next one, among the ten planets, Ascendant and Midheaven left out. |
+| CALC-37 | An element or a mode is weak when it holds one planet of the ten, or none. |
+
+### Guided reading
+
+Used by "Analyse" and by the field `reading` of the export. The thresholds are those of the
+[reading contract](../src/export/readingContract.fr.md).
+
+| ID | Rule |
+|---|---|
+| CALC-40 | Aspects of the reading: conjunction, opposition, trine, square, sextile and quincunx, whatever aspects are ticked, with the current orb set and tolerance. An aspect is "hors signe" when its signs are not at the distance that it implies. |
+| CALC-41 | Figures of the reading: those of CALC-30, searched among the ten planets and, when the birth time is known, the Ascendant and the Midheaven. The widest orb of a figure gives its strength (CALC-24). |
+| CALC-42 | A body is near an angle (Ascendant, Midheaven, Descendant, Imum Coeli) up to 8° before or after it. |
+| CALC-43 | The rank of a planet is robust when it moves by two places at most between the current profile and the shipped ones, and depends on the profile when it moves by four or more. |
+| CALC-44 | Roles of a planet: traditional ruler of the Ascendant, luminary of the sect, dispositor of the Sun or of the Moon, final dispositor (traditional rulers), near an angle, apex of a figure, aspect below 1° with a planet or an angle. |
+| CALC-45 | Tensions: oppositions, squares and quincunxes between planets or with an angle, except between Uranus, Neptune and Pluto. Score: 4 to 0 from "très fort" to "à relativiser"; +1 for each role of each pole (luminary, angle, traditional ruler of the Ascendant, robust planet of the first two ranks); -1 for a quincunx; -1 out of sign; never below 0. Order: score, then orb. |
+| CALC-46 | Counterweights of a tension. A mediator is in trine or sextile with both poles. A support is in trine or sextile below 3° with one pole: three at most for each pole. |
+| CALC-47 | Tense aspects of Chiron or of a calculated point are listed apart, without a score. |
+| CALC-48 | Tensions of the distribution: seven planets or more on one side of the horizon or of the meridian; both angles in one mode and both luminaries in another; Ascendant and Sun in elements of opposite polarity (fire and air, earth and water); planet near an angle, in a cadent house. |
+| CALC-49 | Factors that can give a trait: Sun, Moon, Mercury, Venus, Mars, Ascendant, traditional ruler of the Ascendant. |
+| CALC-50 | A trait names the quality of a planet, or of the sign of a stellium. It rests on one support or more: a figure that holds a factor; an aspect below 3° between a factor and another planet or an angle; a planet near an angle; a stellium by sign that holds a factor. Chiron and the calculated points give none. |
+| CALC-51 | Six traits at most, by the strength of their best support, then by their number of supports, then by orb. A stellium counts as "fort" from four planets, "notable" with three. |
+| CALC-52 | Links between two traits: the aspect between their planets, or between the factors that they mark, or two aspects that mark the same factor. One opposition, square or quincunx makes a contradiction; otherwise the two traits reinforce each other. An aspect makes one link; five links at most, tightest first. |
+| CALC-53 | Aspects of a theme: below 5°, with a planet or an angle, of the planets and angles that the theme reads. Conjunctions, trines and sextiles agree; oppositions, squares and quincunxes disagree. Four at most on each side. |
+| CALC-54 | Without a birth time, nothing uses the Ascendant, the Midheaven, the houses, the ruler of the Ascendant, the sect, the hemispheres, the ranks of the dominants or the Part of Fortune. |
 
 ## 7. Explorer en 3D
 
@@ -382,27 +406,55 @@ Goal: show that retrograde motion is an effect of perspective.
 
 ## 10. Analyse
 
-Goal: read the chart in the order of the [reading contract](../src/export/readingContract.fr.md): angles and ruler of the
-Ascendant, Sun and Moon, balances, planets, aspects and figures. The blocks appear in the order of this table.
+Goal: read the chart step by step in the order of the [reading contract](../src/export/readingContract.fr.md), from the
+facts to what they can say. Titles and their order are those of the contract.
+
+```mermaid
+flowchart LR
+    traits["Personnalité<br>traits and their links"] --> steps["Lecture en 8 étapes"] --> themes["Thématiques<br>12 life themes"]
+```
 
 | ID | Block | Content |
 |---|---|---|
 | ANA-01 | Notices | Chart recalculated for another moment; unknown birth time |
-| ANA-02 | Ascendant, Sun, Moon | Sign, position, house, keywords. A click selects the point and opens "Carte du ciel" with its detail card, even for a body hidden in "Réglages". |
-| ANA-03 | "Maître d’Ascendant" | Traditional ruler, its sign and house, then the modern ruler with its sign and house when it differs |
-| ANA-06 | "Phase de la Lune natale" | Drawing, name, elongation, illuminated share, meaning |
-| ANA-04 | "Éléments", "Modes" | For each group, the number of planets, then the count of CALC-32 in brackets; "Dominante nette" or "Aucune dominante nette" (CALC-36) |
+| ANA-12 | "Personnalité" | Open. The sentence that calls the traits a symbolic reading, then each trait (CALC-50): name, strength, side of the personality, resource, possible excess, facts it rests on. Then "Liens entre ces traits" (CALC-52). |
+| ANA-13 | "Lecture en 8 étapes" | Eight folded sections. The title and a one-line summary stay visible; the body opens on a sentence that says what the step looks for. |
+| ANA-14 | "Thématiques" | Twelve folded sections. The title and the question of the theme stay visible. |
+
+| Step | Content |
+|---|---|
+| "Étape 1 - Données et fiabilité" | Planets less than 1° from a cusp; Ascendant or Midheaven less than 3° from another sign, Moon less than 1°, or 6° without a birth time; Porphyry in place of the chosen houses; calculation settings |
+| "Étape 2 - Angles" | Ascendant and Midheaven (ANA-02), planets near an angle (CALC-42), aspects to the angles |
+| "Étape 3 - Maître du thème" | ANA-03 |
+| "Étape 4 - Trio de base" | Sun, Moon and Ascendant (ANA-02), aspect between Sun and Moon, sect, Moon phase (ANA-06) |
+| "Étape 5 - Répartitions" | ANA-04, ANA-05, stelliums (CALC-31) |
+| "Étape 6 - Dominantes" | For each planet: rank under the current profile, "robuste", "intermédiaire" or "dépend du profil" (CALC-43), roles (CALC-44) |
+| "Étape 7 - Planète par planète" | ANA-11, ANA-09, secondary points, figures (CALC-41), ANA-10 |
+| "Étape 8 - Synthèse" | "Ce qui revient": up to four planets with two reasons or more, a robust rank among the first three counting as one. "Ce qui se contredit": the traits that contradict each other, then the tensions of the distribution (CALC-48). |
+
+| ID | Element | Content |
+|---|---|---|
+| ANA-02 | Ascendant, Midheaven, Sun, Moon | Sign, position, house, keywords. A click selects the point and opens "Carte du ciel" with its detail card, even for a body hidden in "Réglages". |
+| ANA-03 | "Maître d’Ascendant" | Traditional ruler: sign, house, dignity, domain, aspects. Then the same for the modern ruler when it differs. |
+| ANA-04 | "Éléments", "Modes" | For each group, the number of planets, then the count of CALC-32 in brackets; "Dominante nette" or "Aucune dominante nette" (CALC-36); weak categories (CALC-37) |
 | ANA-05 | "Hémisphères" | Number of planets above and below the horizon, east and west |
-| ANA-08 | "Dignités" | Planets that have a dignity in their sign |
-| ANA-11 | "Lecture planète par planète" | One paragraph per planet, assembled from the keywords of planet, sign and house, with dignity and retrograde motion |
-| ANA-09 | "Aspects les plus serrés" | Aspects of the ticked types, tightest first, with their strength (CALC-24): eight between planets and angles, then, apart, four that involve Chiron, the North Node or Lilith. The Part of Fortune is left out. |
-| ANA-07 | "Figures et concentrations" | Figures and stelliums, or "Aucune figure majeure ni stellium." |
-| ANA-10 | "Maîtres des maisons" | For each house: sign of the cusp, modern ruler, where the ruler stands, domain |
+| ANA-06 | "Phase de la Lune natale" | Drawing, name, elongation, illuminated share, meaning |
+| ANA-09 | "Aspects les plus serrés" | Aspects of the reading (CALC-40), tightest first, with their strength (CALC-24): eight between planets and angles, then, apart, four that involve Chiron, the North Node or Lilith. The Part of Fortune is left out. |
+| ANA-10 | "Maîtres des maisons" | For each house: sign of the cusp, traditional ruler and where it stands, the same for the modern ruler when it differs, domain |
+| ANA-11 | Planets | One paragraph per planet, assembled from the keywords of planet, sign and house, with dignity and retrograde motion |
+
+The twelve themes, with the factors of the contract:
+
+| Theme | Content |
+|---|---|
+| The first eleven | "Facteurs": planets, angles, houses (domain, sign, rulers, planets and points in it), planets of an element. "Concordances" and "Discordances" (CALC-53). |
+| "Tensions et ressources" | The six heaviest tensions (CALC-45), with their poles in everyday words, the aspect, the roles of the poles, the figure and the counterweights (CALC-46). Then the tensions of the distribution and those of secondary points (CALC-47, CALC-48). |
 
 | ID | Rule |
 |---|---|
-| ANA-20 | The bodies hidden in "Réglages" still count in every block. |
-| ANA-21 | The texts are traditional keywords. The view states that they are not a personal interpretation and that astrology has no scientific validation. |
+| ANA-20 | The bodies hidden in "Réglages" and the aspects ticked there change nothing in this view. |
+| ANA-21 | The texts are traditional keywords and fixed sentences, assembled from the chart without AI. The view states that they are not a personal interpretation and that astrology has no scientific validation. |
+| ANA-22 | Without a birth time, every section stays. It says "Heure de naissance inconnue. Non interprété ici :", then what it leaves out (CALC-54). |
 
 ## 11. Dominantes
 
@@ -562,6 +614,7 @@ Dialog "Exporter le thème". Opening it stops playback; the content is frozen at
 | EXP-04 | JSON is identified by `format: "sky-chart-export"` and `version: 1`. Its fields are defined and commented in [`exportTypes.ts`](../src/export/exportTypes.ts). `prompt`, `dominance`, `moment` and `events` depend on the options. |
 | EXP-05 | Every export carries `notes`: the conventions needed to read its numbers. |
 | EXP-06 | The export declares a dominant element or mode only when it is clear (CALC-36). The Markdown export gives the count of the planets and the count of CALC-32. |
+| EXP-07 | `reading` carries the traits, their links, the tensions and the quincunxes of the reading (CALC-40 to CALC-52), as data and as sentences. The Markdown export has them under "Traits et tensions". `patterns` holds the figures of CALC-41. |
 
 ## 16. Cross-cutting rules
 
@@ -610,11 +663,11 @@ Paths are relative to [`src/`](../src) unless they start with `e2e/`.
 | NAV | `App.tsx` | `e2e/timebar.test.js`, `e2e/phone.test.js` |
 | BIRTH | `components/BirthDialog.tsx`, `components/PlaceSearch.tsx`, `state/birth.ts`, `state/legalTime.ts`, `astro/places.ts`, `astro/time.ts` | `state/state.test.ts`, `state/legalTime.test.ts`, `astro/places.test.ts`, `astro/time.test.ts`, `e2e/birthForm.test.js`, `e2e/siteComparison.test.js` |
 | TIME | `components/TimeBar.tsx`, `state/timeTravel.ts`, `state/useTimeTravel.ts` | `state/timeTravel.test.ts`, `e2e/timebar.test.js` |
-| CALC | `astro/chart.ts`, `astro/ephemeris.ts`, `astro/chiron.ts`, `astro/houses.ts`, `astro/orbs.ts`, `astro/aspects.ts`, `astro/analysis.ts`, `astro/zodiac.ts` | `astro/chart.test.ts`, `astro/ephemeris.test.ts`, `astro/chiron.test.ts`, `astro/houses.test.ts`, `astro/astrotheme.test.ts`, `astro/astrodienst.test.ts` |
+| CALC | `astro/chart.ts`, `astro/ephemeris.ts`, `astro/chiron.ts`, `astro/houses.ts`, `astro/orbs.ts`, `astro/aspects.ts`, `astro/analysis.ts`, `astro/zodiac.ts`, `reading/` | `astro/chart.test.ts`, `astro/ephemeris.test.ts`, `astro/chiron.test.ts`, `astro/houses.test.ts`, `astro/astrotheme.test.ts`, `astro/astrodienst.test.ts`, `reading/*.test.ts` |
 | SKY, CARD | `components/ExplorerView.tsx`, `components/SkyView.tsx`, `components/SceneLegend.tsx`, `components/BodyDetails.tsx`, `content/steps.ts`, `content/legend.ts`, `three/SkyScene.ts` | `content/steps.test.ts`, `content/legend.test.ts`, `content/colors.test.ts`, `three/*.test.ts`, `e2e/render.test.js` |
 | WHEEL | `components/ChartView.tsx`, `components/ChartWheel.tsx`, `components/Tables.tsx`, `wheel/layout.ts` | `wheel/layout.test.ts`, `format.test.ts`, `components/angles.test.ts` |
 | SOLAR | `components/SolarView.tsx`, `three/SolarScene.ts` | `content/legend.test.ts` |
-| ANA | `components/AnalysisView.tsx`, `astro/analysis.ts`, `content/meanings.ts` | `astro/chart.test.ts`, `components/AnalysisView.test.ts`, `e2e/views.test.js` |
+| ANA | `components/AnalysisView.tsx`, `components/AnalysisParts.tsx`, `components/ReadingSteps.tsx`, `components/ReadingThemes.tsx`, `reading/`, `content/reading.ts`, `content/meanings.ts` | `components/AnalysisView.test.ts`, `content/reading.test.ts`, `reading/*.test.ts`, `e2e/views.test.js` |
 | DOM | `components/Dominance*.tsx`, `components/DispositorGraph.tsx`, `dominance/`, `content/dominance.ts` | `dominance/*.test.ts`, `content/dominance.test.ts`, `astro/dignities.test.ts`, `e2e/views.test.js` |
 | EVO | `components/EvolutionView.tsx`, `astro/timeline.ts` | `astro/timeline.test.ts`, `e2e/views.test.js` |
 | LEARN | `components/LearnView.tsx`, `content/lessons.ts`, `content/meanings.ts` | `content/lessons.test.ts`, `content/meanings.test.ts` |
