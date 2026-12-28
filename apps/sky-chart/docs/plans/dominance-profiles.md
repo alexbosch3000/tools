@@ -222,11 +222,11 @@ Without these rules, more data gives the assistant more room to pick the ranking
 | The skill ignores `profiles` | No regression: it keeps using the ranks. Using the scores is a later change in its own repository |
 | Lot 1 changes the name of an imported profile that copies a preset's id | Intended: a result must not claim a method it does not follow |
 
-## Out of scope, seen during the analysis
+## Out of scope, examined afterwards
 
-In the traditional profile the dignities scale runs from -15 to 15. Uranus, Neptune and Pluto can be neither peregrine nor in
-fall there, so they start at 15 of the 30 points, while an undignified traditional planet loses 5 raw points. In the sample chart
-they get 17 of 30, more than any traditional planet. To examine separately: a fix changes scores, fixtures and the profile version.
+In the traditional profile Uranus, Neptune and Pluto start at 15 of the 30 parts of the dignities. In the sample chart they
+get 17, more than any traditional planet, which looked like a bias. Measured over 2,000 charts, it is not one: 13.4 parts on
+average against 13.1 for the seven traditional planets. The scores stay as they are; see section 8 of `docs/dominance.md`.
 
 ## Finish each lot
 

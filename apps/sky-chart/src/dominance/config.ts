@@ -116,7 +116,7 @@ const WORKING_HYPOTHESIS: DominanceConfig = {
   },
 }
 
-/** Essential and accidental dignities scored with William Lilly's points (Christian Astrology, 1647). */
+/** Essential and accidental dignities scored with part of William Lilly's points (Christian Astrology, 1647): see section 8 of docs/dominance.md. */
 const TRADITIONAL: DominanceConfig = {
   id: 'traditional',
   label: 'Traditionnel (points de Lilly)',

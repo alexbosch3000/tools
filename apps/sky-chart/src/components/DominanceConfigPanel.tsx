@@ -76,7 +76,7 @@ export function DominanceConfigPanel({ config, onChange, onToast }: Props) {
       </select>
       <p className="field__hint">Version {config.version}. Exemples de pondération, pas des méthodes officielles.</p>
       {(config.dignities.term !== 0 || config.dignities.triplicity !== 0) && (
-        <p className="field__hint">Termes égyptiens et triplicités de Dorothée de Sidon : Lilly, dont le profil traditionnel reprend les points, emploie d’autres tables.</p>
+        <p className="field__hint">Termes égyptiens et triplicités de Dorothée de Sidon : Lilly, dont le profil traditionnel reprend une partie des points, emploie d’autres tables. Ne sont pas comptées : la marche directe, la distance qui libère des rayons du Soleil, la position orientale ou occidentale.</p>
       )}
 
       <fieldset className="field">
