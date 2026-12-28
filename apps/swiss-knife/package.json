@@ -1,0 +1,25 @@
+{
+  "name": "swiss-knife",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Conversions, encodings and units for developers and ops, computed in the browser (static page).",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "scripts": {
+    "dev": "vite",
+    "lint": "tsc && tsc -p test",
+    "test": "node --test 'test/*.test.ts'",
+    "build": "tsc && vite build"
+  },
+  "dependencies": {
+    "smol-toml": "^1.9.1",
+    "yaml": "^2.9.1"
+  },
+  "devDependencies": {
+    "@types/node": "^26.0.0",
+    "typescript": "~5.9.3",
+    "vite": "^8.4.6"
+  }
+}

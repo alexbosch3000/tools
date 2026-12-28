@@ -25,6 +25,7 @@ How to find out who changed what, which code runs where, and what an app did wit
 | dupscan | One report row per file, with its hashes, match type and distance; the tool never changes a file | The reports in `DATA_DIR` |
 | sky-chart | Exports carry a format version and their reading conventions; a dominance profile is identified by a fingerprint | The files the user downloads |
 | my-todo-list | nothing on the server | The browser only |
+| swiss-knife | nothing: inputs are neither sent nor stored | Not applicable |
 
 ## Limits
 

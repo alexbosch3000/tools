@@ -1,0 +1,7 @@
+<!-- A red penknife with its blade open. -->
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <path d="M9 17V6c0-2 2-4 4-4v15z" fill="#8a949e" />
+  <rect x="3" y="16" width="26" height="12" rx="6" fill="#c3202f" />
+  <circle cx="11" cy="22" r="1.6" fill="#fff" />
+  <path d="M16 22h8" stroke="#fff" stroke-width="2" stroke-linecap="round" />
+</svg>

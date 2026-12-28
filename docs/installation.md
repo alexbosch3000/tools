@@ -43,6 +43,7 @@ An app that creates its first account on the first visit is set up from the loca
 |---|---|---|---|
 | my-todo-list | User interface | `8080` | [README, Installation](../apps/my-todo-list/README.md#installation) |
 | sky-chart | User interface, also on GitHub Pages | `8083` | [README, Installation](../apps/sky-chart/README.md#installation) |
+| swiss-knife | User interface | `8084` | [README, Installation](../apps/swiss-knife/README.md#installation) |
 | family-hub | Service | `8081` | [docs/installation.md](../apps/family-hub/docs/installation.md) |
 | voice-notes | Service, with a transcription engine | `8082` | [docs/installation.md](../apps/voice-notes/docs/installation.md) |
 | dupscan | Command-line tool, run on demand | none | [README, Installation](../apps/dupscan/README.md#installation) |

@@ -109,6 +109,7 @@ Reference implementation: [`apps/my-todo-list`](../../apps/my-todo-list).
 - Runtime image `nginxinc/nginx-unprivileged`, JSON access logs, `/healthz`, security headers including a Content Security Policy without `unsafe-inline` scripts.
 - `make build BASE_PATH=/sub/path/` builds the site for a sub-path (default `/`) into `dist/`. This is what makes the app deployable on GitHub Pages.
 - TypeScript variant (references: [`apps/sky-chart`](../../apps/sky-chart) and the `web/` interfaces): `tsconfig.json` with `strict` and `typescript-eslint` in the ESLint flat config; the npm scripts are `typecheck` (`tsc --noEmit`), `lint` (`npm run typecheck && eslint .`) and `build` (`tsc --noEmit && vite build`), so `make lint` and `make build` both fail on a type error. TypeScript stays on the 5.9 line in every app: Dependabot skips its major versions (see [ci-cd.md](ci-cd.md#workflows)).
+- Variant without an interface framework (reference: [`apps/swiss-knife`](../../apps/swiss-knife)), for a small page whose maintenance cost is mostly its dependencies: TypeScript and Vite only, 47 locked packages against 244 for the reference. `make lint` is `tsc` in `strict` mode, without ESLint; `make test` is `node --test` on the TypeScript sources, without Vitest. Tests live in `test/` with their own `tsconfig.json`, which keeps Node.js globals unknown to the browser code. CodeQL still covers the code. Choose the reference as soon as the interface has several screens or shared state.
 
 ### Java service (Spring Boot, Maven)
 

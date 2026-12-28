@@ -1,0 +1,26 @@
+# Runs swiss-knife on a Docker host such as a Synology NAS (Container Manager).
+# Setup: the Installation section of the app README; update and rollback: docs/deployment.md at the repository root.
+# Variables are read from .env, see .env.example.
+name: swiss-knife
+
+services:
+  swiss-knife:
+    image: ghcr.io/alexbosch3000/tools/swiss-knife:${IMAGE_TAG:-latest}
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-8084}:8080"
+    read_only: true
+    tmpfs:
+      - /tmp
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 128m
+    pids_limit: 100
+    # Keep the NAS volume from filling up: Docker does not rotate container logs by default.
+    logging:
+      driver: json-file
+      options:
+        max-size: 10m
+        max-file: "3"

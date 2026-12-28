@@ -1,0 +1,6 @@
+// Tests run on Node.js: same rules as the application, plus the Node.js types.
+{
+  "extends": "../tsconfig.json",
+  "compilerOptions": { "types": ["node"] },
+  "include": ["."]
+}
