@@ -24,7 +24,8 @@ export const READING_NOTES: readonly string[] = [
   'Les équilibres (éléments, modes) comptent les dix planètes plus l’Ascendant et le Milieu du Ciel, une fois chacun. La dominante ne compte que les dix planètes : elle est déclarée avec 2 planètes d’écart ou plus sur la catégorie suivante, sinon il n’y en a pas.',
   'Si l’heure de naissance est inconnue, midi est utilisé : l’Ascendant, les maisons et la Lune ne sont pas fiables.',
   'Les dominantes (`dominance`), quand elles sont présentes, classent les dix planètes selon un profil explicite (angularité, aspects, maîtrises, dignités, avec leurs poids) : chaque score se décompose en contributions datées de leur règle et des données utilisées ; `presetRanks` donne le rang sous chacun des profils fournis, `profiles` leurs scores, leurs parts, leurs paramètres et leurs dispositeurs, sans le détail des contributions. Le profil actif est un choix fait dans l’application, pas le plus juste. Les pondérations sont des hypothèses de travail, pas une mesure.',
-  'L’astrologie est une tradition symbolique sans validation scientifique ; les significations ne figurent pas dans ce fichier.',
+  '`reading` contient ce que l’application déduit du thème avec les règles du contrat de lecture : traits de personnalité, liens entre traits, tensions et contrepoids. Les aspects lus sont la conjonction, l’opposition, le trigone, le carré, le sextile et le quinconce, avec les orbes du réglage, quels que soient les aspects cochés. Le score d’une tension additionne la force de l’aspect (4 à 0) et les rôles de ses deux pôles (luminaire, angle, maître du thème, dominante robuste), moins 1 pour un quinconce et moins 1 hors signe.',
+  'L’astrologie est une tradition symbolique sans validation scientifique. Les mots de `reading` sont des mots-clés traditionnels ; les autres significations ne figurent pas dans ce fichier.',
 ]
 
 /**

@@ -1,15 +1,14 @@
 # sky-chart: guided personality reading and diagrams
 
-Plan of the remaining work, on hold since 28 December 2026. Checked against `main` at `98edaea`.
-Nothing below is implemented. Paths are relative to `apps/sky-chart/`; line numbers are left out: search for the names.
+Lots 1 and 2 are implemented, lot 3 is not. Paths are relative to `apps/sky-chart/`; line numbers are left out: search for the names.
 Identifiers such as `ANA-04` are the rules of the [functional specification](../functional-specification.md); "the
 contract" is [`src/export/readingContract.fr.md`](../../src/export/readingContract.fr.md).
 
-**To resume:** read this page, check that the facts still hold, then do one lot per pull request, starting with lot 1.
+**To resume:** read this page and sections 6 (guided reading) and 10 of the specification, then do lot 3 in its own pull request.
 
 ```mermaid
 flowchart LR
-    L1[Lot 1<br>Consistency and definitions] --> L2[Lot 2<br>Guided reading]
+    L1[Lot 1, done<br>Consistency and definitions] --> L2[Lot 2, done<br>Guided reading]
     L2 --> L3[Lot 3<br>Diagrams]
 ```
 
@@ -21,9 +20,9 @@ personality through astrology. Two requests of the owner:
 1. Find missing features and check the definitions against online sources.
 2. Explain personality themes with clear, short diagrams, without astrological drawings that the explanation does not need.
 
-## Facts established
+## Facts established before lot 1
 
-Measured on 10,000 simulated charts (1930 to 2020, latitudes -45 to 55, default settings), or read in the code. A sample of
+They describe `main` at `98edaea`; lots 1 and 2 changed what F1 to F9, F11, F12 and F14 describe. Measured on 10,000 simulated charts (1930 to 2020, latitudes -45 to 55, default settings), or read in the code. A sample of
 2,000 charts moves the percentages by one or two points.
 
 | # | Fact | Source |
@@ -71,12 +70,12 @@ Traps:
 
 Acceptance criteria:
 
-- [ ] Sample chart (Paris, 1 January 2000, 12:00): no clear dominant element (fire, earth and air have 3 planets each), fixed mode clear (5 against 3).
-- [ ] The main list of the tightest aspects never holds Chiron, a node or Lilith.
-- [ ] The words and limits of the strength grid are those of the contract: a test reads them from the file.
-- [ ] A kite and a mystic rectangle are found on synthetic charts, and shown and exported; the grand trine of the kite is not listed again.
-- [ ] Dominance scores and `src/dominance/fixtures` unchanged.
-- [ ] The skill's `validate_export.py` accepts the export, still in version 1.
+- [x] Sample chart (Paris, 1 January 2000, 12:00): no clear dominant element (fire, earth and air have 3 planets each), fixed mode clear (5 against 3).
+- [x] The main list of the tightest aspects never holds Chiron, a node or Lilith.
+- [x] The words and limits of the strength grid are those of the contract: a test reads them from the file.
+- [x] A kite and a mystic rectangle are found on synthetic charts, and shown and exported; the grand trine of the kite is not listed again.
+- [x] Dominance scores and `src/dominance/fixtures` unchanged.
+- [x] The skill's `validate_export.py` accepts the export, still in version 1.
 
 ## Lot 2 - Guided reading
 
@@ -91,9 +90,9 @@ Acceptance criteria:
 
 Acceptance criteria:
 
-- [ ] The titles and the order of the steps and of the themes are those of the contract: a test reads them from the file.
-- [ ] Sample chart: the tensions and the trait links are those of the skill's fact sheet, or the difference is a recorded decision.
-- [ ] Unknown birth time: no text interprets the Ascendant, the Midheaven, the houses or what depends on them, and each section concerned says so.
+- [x] The titles and the order of the steps and of the themes are those of the contract: a test reads them from the file.
+- [x] Sample chart: the tensions and the trait links are those of the skill's fact sheet, or the difference is a recorded decision.
+- [x] Unknown birth time: no text interprets the Ascendant, the Midheaven, the houses or what depends on them, and each section concerned says so.
 
 ## Lot 3 - Diagrams
 
@@ -120,3 +119,22 @@ Acceptance criteria:
 | Lot 2 | Where does the guided reading appear? | In Analyse, whose blocks go under the steps: one reading order (F6) and no eighth tab. |
 | Lot 2 | Do the figures of the reading include the Ascendant and the Midheaven (F12)? | Yes when the birth time is known, as the contract and the skill do. The dominance score keeps the 10 planets. |
 | Lot 2 | Which ruler do the themes use for a house (F5)? The contract only settles the Ascendant. | The traditional one, then the modern one when it differs, as for the Ascendant. |
+| Lot 2 | What does the view show first? | The personality traits, open, as the contract plans them before the steps. Steps and themes are folded, each with a summary or a question. The portrait and the main signatures need written prose: they stay the role of the skill. |
+| Lot 2 | How many traits does one planet give? | One, with every fact that supports it (`CALC-50`): the same word twice would read as two traits. |
+| Lot 2 | Are the tensions that share a pole merged, as the contract suggests? | No: one line for each aspect keeps its orb, its strength and its counterweights together. The assistant may merge them. |
+| Lot 2 | Where do the app and the fact sheet of the skill (0.8) differ? | See below. |
+
+### Comparison with the skill
+
+Sample chart: same tensions, scores, counterweights, tensions of the distribution and candidate aspects for the trait links.
+On 200 more simulated charts with a known birth time, exported and read by `derive_facts.py`, the only differences are these:
+
+| Difference | App | Skill | Reason |
+|---|---|---|---|
+| Two tensions of equal score whose orbs differ by less than 0.01° (once in 1,377) | Exact orb | Orb rounded to 0.01° | The app has the exact value |
+| Quincunx between an angle and Chiron or a calculated point | Left out | Derived | The orb set in use leaves these pairs out (section 6 of the specification) |
+| Figures that hold Chiron or a calculated point | Left out | Listed, with a mark | The contract gives them no trait and no conclusion of their own |
+| T-squares inside a grand cross | Left out | Listed | `CALC-30` |
+
+Without a birth time, the skill still counts the ruler of the Ascendant and the dominants in the scores; the app does not (`CALC-54`).
+The app does not derive the solar phase of a planet, nor its place in the sect.

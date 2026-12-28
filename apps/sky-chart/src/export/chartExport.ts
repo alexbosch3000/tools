@@ -12,10 +12,12 @@ import { DIGNITY_LABELS, MOON_PHASES, PATTERN_MEANINGS } from '../content/meanin
 import { formatLocal, formatLocalEvent, pointName } from '../format'
 import type { ZoneMode } from '../astro/time'
 import type { DominanceConfig } from '../dominance/config'
+import { readChart } from '../reading/reading'
 import type { BirthInput, ResolvedBirth } from '../state/birth'
 import { legalTimeNotice } from '../state/legalTime'
 import { buildDominanceExport } from './dominanceExport'
 import { EXPORT_FORMAT, EXPORT_VERSION, type ChartExport, type ExportAspect, type ExportPoint, type ExportPosition } from './exportTypes'
+import { buildReadingExport } from './readingExport'
 import { AI_PROMPT, READING_NOTES } from './readingNotes'
 
 export interface ExportInput {
@@ -32,8 +34,10 @@ export interface ExportInput {
   offsetAt?: (utcMs: number) => number
   generatedAt: Date
   withPrompt: boolean
-  /** Dominance profile to rank the natal planets with; the section is left out without one. */
-  dominance?: DominanceConfig | null
+  /** Dominance profile in use: the reading ranks the planets with it. */
+  profile: DominanceConfig
+  /** Adds the detail of the dominants under that profile. */
+  withDominance: boolean
 }
 
 const round = (value: number, digits: number) => Number(value.toFixed(digits))
@@ -139,6 +143,7 @@ const leaders = (groups: readonly Weighted<string>[]) => [clearLeader(groups)].f
 
 export function buildExport(input: ExportInput): ChartExport {
   const { birth, resolved, natal, settings, moment, events, generatedAt } = input
+  const reading = readChart(natal, { timeUnknown: birth.timeUnknown, profile: input.profile })
   const { elements, modalities } = balance(natal)
   const hemi = hemispheres(natal)
   const phase = moonPhase(natal)
@@ -197,7 +202,7 @@ export function buildExport(input: ExportInput): ChartExport {
     })),
     points: pointsOf(natal),
     aspects: aspectsOf(natal.aspects),
-    patterns: natal.patterns.map((p) => ({ type: p.type, name: PATTERN_MEANINGS[p.type].name, points: p.points })),
+    patterns: reading.facts.figures.map((f) => ({ type: f.type, name: PATTERN_MEANINGS[f.type].name, points: f.points, maxOrb: round(f.maxOrb, 4) })),
     stelliums: stelliums(natal).map((s) => ({
       by: s.by, where: s.by === 'sign' ? SIGNS[s.index].name : `maison ${s.index}`, members: s.members,
     })),
@@ -221,10 +226,11 @@ export function buildExport(input: ExportInput): ChartExport {
       rulerSign: SIGNS[natal.points[ascRuler].sign].id,
       rulerHouse: natal.points[ascRuler].house,
     },
+    reading: buildReadingExport(reading),
     notes: [...READING_NOTES],
   }
 
-  if (input.dominance) data.dominance = buildDominanceExport(natal, input.dominance, birth.timeUnknown)
+  if (input.withDominance) data.dominance = buildDominanceExport(natal, input.profile, birth.timeUnknown)
   if (moment) {
     data.moment = {
       utc: iso(moment.chart.utcMs),

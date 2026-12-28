@@ -71,7 +71,7 @@ export function ExportDialog({ build, name, localDate, momentLabel, dominanceLab
         </header>
         <p className="muted">
           Toutes les données utiles à une analyse : naissance, angles, maisons et maîtres, positions, aspects, figures, équilibres, phase lunaire,
-          dominantes, notes de lecture. Le fichier est produit dans votre navigateur ; il contient les données de naissance.
+          dominantes, traits et tensions, notes de lecture. Le fichier est produit dans votre navigateur ; il contient les données de naissance.
         </p>
 
         <fieldset className="settings__section">

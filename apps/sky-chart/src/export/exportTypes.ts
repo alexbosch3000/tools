@@ -3,6 +3,7 @@ import type { OrbSetId } from '../astro/orbs'
 import type { EventPrecision, SkyEvent } from '../astro/timeline'
 import type { DominanceConfig, Family } from '../dominance/config'
 import type { Evidence, RuleId } from '../dominance/contributions'
+import type { KeyRole, StructuralTension } from '../reading/tensions'
 
 export const EXPORT_FORMAT = 'sky-chart-export'
 export const EXPORT_VERSION = 1
@@ -131,6 +132,54 @@ export interface ExportDominance {
   warnings: string[]
 }
 
+export interface ExportFigure {
+  type: string
+  /** The apex comes first in a T-square, a yod and a kite. */
+  points: string[]
+  /** Widest orb between two points of the figure. */
+  maxOrb: number
+}
+
+/** An aspect that the reading uses, whatever aspects the settings tick. */
+export interface ExportReadingAspect {
+  a: string
+  b: string
+  aspect: string
+  aspectName: string
+  orb: number
+  /** The signs are not at the distance that the aspect implies. */
+  outOfSign: boolean
+  /** The aspect, its orb and its strength in words. */
+  text: string
+}
+
+/** What the application derives from the chart with the rules of the reading contract. */
+export interface ExportReading {
+  quincunxes: ExportReadingAspect[]
+  /** Best supported first. `quality` is the planet that names the trait, or `sign0` to `sign11` for a stellium. */
+  traits: { name: string; quality: string; areas: string; resource: string; excess: string; strength: string; supports: string[] }[]
+  traitLinks: { kind: 'contradiction' | 'reinforcement'; traits: [string, string]; aspects: ExportReadingAspect[]; figure: ExportFigure | null; text: string }[]
+  /** Aspects between Sun, Moon, Mercury, Venus, Mars, the Ascendant and its ruler: what can link two traits. */
+  factorAspects: ExportReadingAspect[]
+  /** Tense aspects between planets or with an angle, the heaviest first. */
+  tensions: (ExportReadingAspect & {
+    score: number
+    /** What the two ends stand for, in everyday words. */
+    poles: string
+    roles: Record<string, KeyRole[]>
+    rolesText: string
+    figures: ExportFigure[]
+    /** Bodies in trine or sextile with both ends. */
+    mediators: string[]
+    /** Strong trines and sextiles of one end. */
+    supports: ExportReadingAspect[]
+    counterweights: string
+  })[]
+  /** Tense aspects of Chiron or a calculated point. */
+  secondaryTensions: ExportReadingAspect[]
+  structuralTensions: { kind: StructuralTension['kind']; text: string }[]
+}
+
 export interface ChartExport {
   format: typeof EXPORT_FORMAT
   version: typeof EXPORT_VERSION
@@ -170,7 +219,8 @@ export interface ChartExport {
   }[]
   points: ExportPoint[]
   aspects: ExportAspect[]
-  patterns: { type: string; name: string; points: string[] }[]
+  /** Figures between the planets, and the Ascendant and Midheaven when the birth time is known. */
+  patterns: (ExportFigure & { name: string })[]
   stelliums: { by: 'sign' | 'house'; where: string; members: string[] }[]
   balance: {
     /** Members and counts include the Ascendant and the Midheaven (`asc`, `mc`). */
@@ -184,6 +234,7 @@ export interface ChartExport {
   }
   moonPhase: { name: string; elongation: number; illumination: number; waxing: boolean }
   ascendantRuler: { sign: string; ruler: string; traditionalRuler: string; rulerSign: string; rulerHouse: number }
+  reading: ExportReading
   dominance?: ExportDominance
   moment?: ExportMoment
   events?: ExportEvent[]

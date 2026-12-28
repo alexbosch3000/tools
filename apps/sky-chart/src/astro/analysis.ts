@@ -40,6 +40,12 @@ export function clearLeader<K extends string>(groups: readonly Weighted<K>[]): K
   return planetCount(first) - planetCount(second) >= CLEAR_LEAD ? first.key : null
 }
 
+/** A group with this number of planets or less is weak. */
+const WEAK_COUNT = 1
+
+export const weakGroups = <K extends string>(groups: readonly Weighted<K>[]): K[] =>
+  groups.filter((group) => planetCount(group) <= WEAK_COUNT).map((group) => group.key)
+
 /**
  * Planets on each side of the horizon and of the meridian, read on the ecliptic like the houses: a planet of
  * high latitude close to the horizon can have an altitude of the opposite sign.

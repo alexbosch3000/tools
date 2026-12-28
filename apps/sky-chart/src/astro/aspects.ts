@@ -30,6 +30,9 @@ export type Strength = keyof typeof STRENGTH_LIMITS
 export const strengthOf = (orb: number): Strength =>
   (Object.keys(STRENGTH_LIMITS) as Strength[]).find((strength) => orb < STRENGTH_LIMITS[strength])!
 
+/** Aspects that figures and readings use, whatever aspects the settings tick. */
+export const READING_ASPECTS: readonly AspectId[] = ['conjunction', 'opposition', 'trine', 'square', 'sextile', 'quincunx']
+
 export interface AspectOptions {
   aspects: readonly AspectId[]
   orbSet: OrbSetId

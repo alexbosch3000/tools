@@ -6,8 +6,9 @@ import reference from '../astro/fixtures/swisseph.json'
 import { nearestCusp } from '../astro/houses'
 import { findEvents } from '../astro/timeline'
 import { BODIES, BODY_IDS, PLANET_IDS } from '../astro/zodiac'
-import { configFingerprint, DEFAULT_CONFIG, parseDominanceConfig, PRESETS, presetById, toConfigFile } from '../dominance/config'
+import { configFingerprint, DEFAULT_CONFIG, parseDominanceConfig, PRESETS, presetById, toConfigFile, type DominanceConfig } from '../dominance/config'
 import { computeDominance, ranksOf } from '../dominance/engine'
+import { quietChart, simulatedCharts } from '../reading/fixtures/charts'
 import { EXAMPLE_BIRTH, resolveBirth, type BirthInput } from '../state/birth'
 import { buildExport, type ExportInput } from './chartExport'
 import { AI_PROMPT, READING_CONTRACT, READING_NOTES } from './readingNotes'
@@ -19,7 +20,7 @@ const generatedAt = new Date('2026-12-13T10:00:00Z')
 
 const input = (patch: Partial<ExportInput> = {}): ExportInput => ({
   birth: EXAMPLE_BIRTH, resolved, natal, settings: DEFAULT_SETTINGS, bodies: BODY_IDS.filter((id) => id !== 'fortune'),
-  generatedAt, withPrompt: false, ...patch,
+  generatedAt, withPrompt: false, profile: DEFAULT_CONFIG, withDominance: false, ...patch,
 })
 
 describe('buildExport', () => {
@@ -107,8 +108,58 @@ describe('buildExport', () => {
   })
 
   it('exports a kite and a mystic rectangle', () => {
-    const patterns = [{ type: 'kite' as const, points: ['sun', 'moon', 'mars', 'venus'] }, { type: 'mysticRectangle' as const, points: ['sun', 'moon', 'mars', 'venus'] }]
-    expect(buildExport(input({ natal: { ...natal, patterns } })).patterns.map((p) => p.name)).toEqual(['Cerf-volant', 'Rectangle mystique'])
+    const figures = (longitudes: Parameters<typeof quietChart>[0]) => buildExport(input({ natal: quietChart(longitudes) })).patterns.map((p) => p.name)
+    expect(figures({ sun: 0, moon: 120, mars: 240, venus: 180 })).toEqual(['Cerf-volant'])
+    expect(figures({ sun: 0, moon: 60, mars: 180, venus: 240 })).toEqual(['Rectangle mystique'])
+  })
+
+  it('counts the Ascendant and the Midheaven in the figures when the birth time is known', () => {
+    const chart = quietChart({ sun: 10, saturn: 190, asc: 100 })
+    expect(buildExport(input({ natal: chart })).patterns).toMatchObject([{ type: 'tSquare', points: ['asc', 'sun', 'saturn'], maxOrb: 0 }])
+    expect(buildExport(input({ natal: chart, birth: { ...EXAMPLE_BIRTH, timeUnknown: true } })).patterns).toEqual([])
+  })
+
+  describe('reading', () => {
+    const { reading } = data
+
+    it('gives the traits with their words and what they rest on', () => {
+      expect(reading.traits.map((t) => t.name)).toEqual(['Rigueur', 'Initiative', 'Confiance', 'Idéalisme', 'Sensibilité', 'Indépendance'])
+      expect(reading.traits[0]).toEqual({
+        name: 'Rigueur', quality: 'saturn', areas: 'l’affirmation de soi et les émotions', resource: 'constance, sens des responsabilités',
+        excess: 'rigidité, dureté envers soi', strength: 'très fort', supports: ['Soleil trigone Saturne, 0,07°', 'Lune opposition Saturne, 2,43°'],
+      })
+    })
+
+    it('gives the links between traits and the aspects that can make one', () => {
+      expect(reading.traitLinks[0]).toMatchObject({ kind: 'contradiction', traits: ['Sensibilité', 'Indépendance'], figure: { type: 'tSquare', points: ['uranus', 'moon', 'saturn'] } })
+      expect(reading.traitLinks[2]).toMatchObject({ kind: 'reinforcement', traits: ['Initiative', 'Confiance'], figure: null })
+      expect(reading.factorAspects).toHaveLength(6)
+    })
+
+    it('gives the tensions with the score, the roles and the counterweights', () => {
+      expect(reading.tensions.map((t) => [t.a, t.aspect, t.b, t.score])).toEqual([
+        ['moon', 'opposition', 'saturn', 5], ['moon', 'square', 'uranus', 4], ['saturn', 'quincunx', 'pluto', 3], ['saturn', 'square', 'uranus', 3], ['venus', 'square', 'mars', 1],
+      ])
+      expect(reading.tensions[0]).toMatchObject({ roles: { moon: ['luminary'], saturn: ['dominant'] }, mediators: ['sun'], supports: [], outOfSign: false })
+      expect(reading.secondaryTensions).toHaveLength(3)
+      expect(reading.structuralTensions.map((t) => t.kind)).toEqual(['horizon', 'meridian'])
+    })
+
+    it('gives the quincunxes that it reads, which the list of aspects follows the settings for', () => {
+      expect(data.aspects.some((a) => a.aspect === 'quincunx')).toBe(false)
+      expect(reading.quincunxes.map((q) => q.text)).toEqual(['Saturne quinconce Pluton, 1,06° (fort)', 'Saturne quinconce Chiron, 1,22° (fort)'])
+    })
+
+    it('does not change with the aspects that the settings tick', () => {
+      const settings = { ...DEFAULT_SETTINGS, aspects: [] }
+      expect(buildExport(input({ settings, natal: computeChart(resolved.utcMs, place, settings) })).reading).toEqual(reading)
+    })
+
+    it('ranks with the profile in use, whether or not the dominants are exported', () => {
+      expect(buildExport(input({ withDominance: true })).reading).toEqual(reading)
+      const scores = (chart: typeof natal, profile: DominanceConfig) => buildExport(input({ natal: chart, profile })).reading.tensions.map((t) => t.score)
+      expect(simulatedCharts(20).some((chart) => `${scores(chart, PRESETS[0])}` !== `${scores(chart, PRESETS[2])}`)).toBe(true)
+    })
   })
 
   it('records the sect, the Moon phase and the ruler of the Ascendant', () => {
@@ -188,7 +239,7 @@ describe('buildExport options', () => {
   })
 
   describe('dominants', () => {
-    const data = buildExport(input({ dominance: DEFAULT_CONFIG }))
+    const data = buildExport(input({ profile: DEFAULT_CONFIG, withDominance: true }))
     const dominance = data.dominance!
     const result = computeDominance(natal, DEFAULT_CONFIG)
 
@@ -243,13 +294,13 @@ describe('buildExport options', () => {
     it('gives the same profiles whatever the active one, customized included', () => {
       const custom = { ...DEFAULT_CONFIG, id: 'custom', label: 'Personnalisé', weights: { ...DEFAULT_CONFIG.weights, aspects: 80 } }
       for (const active of [...PRESETS, custom]) {
-        expect(buildExport(input({ dominance: active })).dominance!.profiles, active.id).toEqual(dominance.profiles)
+        expect(buildExport(input({ profile: active, withDominance: true })).dominance!.profiles, active.id).toEqual(dominance.profiles)
       }
     })
 
     it('compares the ranks with the active profile too, absent from the shipped ones when customized', () => {
       const custom = { ...DEFAULT_CONFIG, id: 'custom', label: 'Personnalisé' }
-      const exported = buildExport(input({ dominance: custom })).dominance!
+      const exported = buildExport(input({ profile: custom, withDominance: true })).dominance!
       expect(Object.keys(exported.planets[0].presetRanks)).not.toContain(exported.methodology.id)
       const rule = READING_CONTRACT.split('\n- **Planète dominante** : ')[1].split('\n')[0]
       expect(rule).toMatch(/^compare ses rangs selon les profils fournis et selon le profil actif\./)
@@ -266,7 +317,7 @@ describe('buildExport options', () => {
     })
 
     it('warns when the birth time is unknown', () => {
-      const unknown = buildExport(input({ birth: { ...EXAMPLE_BIRTH, timeUnknown: true }, dominance: DEFAULT_CONFIG }))
+      const unknown = buildExport(input({ birth: { ...EXAMPLE_BIRTH, timeUnknown: true }, withDominance: true }))
       expect(unknown.dominance!.warnings.join(' ')).toMatch(/Heure de naissance inconnue/)
       expect(dominance.warnings.join(' ')).not.toMatch(/Heure de naissance inconnue/)
     })

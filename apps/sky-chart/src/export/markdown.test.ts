@@ -13,7 +13,7 @@ const place = { lat: EXAMPLE_BIRTH.lat, lon: EXAMPLE_BIRTH.lon }
 const natal = computeChart(resolved.utcMs, place, DEFAULT_SETTINGS)
 const base: ExportInput = {
   birth: EXAMPLE_BIRTH, resolved, natal, settings: DEFAULT_SETTINGS, bodies: [...BODY_IDS], generatedAt: new Date('2026-12-13T10:00:00Z'), withPrompt: false,
-  dominance: DEFAULT_CONFIG,
+  profile: DEFAULT_CONFIG, withDominance: true,
 }
 const markdown = toMarkdown(buildExport(base))
 
@@ -32,7 +32,7 @@ describe('escapeCell', () => {
 describe('toMarkdown', () => {
   it('has a title and every section of the chart', () => {
     expect(markdown).toMatch(/^# Thème natal : Exemple$/m)
-    for (const title of ['Naissance', 'Réglages de calcul', 'Angles', 'Maisons', 'Astres et points', 'Figures et concentrations', 'Équilibres', 'Lune', 'Maître d’Ascendant', 'Dominantes planétaires', 'Notes de lecture']) {
+    for (const title of ['Naissance', 'Réglages de calcul', 'Angles', 'Maisons', 'Astres et points', 'Figures et concentrations', 'Équilibres', 'Lune', 'Maître d’Ascendant', 'Dominantes planétaires', 'Traits et tensions', 'Notes de lecture']) {
       expect(markdown, title).toContain(`## ${title}\n`)
     }
     expect(markdown).toMatch(/^## Aspects/m)
@@ -101,7 +101,7 @@ describe('toMarkdown', () => {
   describe('analysis prompt', () => {
     const cases: [string, Partial<ExportInput>][] = [
       ['a full export', {}],
-      ['an export without dominants', { dominance: null }],
+      ['an export without dominants', { withDominance: false }],
       ['an unknown birth time', { birth: { ...EXAMPLE_BIRTH, timeUnknown: true } }],
     ]
 
@@ -120,7 +120,7 @@ describe('toMarkdown', () => {
     it('names sections that exist in the export', () => {
       const text = toMarkdown(buildExport({ ...base, withPrompt: true, moment: { chart: natal, offsetMinutes: 60 }, events: [] }))
       const headings = text.split('\n').filter((line) => /^###? /.test(line)).map((line) => line.replace(/^#+ /, ''))
-      const titles = ['Données', 'Équilibres', 'Figures et concentrations', 'Dominantes planétaires', 'Barème du profil', 'Scores selon chaque profil', 'Conventions de chaque profil', 'Moment affiché (transits)', 'Événements']
+      const titles = ['Données', 'Équilibres', 'Figures et concentrations', 'Dominantes planétaires', 'Barème du profil', 'Scores selon chaque profil', 'Conventions de chaque profil', 'Traits et tensions', 'Moment affiché (transits)', 'Événements']
       for (const title of titles) {
         expect(AI_PROMPT, title).toContain(`« ${title} »`)
         expect(headings).toContain(title)
@@ -134,6 +134,23 @@ describe('toMarkdown', () => {
     const text = toMarkdown(buildExport({ ...base, moment: { chart, offsetMinutes: 60 } }))
     expect(text).toContain('## Moment affiché (transits)')
     expect(text).toContain('maisons du thème natal')
+  })
+
+  it('gives the traits, their links and the tensions that the prompt refers to', () => {
+    const section = markdown.split('## Traits et tensions\n')[1].split('\n## ')[0]
+    expect(section).toContain('| Rigueur | l’affirmation de soi et les émotions | constance, sens des responsabilités |')
+    expect(section).toContain('| Initiative / Confiance | renforcement | Mars sextile Jupiter, 2,68° (fort) |')
+    expect(section).toContain('| Besoins émotionnels / limites | Lune opposition Saturne, 2,43° (fort) | Lune : luminaire ; Saturne : dominante robuste | Carré en T (Uranus, Lune, Saturne) | Médiateur : Soleil')
+    expect(section).toContain('- Saturne quinconce Pluton, 1,06° (fort)')
+    expect(section).not.toContain('Heure de naissance inconnue')
+  })
+
+  it('says what the traits and tensions leave out without a birth time', () => {
+    const text = toMarkdown(buildExport({ ...base, birth: { ...EXAMPLE_BIRTH, timeUnknown: true } }))
+    const section = text.split('## Traits et tensions\n')[1].split('\n## ')[0]
+    const [notice, ...rest] = section.split('\n### ')
+    expect(notice).toContain('> Heure de naissance inconnue. Non interprété ici : l’Ascendant, le Milieu du Ciel, le maître du thème')
+    expect(rest.join('\n')).not.toMatch(/Ascendant|Milieu du Ciel|maître|dominante|horizon|Fortune/)
   })
 
   it('ranks the dominant planets with the profile, its fingerprint and the ranks under every profile', () => {
@@ -176,7 +193,7 @@ describe('toMarkdown', () => {
     })
 
     it.each(PRESETS)('lists the dispositors of both rulership systems once, the active one first: $label', (dominance) => {
-      const titles = toMarkdown(buildExport({ ...base, dominance })).match(/^### Dispositeurs .*$/gm)
+      const titles = toMarkdown(buildExport({ ...base, profile: dominance })).match(/^### Dispositeurs .*$/gm)
       const both = ['### Dispositeurs (maîtrises traditionnelles)', '### Dispositeurs (maîtrises modernes)']
       expect(titles).toEqual(dominance.rulershipSystem === 'modern' ? both.reverse() : both)
     })
@@ -189,7 +206,7 @@ describe('toMarkdown', () => {
     }
 
     it.each(PRESETS)('gives what it takes to find every part again from the points: $label', (preset) => {
-      const data = buildExport({ ...base, dominance: preset })
+      const data = buildExport({ ...base, profile: preset })
       const rows = scaleOf(toMarkdown(data))
       for (const planet of data.dominance!.planets) {
         FAMILIES.forEach((family, i) => {
@@ -204,7 +221,7 @@ describe('toMarkdown', () => {
     it('lists the orbs of the profile, whatever the orbs of the display', () => {
       const settings = { ...DEFAULT_SETTINGS, orbFactor: 1.3 }
       const wide = computeChart(resolved.utcMs, place, settings)
-      const rows = scaleOf(toMarkdown(buildExport({ ...base, settings, natal: wide, dominance: PRESETS[1] })))
+      const rows = scaleOf(toMarkdown(buildExport({ ...base, settings, natal: wide, profile: PRESETS[1] })))
       expect(rows).toEqual([
         ['Angularité', '30', '0', '15', '10° autour de chaque angle', 'linéaire'],
         ['Aspects', '15', '0', '3', 'Conjonction 8°, Opposition 8°, Trigone 7°, Carré 7°, Sextile 5°', 'linéaire'],
@@ -215,7 +232,7 @@ describe('toMarkdown', () => {
 
     it('says when a profile keeps its points up to the orb or counts no aspect', () => {
       const dominance = { ...DEFAULT_CONFIG, aspects: { ...DEFAULT_CONFIG.aspects, decay: 'step' as const, types: { trine: { orb: 0, weight: 1 } } } }
-      expect(scaleOf(toMarkdown(buildExport({ ...base, dominance })))[1].slice(4)).toEqual(['aucun aspect compté', 'aucune'])
+      expect(scaleOf(toMarkdown(buildExport({ ...base, profile: dominance })))[1].slice(4)).toEqual(['aucun aspect compté', 'aucune'])
     })
   })
 
@@ -228,7 +245,7 @@ describe('toMarkdown', () => {
   })
 
   it('leaves the dominants out when no profile is given', () => {
-    expect(toMarkdown(buildExport({ ...base, dominance: null }))).not.toContain('Dominantes planétaires')
+    expect(toMarkdown(buildExport({ ...base, withDominance: false }))).not.toContain('Dominantes planétaires')
   })
 
   it('says when the birth time is unknown', () => {

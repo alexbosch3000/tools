@@ -29,7 +29,7 @@ const TABS: readonly { id: ViewId; label: string; hint: string }[] = [
   { id: 'explorer', label: 'Explorer en 3D', hint: 'Construire le thème pas à pas sur la sphère céleste' },
   { id: 'chart', label: 'Carte du ciel', hint: 'Roue, positions, maisons et aspects' },
   { id: 'solar', label: 'Système solaire', hint: 'Vue héliocentrique et rétrogradations' },
-  { id: 'analysis', label: 'Analyse', hint: 'Synthèse : trio, équilibres, figures, maîtrises' },
+  { id: 'analysis', label: 'Analyse', hint: 'Lecture guidée : personnalité, huit étapes, douze thématiques' },
   { id: 'dominance', label: 'Dominantes', hint: 'Planètes dominantes : critères pondérés, réglables et justifiés' },
   { id: 'evolution', label: 'Évolution', hint: 'Sensibilité à l’heure, éphémérides, événements' },
   { id: 'learn', label: 'Apprendre', hint: 'Cours de A à Z et glossaire' },
@@ -172,7 +172,7 @@ export function App() {
       : undefined
     return buildExport({
       birth, resolved, natal, settings, bodies: prefs.bodies, moment, events, offsetAt, generatedAt: new Date(), withPrompt: options.withPrompt,
-      dominance: options.withDominance ? prefs.dominance.config : null,
+      profile: prefs.dominance.config, withDominance: options.withDominance,
     })
   }
   const saveCurrent = () => setSaved((list) => [...list, { id: newChartId(), birth }])
@@ -245,7 +245,10 @@ export function App() {
         )}
         {view === 'solar' && <SolarView chart={moving} bodies={bodies} selected={selected} timeBar={timeBar} />}
         {view === 'analysis' && (
-          <AnalysisView chart={wheelChart} timeUnknown={birth.timeUnknown} momentLabel={analysisMoment} onSelect={(id) => { setSelected(id); navigate('chart') }} />
+          <AnalysisView
+            chart={wheelChart} timeUnknown={birth.timeUnknown} profile={prefs.dominance.config} momentLabel={analysisMoment}
+            onSelect={(id) => { setSelected(id); navigate('chart') }}
+          />
         )}
         {view === 'dominance' && (
           <DominanceView
