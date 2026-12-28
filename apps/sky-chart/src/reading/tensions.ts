@@ -39,13 +39,13 @@ const HARMONIOUS = ['trine', 'sextile']
 export const isTense = (aspect: ReadingAspect) => TENSE.includes(aspect.type)
 export const isHarmonious = (aspect: ReadingAspect) => HARMONIOUS.includes(aspect.type)
 
-const STRENGTH_POINTS: Readonly<Record<Strength, number>> = { veryStrong: 4, strong: 3, notable: 2, secondary: 1, loose: 0 }
+export const STRENGTH_POINTS: Readonly<Record<Strength, number>> = { veryStrong: 4, strong: 3, notable: 2, secondary: 1, loose: 0 }
 /** Aspects between these planets are shared by everyone born within a few years. */
 const GENERATIONAL = ['uranus', 'neptune', 'pluto']
 const TOP_RANKS = 2
 const MAX_SUPPORTS = 3
 /** Planets of ten on one side of the horizon or of the meridian that make an imbalance. */
-const IMBALANCE = 7
+export const IMBALANCE = 7
 
 function keyRoles(id: string, { chartRuler, ranking }: Facts): KeyRole[] {
   const standing = ranking.find((s) => s.id === id)

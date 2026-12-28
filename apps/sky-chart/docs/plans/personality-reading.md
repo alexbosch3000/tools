@@ -1,15 +1,15 @@
 # sky-chart: guided personality reading and diagrams
 
-Lots 1 and 2 are implemented, lot 3 is not. Paths are relative to `apps/sky-chart/`; line numbers are left out: search for the names.
+The three lots are implemented. Paths are relative to `apps/sky-chart/`; line numbers are left out: search for the names.
 Identifiers such as `ANA-04` are the rules of the [functional specification](../functional-specification.md); "the
 contract" is [`src/export/readingContract.fr.md`](../../src/export/readingContract.fr.md).
 
-**To resume:** read this page and sections 6 (guided reading) and 10 of the specification, then do lot 3 in its own pull request.
+**Left to do, in the repository of the skill:** make `natal-chart-reading` read the tensions and traits of the export (`EXP-07`) in place of its own derivation.
 
 ```mermaid
 flowchart LR
     L1[Lot 1, done<br>Consistency and definitions] --> L2[Lot 2, done<br>Guided reading]
-    L2 --> L3[Lot 3<br>Diagrams]
+    L2 --> L3[Lot 3, done<br>Diagrams]
 ```
 
 ## Goal
@@ -22,7 +22,7 @@ personality through astrology. Two requests of the owner:
 
 ## Facts established before lot 1
 
-They describe `main` at `98edaea`; lots 1 and 2 changed what F1 to F9, F11, F12 and F14 describe. Measured on 10,000 simulated charts (1930 to 2020, latitudes -45 to 55, default settings), or read in the code. A sample of
+They describe `main` at `98edaea`; the lots changed what F1 to F9, F11, F12 and F14 describe. Measured on 10,000 simulated charts (1930 to 2020, latitudes -45 to 55, default settings), or read in the code. A sample of
 2,000 charts moves the percentages by one or two points.
 
 | # | Fact | Source |
@@ -107,9 +107,9 @@ Everyday words first, the astrological support on demand; no wheel, no glyph alo
 
 Acceptance criteria:
 
-- [ ] Each diagram is readable on a screen of 320 px (`ENV-02`).
-- [ ] A screen reader gets the same information as text.
-- [ ] No glyph appears without the name it stands for.
+- [x] Each diagram is readable on a screen of 320 px (`ENV-02`).
+- [x] A screen reader gets the same information as text.
+- [x] No glyph appears without the name it stands for.
 
 ## Decisions
 
@@ -123,6 +123,10 @@ Acceptance criteria:
 | Lot 2 | How many traits does one planet give? | One, with every fact that supports it (`CALC-50`): the same word twice would read as two traits. |
 | Lot 2 | Are the tensions that share a pole merged, as the contract suggests? | No: one line for each aspect keeps its orb, its strength and its counterweights together. The assistant may merge them. |
 | Lot 2 | Where do the app and the fact sheet of the skill (0.8) differ? | See below. |
+| Lot 3 | Where does each diagram go? | Where its question is asked, once: the map under the traits, the profile in step 5 in place of the bars with glyphs, the cards and the balances in the themes. |
+| Lot 3 | How does the astrology stay on demand? | "Voir l’appui astrologique", folded, under each diagram (`ANA-26`). The traits keep their facts in view: the contract asks each one to cite them. |
+| Lot 3 | How does a screen reader read the map? | It reads the numbered list beside it (`ANA-27`): a description of the drawing would say the same twice. |
+| Lot 3 | Does the profile keep both counts, which the contract asks for? | Yes, at the end of each bar. The hemispheres hold planets only: one count. |
 
 ### Comparison with the skill
 

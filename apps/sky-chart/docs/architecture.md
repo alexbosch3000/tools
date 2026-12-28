@@ -35,7 +35,7 @@ Non-goals: sidereal zodiac, asteroids other than Chiron, predictions presented a
 | Explorer en 3D | Six construction steps on the celestial sphere (Three.js) next to the wheel; legend and layer switches |
 | Carte du ciel | Wheel (SVG), positions, angles and cusps, aspect grid; bi-wheel in transit mode |
 | Système solaire | Heliocentric view with orbits, the Moon's orbit, the zodiac ring and lines of sight (retrograde motion) |
-| Analyse | Guided reading in the order of the reading contract: personality traits and their links, eight steps, twelve life themes |
+| Analyse | Guided reading in the order of the reading contract: personality traits and their links, eight steps, twelve life themes, with diagrams in everyday words |
 | Dominantes | Planets ranked by a configurable profile: stacked bars, contributions of the selected planet, angle orbs on the wheel, dispositor graph, comparison with another profile |
 | Évolution | Birth-time sensitivity, longitudes over time, dated events |
 | Apprendre | Course, glossary, precision and limits |
@@ -44,7 +44,7 @@ Non-goals: sidereal zodiac, asteroids other than Chiron, predictions presented a
 |---|---|---|
 | `src/astro` | Pure computation: ephemeris, Chiron (interpolated JPL Horizons table in `astro/data`), sidereal time and houses, aspects and figures, analysis, time zones, places, timeline events | `astronomy-engine` only |
 | `src/dominance` | Pure dominance engine: profiles and their validation, the four scoring families, dispositors, ranking, layout of the dispositor graph, comparison of two results ([dominance.md](dominance.md)) | `astro` |
-| `src/reading` | Pure reading of a chart, as data without words: aspects and figures that count, ranks and roles, tensions with their counterweights, traits and their links, life themes | `astro`, `dominance` |
+| `src/reading` | Pure reading of a chart, as data without words: aspects and figures that count, ranks and roles, tendencies, tensions with their counterweights, traits, their links and the layout of their map, life themes | `astro`, `dominance` |
 | `src/state` | Birth input and validation, browser persistence, share link, time-travel model and its one React hook | `astro`, `dominance/config` |
 | `src/content` | French texts (meanings, lessons, glossary, explanations of the dominance rules, sentences of the guided reading), the 3D legend and the step explanations built from it, colour names | `astro`, `dominance` (types), `reading`, `format`, `state` (types), `three/sceneAspects` |
 | `src/export` | The export data set, its dominance and reading sections, its Markdown writer, the AI prompt, file names | `astro`, `dominance`, `reading`, `content`, `state`, `format` |
@@ -72,7 +72,7 @@ flowchart TB
             state[state: birth, storage, time travel model]
             content[content: meanings, lessons, legend, steps]
             dom[dominance: profiles, scoring, dispositors]
-            read[reading: facts, tensions, traits, themes]
+            read[reading: facts, tendencies, tensions, traits, themes]
             exp[export: data set, Markdown, file names]
             geo[three/geometry, sceneAspects]
             wheel[wheel layout]
@@ -163,6 +163,7 @@ there is nothing to migrate when a formula is corrected.
 | GeoNames embedded at build time (Vite virtual module), loaded lazily | No geocoding service to call or to pay, no leak of the birth place | An online geocoder: sends the place of birth to a third party |
 | Dominance profiles as typed TypeScript presets plus a validated JSON import and export | `tsc` checks the presets; a file shares a method without code; the fingerprint ties a result to its exact parameters | Rule files loaded at run time with JSON Schemas: a second description of the types to keep in step, and no consumer for the schemas |
 | The rules of the reading (traits, links, tensions, themes) in one module, exported with their results | The view, the export and any assistant start from the same facts; the module holds no text, so a rule is tested without reading a sentence | Rules kept in each assistant: two copies that drift apart. Texts written by a model in the page: see the next row |
+| The diagrams of the reading as HTML text and bars, with one SVG for the map of traits, laid out by a pure function | Text wraps on a phone and is read as it is by a screen reader; the layout is tested without a browser: no crossed lines, nothing over a box | A chart library: a dependency for one graph of six boxes. A wheel: it needs the vocabulary that the diagrams avoid |
 | No call to an AI model from the page; the export carries the results and a prompt | Birth data stays in the browser and the CSP stays `'self'`; any assistant can read the file; the prompt forbids recomputing the scores | An API key in the browser or a backend: leaks a secret or the birth data, ties the app to one vendor |
 | The prompt in two files: a reading contract shared with the `natal-chart-reading` skill, and the chat instructions | The same chart gets the same plan and the same verdicts with and without the skill; this repository is public, so the skill can read the contract without a credential | One prompt per tool: the plans, the dominant element and the rule for an unknown birth time had drifted apart. A prompt loaded at run time: a request that can fail, and no test that it matches the export |
 | One legend module shared by scene, legend and texts | Texts cannot drift from colours (section 3) | Hand-written descriptions |
@@ -212,13 +213,13 @@ Unit tests run in Node with `TZ=UTC` and no network; `make ci` runs them with li
 | Scene geometry | The ecliptic frame lands on the right directions; the cache check builds on first use; label anchors keep clear of bodies |
 | 3D rendering | In a real browser (software WebGL), each construction step draws the colours of its legend: equator, ring of signs, meridian, aspect chords. The test fails with the former cache bug that left the ecliptic undrawn |
 | Time bar | In a real browser, from a phone to a desktop, and with a wide font: the play button is visible and not covered in every view and at every scroll position, the bar touches the picture and fits on the screen with it, its height does not change with the date displayed, a phone unfolds the secondary controls |
-| Phone width | In a real browser, no view, sections unfolded, is wider than a screen of 390, 360 or 320 px, nor with the text spacing of WCAG 1.4.12; only the tables and the charts scroll sideways, inside their own frame |
+| Phone width | In a real browser, no view, sections unfolded, is wider than a screen of 390, 360 or 320 px, nor with the text spacing of WCAG 1.4.12; only the tables and the charts scroll sideways, inside their own frame. The map of traits keeps its text above 11 px at 320 px, each name inside its box |
 | Birth form | In a real browser, a place typed over the chosen one blocks the form until an option is chosen, an unreadable offset blocks it too, and Escape closes the list of places before the form |
 | Views | In a real browser: detail of a body hidden in the settings, mode set by the sensitivity chart, thickness of the retrograde parts, refusal of a profile in another version of the format |
 | Plain HTTP | In a real browser, on another host than localhost: a chart is saved, and the link, the export and the dominance profile are copied, without the functions that browsers reserve to secure pages |
 | Chiron | Within 0.0005° of JPL Horizons between the table rows; speed, range, continuity across 0° |
 | Reading contract | The grid of strengths, the lead of a clear dominant, the titles and the order of the steps and themes of *Analyse*, the factors of each theme and the order of the last lesson are those of `readingContract.fr.md` |
-| Guided reading | The traits, links and tensions of the example, which are those of the reading skill; each rule on a chart whose only aspects are those of the test; limits and wording on simulated charts; without a birth time, no sentence on the angles, the houses or what depends on them |
+| Guided reading | The traits, links and tensions of the example, which are those of the reading skill; each rule on a chart whose only aspects are those of the test; limits and wording on simulated charts; without a birth time, no sentence on the angles, the houses or what depends on them. Diagrams: the list of links matches the drawing, bars share one scale, no astrological term before the part to unfold, no glyph without its name, no crossed lines for any set of five links |
 | Texts | Colours named in the explanations match the legend; counts match what is drawn; whole-sign and polar cases |
 | Dignity tables | Terms cover each sign once with the Egyptian totals, faces follow the Chaldean order from Mars at 0° Aries, triplicity rulers by sect, known cases |
 | Dominance engine | Each family on synthetic charts and on two charts of the Swiss Ephemeris fixtures (angles, aspects, dispositor loops and mutual reception, domiciles by rulership system), bounds, weights, tie-break, determinism, monotony; results of three profiles on two charts compared with reviewed files (`src/dominance/fixtures`, never rewritten in CI); profile validation, fingerprint, graph layout, comparison |

@@ -1,17 +1,18 @@
 // The eight steps of the reading, in the order of the contract: each one says what it looks for, then gives the facts of the chart.
 import type { ReactNode } from 'react'
-import { balance, hemispheres, houseRulers, moonPhase } from '../astro/analysis'
+import { balance, houseRulers, moonPhase } from '../astro/analysis'
 import { zodiacPosition } from '../astro/angles'
 import { CUSP_PROXIMITY, nearestCusp } from '../astro/houses'
 import { ORB_SETS } from '../astro/orbs'
-import { BODIES, ELEMENTS, HOUSE_SYSTEM_LABELS, MODALITIES, PLANET_IDS, SIGNS, type PlanetId } from '../astro/zodiac'
+import { BODIES, HOUSE_SYSTEM_LABELS, PLANET_IDS, SIGNS, type PlanetId } from '../astro/zodiac'
 import { BODY_MEANINGS, DIGNITY_LABELS, HOUSE_MEANINGS, MOON_PHASES, PATTERN_MEANINGS, SIGN_KEYWORDS } from '../content/meanings'
 import { aspectText, balanceText, linkEvidence, nearAngleText, placeText, roleText, STEPS, structuralText, traitText, unreadText } from '../content/reading'
 import { bodyGlyph, bodyLabel, enumerate, formatArc, pointName, roman } from '../format'
 import { DEPENDENT_SPREAD, involves, isAngle, isSecondary, ROBUST_SPREAD, type Standing } from '../reading/facts'
 import type { Reading } from '../reading/reading'
 import { placementOf, rulersOf } from '../reading/themes'
-import { AspectList, Balance, Card, MoonIcon, Section, SignCard, Split, Unread } from './AnalysisParts'
+import { AspectList, Card, MoonIcon, Section, SignCard, Unread } from './AnalysisParts'
+import { TendencyProfile } from './ReadingDiagrams'
 
 interface Props {
   reading: Reading
@@ -150,32 +151,17 @@ function TrioStep({ reading: { facts }, momentLabel, onSelect }: Props) {
   )
 }
 
-function BalanceStep({ reading: { facts } }: Props) {
+function BalanceStep({ reading: { facts, tendencies } }: Props) {
   const { chart, timeKnown, stelliums } = facts
-  const groups = balance(chart)
-  const { elements, modalities } = groups
-  const hemi = hemispheres(chart)
-  const maxBar = Math.max(...[...elements, ...modalities].map((g) => g.members.length), 1)
   return (
-    <Step number={5} summary={balanceText(groups)}>
+    <Step number={5} summary={balanceText(balance(chart))}>
       {!timeKnown && <Unread>{unreadText(['l’Ascendant et le Milieu du Ciel dans les comptes', 'les hémisphères', 'les concentrations par maison'])}</Unread>}
-      <div className="analysis__grid">
-        <Card title="Éléments"><Balance groups={elements} info={ELEMENTS} max={maxBar} withAngles={timeKnown} /></Card>
-        <Card title="Modes"><Balance groups={modalities} info={MODALITIES} max={maxBar} withAngles={timeKnown} note="Cardinal : initier ; fixe : maintenir ; mutable : adapter." /></Card>
-        {timeKnown && (
-          <Card title="Hémisphères">
-            <Split left={hemi.above} right={hemi.below} leftLabel="Au-dessus de l’horizon" rightLabel="Au-dessous" />
-            <Split left={hemi.east} right={hemi.west} leftLabel="Est (côté AS)" rightLabel="Ouest (côté DS)" />
-            <p className="card__note">Au-dessus : vie extérieure et sociale ; au-dessous : vie intime. Est : initiative personnelle ; Ouest : relation aux autres.</p>
-          </Card>
-        )}
-        <Card title="Concentrations">
-          <Facts items={stelliums.length
-            ? stelliums.map((s) => <><strong>Stellium en {s.by === 'sign' ? SIGNS[s.index].name : `maison ${roman(s.index)}`}</strong> : {enumerate(s.members.map(bodyLabel))}</>)
-            : [`Aucun stellium : pas de signe${timeKnown ? ' ni de maison' : ''} avec trois planètes ou plus.`]}
-          />
-        </Card>
-      </div>
+      <TendencyProfile groups={tendencies} timeKnown={timeKnown} />
+      <h4>Concentrations</h4>
+      <Facts items={stelliums.length
+        ? stelliums.map((s) => <><strong>Stellium en {s.by === 'sign' ? SIGNS[s.index].name : `maison ${roman(s.index)}`}</strong> : {enumerate(s.members.map(bodyLabel))}</>)
+        : [`Aucun stellium : pas de signe${timeKnown ? ' ni de maison' : ''} avec trois planètes ou plus.`]}
+      />
     </Step>
   )
 }
@@ -219,7 +205,7 @@ function PlanetReading({ id, reading: { facts }, momentLabel, onSelect }: Props 
     <article className="reading">
       <h4>
         <button type="button" className="link-button" onClick={() => onSelect(id)}>
-          <span className="glyph" style={{ color: BODIES[id].color }}>{bodyGlyph(id)}</span> {bodyLabel(id)} en {SIGNS[sign].name}{inHouse}{retrograde ? ' ℞' : ''}
+          <span className="glyph" style={{ color: BODIES[id].color }}>{bodyGlyph(id)}</span> {bodyLabel(id)} en {SIGNS[sign].name}{inHouse}{retrograde && ', rétrograde'}
         </button>
       </h4>
       <p>

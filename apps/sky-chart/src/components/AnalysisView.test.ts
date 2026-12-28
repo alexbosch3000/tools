@@ -3,6 +3,7 @@ import { createElement } from 'react'
 import { renderToStaticMarkup } from 'react-dom/server'
 import { describe, expect, it } from 'vitest'
 import { computeChart, DEFAULT_SETTINGS, type Chart } from '../astro/chart'
+import { ASPECTS, BODIES, SIGNS } from '../astro/zodiac'
 import { STEPS, TENSIONS_TITLE, THEME_TEXTS } from '../content/reading'
 import { DEFAULT_CONFIG } from '../dominance/config'
 import { chartAt, quietChart, SAMPLE, simulatedCharts } from '../reading/fixtures/charts'
@@ -13,9 +14,8 @@ const render = (chart: Chart, timeUnknown = false, momentLabel: string | null = 
 const textOf = (html: string) => html.replace(/<[^>]+>/g, ' ').replace(/&#x27;/g, "'").replace(/\s+/g, ' ').trim()
 const all = (html: string, pattern: RegExp) => [...html.matchAll(pattern)].map((m) => textOf(m[1]))
 
-/** Html of each folded section, by title. */
-const sectionsOf = (html: string) => new Map(html.split('<details class="panel section">').slice(1)
-  .map((part) => part.split('</details>')[0]).map((part) => [textOf(/<h3>(.*?)<\/h3>/.exec(part)![1]), part]))
+/** Html of each folded section, by title; a section holds folded parts of its own. */
+const sectionsOf = (html: string) => new Map(html.split('<details class="panel section">').slice(1).map((part) => [textOf(/<h3>(.*?)<\/h3>/.exec(part)![1]), part]))
 const step = (html: string, number: number) => sectionsOf(html).get(`Étape ${number} - ${STEPS[number - 1].title}`)!
 
 const THEME_TITLES = [...Object.values(THEME_TEXTS).map((t) => t.title), TENSIONS_TITLE]
@@ -40,8 +40,10 @@ describe('AnalysisView', () => {
       'Rigueur très fort', 'Initiative très fort', 'Confiance fort', 'Idéalisme fort', 'Sensibilité fort', 'Indépendance notable',
     ])
     expect(personality).toContain("Appui : Soleil trigone Saturne, 0°04' ; Lune opposition Saturne, 2°26'.")
-    expect(personality).toContain("Initiative / Confiance : renforcement - Mars sextile Jupiter, 2°41' (fort)")
-    expect(personality.match(/contradiction/g)).toHaveLength(4)
+    const [links, evidence] = all(html.split('Liens entre ces traits</h3>')[1].split('id="steps-title"')[0], /<ol[^>]*>(.*?)<\/ol>/g)
+    expect(links).toMatch(/^Sensibilité \/ Indépendance : contradiction .*Initiative \/ Confiance : renforcement/)
+    expect(links.match(/contradiction/g)).toHaveLength(4)
+    expect(evidence).toContain("Mars sextile Jupiter, 2°41' (fort)")
   })
 
   it('warns about the positions that a few minutes can move to another house or sign', () => {
@@ -74,10 +76,11 @@ describe('AnalysisView', () => {
   it('names a dominant element or mode only when it is clear, gives both counts and the weak categories', () => {
     const text = textOf(step(html, 5))
     expect(text).toContain('Aucune dominante nette')
-    expect(text).toContain('Dominante nette : Fixe')
-    expect(text).toContain('Faible, une planète ou aucune : Eau.')
-    expect(text).toMatch(/Feu [^0-9]*3 \(4\)/)
-    expect(text).toMatch(/Mutable [^0-9]*2 \(4\)/)
+    expect(text).toContain('Dominante nette : maintenir.')
+    expect(text).toContain('faible : émotions.')
+    expect(text).toContain('Énergie Feu 3 (4)')
+    expect(text).toContain('Adapter Mutable 2 (4)')
+    expect(text).toContain('Vie extérieure Au-dessus de l’horizon 8')
     expect(text).toContain('Stellium en Verseau : Mars, Uranus et Neptune')
   })
 
@@ -115,6 +118,17 @@ describe('AnalysisView', () => {
     expect(opposed).toContain('8 planètes au-dessus de l’horizon')
   })
 
+  it('names every planet, sign and aspect whose glyph it shows', () => {
+    const symbols = [...Object.values(BODIES), ...SIGNS, ...ASPECTS].filter((s) => !/^\w+$/.test(s.glyph))
+    for (const chart of [SAMPLE, ...simulatedCharts(10)]) {
+      const view = render(chart)
+      expect(view).not.toContain('℞')
+      for (const part of view.split(/<(?=(?:li|tr|article|button)\b)/)) {
+        for (const { glyph, name } of symbols.filter((s) => part.includes(s.glyph))) expect(textOf(part).toLowerCase(), glyph).toContain(name.toLowerCase())
+      }
+    }
+  })
+
   it('gives each theme its factors, then what agrees and what disagrees', () => {
     const text = textOf(sectionsOf(html).get('Amour et couple')!)
     expect(text).toMatch(/Facteurs Vénus en Sagittaire, maison VIII .*Maison VII .*Maison V .*Concordances Vénus sextile Neptune.*Discordances Vénus carré Mars/)
@@ -122,9 +136,9 @@ describe('AnalysisView', () => {
 
   it('lists six tensions at most with their counterweights, and says how many there are', () => {
     const tensions = (chart: Chart) => sectionsOf(render(chart)).get(TENSIONS_TITLE)!
-    const count = (part: string) => part.split('<ol class="tensions">')[1].split('</ol>')[0].match(/<li>/g)?.length ?? 0
+    const count = (part: string) => part.split('<ol class="tensions">')[1].split('</ol>')[0].match(/<h4 class="pull">/g)?.length ?? 0
     expect(count(tensions(SAMPLE))).toBe(5)
-    expect(textOf(tensions(SAMPLE))).toMatch(/Besoins émotionnels \/ limites Fait Lune opposition Saturne.*Contrepoids Médiateur : Soleil/)
+    expect(textOf(tensions(SAMPLE))).toMatch(/Besoins émotionnels \/ limites Force : fort Relie les deux : affirmation de soi .*Fait Lune opposition Saturne.*Contrepoids Médiateur : Soleil/)
     expect(textOf(tensions(SAMPLE))).not.toContain('premières sur')
     const crowded = simulatedCharts(40).map(tensions).filter((part) => textOf(part).includes('premières sur'))
     expect(crowded.length).toBeGreaterThan(0)
@@ -149,7 +163,8 @@ describe('AnalysisView', () => {
 })
 
 describe('AnalysisView without a birth time', () => {
-  const HOUR = /Ascendant|Milieu du Ciel|Fond du Ciel|Descendant|[Mm]aisons?(?!\p{L})|[Mm]aître|[Ss]ecte|horizon|Fortune|MC(?!\p{L})/u
+  /** The names of the angles and houses, then the everyday words that stand for the angles and the chart ruler. */
+  const HOUR = /[Ii]mage de soi|[Vv]ie (publique|privée)|[Cc]onduite de sa vie|Ascendant|Milieu du Ciel|Fond du Ciel|Descendant|[Mm]aisons?(?!\p{L})|[Mm]aître|[Ss]ecte|horizon|Fortune|MC(?!\p{L})/u
 
   /** What a section says beyond its title, its guide, the sentence on what it leaves out and the notes on the method. */
   const interpreted = (part: string) => textOf(part
