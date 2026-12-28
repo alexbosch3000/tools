@@ -5,8 +5,7 @@ Nothing below is implemented. Paths are relative to `apps/sky-chart/`; line numb
 Identifiers such as `ANA-04` are the rules of the [functional specification](../functional-specification.md); "the
 contract" is [`src/export/readingContract.fr.md`](../../src/export/readingContract.fr.md).
 
-**To resume:** read this page, check that the facts still hold, settle the open decision before lot 2, then do one lot
-per pull request, starting with lot 1.
+**To resume:** read this page, check that the facts still hold, then do one lot per pull request, starting with lot 1.
 
 ```mermaid
 flowchart LR
@@ -113,16 +112,11 @@ Acceptance criteria:
 - [ ] A screen reader gets the same information as text.
 - [ ] No glyph appears without the name it stands for.
 
-## Decisions taken
+## Decisions
 
 | Lot | Question | Decision |
 |---|---|---|
+| Lot 2 | Where do the rules for tensions and traits live? | In the app, exported, then read by the skill, to change too: two copies would diverge. |
 | Lot 2 | Where does the guided reading appear? | In Analyse, whose blocks go under the steps: one reading order (F6) and no eighth tab. |
 | Lot 2 | Do the figures of the reading include the Ascendant and the Midheaven (F12)? | Yes when the birth time is known, as the contract and the skill do. The dominance score keeps the 10 planets. |
 | Lot 2 | Which ruler do the themes use for a house (F5)? The contract only settles the Ascendant. | The traditional one, then the modern one when it differs, as for the Ascendant. |
-
-## Open decision
-
-| Before | Question | Recommendation |
-|---|---|---|
-| Lot 2 | Where do the rules for tensions and traits live? | In the app, exported, then read by the skill, to change too. Two copies would diverge. |
