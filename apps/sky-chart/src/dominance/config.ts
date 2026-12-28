@@ -300,12 +300,21 @@ export function configFingerprint(config: DominanceConfig): string {
 export const matchingPreset = (config: DominanceConfig): DominanceConfig | undefined =>
   PRESETS.find((p) => configFingerprint(p) === configFingerprint(config))
 
+/** Dignities whose tables only hold the seven traditional planets. */
+const TRADITIONAL_ONLY = ['triplicity', 'triplicityParticipating', 'term', 'face', 'peregrine'] as const
+
+/** Modern rulers combined with dignities that ignore Uranus, Neptune and Pluto. Traditional rulers with modern dignities do not conflict. */
+export const mixesDoctrines = (config: DominanceConfig): boolean =>
+  config.rulershipSystem === 'modern' && config.weights.dignities > 0 && TRADITIONAL_ONLY.some((rule) => config.dignities[rule] !== 0)
+
 /**
- * A preset whose parameters were edited is no longer that preset: it takes its own name, so that a result
- * never claims a method it does not follow.
+ * Gives a profile the name its parameters deserve, so that a result never claims a method it does not follow:
+ * the preset itself when they are those of a preset, a name of its own when a preset was edited.
  */
 export function renameIfEdited(config: DominanceConfig): DominanceConfig {
+  const same = matchingPreset(config)
+  if (same) return same.id === config.id ? config : same
   const preset = presetById(config.id)
-  if (!preset || configFingerprint(preset) === configFingerprint(config)) return config
+  if (!preset) return config
   return { ...config, id: 'custom', label: `Personnalisé (d’après ${preset.label})` }
 }

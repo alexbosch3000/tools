@@ -37,6 +37,7 @@ describe('describeContribution', () => {
   it('labels every rule and warning', () => {
     for (const label of Object.values(RULE_LABELS)) expect(label).not.toBe('')
     expect(WARNING_TEXTS.nearCusp({ code: 'nearCusp', planets: ['mars'] })).toContain('Mars')
+    expect(WARNING_TEXTS.mixedDoctrines({ code: 'mixedDoctrines' })).toContain('mélange deux doctrines')
   })
 })
 

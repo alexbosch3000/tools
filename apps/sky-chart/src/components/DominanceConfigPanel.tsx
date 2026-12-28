@@ -46,9 +46,10 @@ export function DominanceConfigPanel({ config, onChange, onToast }: Props) {
       setReport({ error: 'Ce fichier n’est pas un profil de dominantes.' })
       return
     }
-    onChange(parsed.config)
+    const imported = renameIfEdited(parsed.config)
+    onChange(imported)
     setReport({ issues: parsed.issues })
-    onToast(`Profil « ${parsed.config.label} » importé.`)
+    onToast(`Profil « ${imported.label} » importé.`)
   }
   const importFile = (e: ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0]
@@ -93,13 +94,14 @@ export function DominanceConfigPanel({ config, onChange, onToast }: Props) {
       </fieldset>
 
       <fieldset className="field">
-        <legend>Maîtrises</legend>
-        <div className="segmented segmented--small" role="radiogroup" aria-label="Maîtrises">
+        <legend>Système de maîtrises</legend>
+        <div className="segmented segmented--small" role="radiogroup" aria-label="Système de maîtrises">
           {RULERSHIP_SYSTEMS.map((system) => (
             <button key={system} type="button" role="radio" aria-checked={config.rulershipSystem === system}
               onClick={() => edit((d) => { d.rulershipSystem = system })}>{RULERSHIP_SYSTEM_LABELS[system]}</button>
           ))}
         </div>
+        <p className="field__hint">Qui gouverne le Scorpion, le Verseau et les Poissons. Agit sur les maîtrises, les domiciles et exils, et les dispositeurs.</p>
       </fieldset>
 
       <label htmlFor="angular-orb">Orbe des angles : {formatNumber(config.angularity.maxOrb, 0)}°</label>

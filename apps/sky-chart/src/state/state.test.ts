@@ -101,6 +101,12 @@ describe('dominance preferences', () => {
     expect(dominance).toEqual({ config: modern, compareWith: 'custom-dominance' })
   })
 
+  it('gives a preset stored under another name its name back', () => {
+    const preset = presetById('traditional')!
+    const renamed = { ...preset, id: 'custom', label: 'Personnalisé (d’après Traditionnel (points de Lilly))' }
+    expect(parseStoredState(stored({ config: renamed })).preferences.dominance.config).toEqual(preset)
+  })
+
   it('repairs a tampered profile and an unknown comparison', () => {
     const dominance = parseStoredState(stored({ config: { weights: { angularity: 1e9 } }, compareWith: 'astrodienst' })).preferences.dominance
     expect(dominance.config.weights).toEqual(DEFAULT_DOMINANCE.config.weights)
