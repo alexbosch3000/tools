@@ -1,6 +1,6 @@
 # sky-chart
 
-Calculate, visualise in 3D and understand a natal chart (astral chart) for any date between 1 January 1900 and 31 December 2030. Static single-page application: every computation runs in the browser, no backend, no data sent anywhere. The interface is in French. Design and rationale: [docs/architecture.md](docs/architecture.md).
+Calculate, visualise in 3D and understand a natal chart (astral chart) for any date between 1 January 1900 and 31 December 2030. Static single-page application: every computation runs in the browser, no backend, no data sent anywhere. The interface is in French. Behaviour, rule by rule: [docs/functional-specification.md](docs/functional-specification.md). Design and rationale: [docs/architecture.md](docs/architecture.md).
 
 | | |
 |---|---|
@@ -159,7 +159,8 @@ src/
 ├── wheel/        # chart wheel geometry
 ├── three/        # Three.js scenes (celestial sphere, solar system) and their pure geometry
 └── components/   # React views and dialogs
-docs/             # architecture.md: design drivers, structure, choices, security, tests; dominance.md: scoring method
+docs/             # functional-specification.md: behaviour of each view, rules, limits; architecture.md: design drivers,
+                  # structure, choices, security, tests; dominance.md: scoring method
 e2e/              # browser tests run by `make test` (3D rendering, time bar, phone width, comparison); comparison of a running site (`make compare-site`)
 scripts/          # Vite plugins (list of places, CSP meta tag); import cycle check; offline generators of the
                   # Swiss Ephemeris fixtures, the Chiron table, the time zone history and the zones of cities

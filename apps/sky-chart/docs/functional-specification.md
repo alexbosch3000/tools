@@ -1,0 +1,635 @@
+# sky-chart functional specification
+
+What the application does, screen by screen and rule by rule, written from the source code and from the published
+site run in a browser.
+
+| Reader | Start with |
+|---|---|
+| User | [Purpose](#1-purpose-and-scope), [Navigation](#3-navigation-and-shared-state), then the section of the view |
+| Maintainer | The section of the area to change, then [Traceability](#18-traceability) |
+| AI agent | [How to use this document](#how-to-use-this-document), then as a maintainer |
+
+This document holds behaviour only. Other subjects live elsewhere:
+
+| Subject | Document |
+|---|---|
+| Design, modules, technical choices | [architecture.md](architecture.md) |
+| Scoring rules of the dominant planets | [dominance.md](dominance.md) |
+| Build, configuration, installation, operations, measured accuracy | [README.md](../README.md) |
+
+### How to use this document
+
+- Every rule has a stable identifier (`BIRTH-04`). Quote it in an issue, a test name, a commit or a prompt.
+- A change of behaviour updates its rule in the same pull request. A new rule takes the next number of its area; the
+  number of a removed rule is not reused.
+- Texts between quotes are the French labels of the interface, copied from the source.
+- Rules describe the implemented behaviour. Section [17](#17-observed-differences-between-texts-and-behaviour) lists
+  the places where the result differs from what the interface says or offers: these are observations, not rules to
+  preserve.
+
+## Contents
+
+1. [Purpose and scope](#1-purpose-and-scope)
+2. [Vocabulary](#2-vocabulary)
+3. [Navigation and shared state](#3-navigation-and-shared-state)
+4. [Birth data](#4-birth-data)
+5. [Time bar](#5-time-bar)
+6. [Calculation rules](#6-calculation-rules)
+7. [Explorer en 3D](#7-explorer-en-3d)
+8. [Carte du ciel](#8-carte-du-ciel)
+9. [Système solaire](#9-système-solaire)
+10. [Analyse](#10-analyse)
+11. [Dominantes](#11-dominantes)
+12. [Évolution](#12-évolution)
+13. [Apprendre](#13-apprendre)
+14. [Réglages](#14-réglages)
+15. [Saved charts, sharing and export](#15-saved-charts-sharing-and-export)
+16. [Cross-cutting rules](#16-cross-cutting-rules)
+17. [Observed differences between texts and behaviour](#17-observed-differences-between-texts-and-behaviour)
+18. [Traceability](#18-traceability)
+
+## 1. Purpose and scope
+
+The user enters the date, time and place of a birth. The application calculates the sky at that instant and shows it as
+an astronomical scene, an astrological chart, a set of readings and a course. Every result can be replayed at another
+moment between 1900 and 2030.
+
+```mermaid
+flowchart LR
+    birth[Birth: date, time, place, legal time] --> instant[UT instant]
+    instant --> chart[Chart: positions, angles, houses, aspects]
+    settings[Réglages] --> chart
+    timebar[Time bar] --> chart
+    chart --> astro[Astronomy: Explorer en 3D, Système solaire]
+    chart --> wheel[Astrology: Carte du ciel, Analyse, Dominantes]
+    chart --> time[Time: Évolution]
+    learn[Course: Apprendre] --- astro & wheel & time
+    chart --> out[Export, link, saved charts]
+```
+
+| User goal | Where |
+|---|---|
+| Understand how a chart is built from the sky | Explorer en 3D, Apprendre |
+| Read exact positions, houses and aspects | Carte du ciel |
+| Understand retrograde motion | Système solaire |
+| Get an ordered synthesis of a chart | Analyse |
+| Know which planets stand out, and why | Dominantes |
+| Check how much the birth time matters; date the events | Évolution |
+| Compare the sky of another day with the birth chart | Time bar, mode "Transits" |
+| Keep a chart, send it, or have it read by an AI assistant | "Enregistrés", "Partager", "Exporter" |
+
+Out of scope: sidereal zodiac, asteroids other than Chiron, comparison of two people's charts, solar returns,
+progressions, predictions, user accounts, server-side storage.
+
+## 2. Vocabulary
+
+| Interface | Code | Meaning |
+|---|---|---|
+| "Thème" | `Chart` | Positions, angles, houses and aspects for one instant and one place |
+| Natal chart | `natal` | Chart of the birth instant |
+| "Moment affiché" | `currentMs` | Instant chosen with the time bar |
+| "Thème recalculé" | mode `recast` | The whole chart, houses included, is calculated for the displayed moment |
+| "Transits" | mode `transit` | The natal chart stays; the bodies of the displayed moment are placed in its houses |
+| "Astres" | `BodyId` | Ten planets (Sun and Moon included), Chiron, and three calculated points |
+| Planets | `PLANET_IDS` | Sun, Moon, Mercury, Venus, Mars, Jupiter, Saturn, Uranus, Neptune, Pluto |
+| "Points calculés" | kind `point` | "Nœud Nord", "Lilith", "Part de Fortune" |
+| AS, MC, DS, FC | `asc`, `mc`, `dsc`, `ic` | Ascendant, Midheaven, Descendant, Imum Coeli |
+| "Orbe" | `orb` | Gap between an aspect and its exact angle |
+| "appliquant", "séparant" | `applying` | The orb is closing, or opening |
+| "Exemple" | `EXAMPLE_BIRTH` | Paris, 1 January 2000, 12:00 (`Europe/Paris`) |
+
+## 3. Navigation and shared state
+
+```mermaid
+stateDiagram-v2
+    [*] --> Shared: valid link #t=...
+    [*] --> Stored: a chart is stored
+    [*] --> Example: neither
+    Shared --> Explorer
+    Stored --> Explorer
+    Example --> BirthForm: opens by itself
+    BirthForm --> Explorer: Calculer le thème
+    BirthForm --> Explorer: Voir un exemple, Annuler
+    state Explorer {
+        [*] --> Step6
+    }
+```
+
+| ID | Rule |
+|---|---|
+| NAV-01 | Seven tabs, always visible: "Explorer en 3D", "Carte du ciel", "Système solaire", "Analyse", "Dominantes", "Évolution", "Apprendre". Changing tab scrolls to the top of the page. |
+| NAV-02 | The application opens on "Explorer en 3D", step 6 ("Vue libre"), at the birth instant, mode "Thème recalculé". The tab, the step and the state of the time bar are not kept on reload and are not in the address. |
+| NAV-03 | Chart shown at load, by priority: the birth carried by the link, the last chart entered, the example. An unreadable link is ignored without a message. |
+| NAV-04 | The birth form opens by itself only when the example is shown because nothing is stored. |
+| NAV-05 | The header shows the current chart: name (or "Thème", or "Exemple"), local date and time (or the date and "(heure inconnue)"), place. A click opens the form with these values; over the example it opens a blank form. |
+| NAV-06 | Header actions: "Nouveau thème" (blank form), "Enregistrés" with the number of saved charts, "Partager", "Exporter", "Réglages". |
+| NAV-07 | While the example is shown, every view but "Apprendre" has a banner "Thème d’exemple (Paris, 1er janvier 2000 à midi)." with the link "Saisir une naissance". |
+| NAV-08 | One selected body or angle is shared by "Explorer en 3D", "Carte du ciel" and "Système solaire". Selecting it again clears it. "Dominantes" has its own selection. |
+| NAV-09 | Entering a birth or opening a saved chart stops playback, returns to the birth instant and clears the selection. |
+| NAV-10 | Short messages appear for 2.5 seconds (`role="status"`). |
+| NAV-11 | The footer credits the data sources and states "Calculs effectués dans le navigateur, aucune donnée transmise." |
+
+Chart read by each view, once the displayed moment differs from the birth:
+
+| View | "Thème recalculé" | "Transits" |
+|---|---|---|
+| Explorer en 3D, sphere and explanations | chart of the moment | bodies of the moment, natal houses and angles |
+| Explorer en 3D, wheel | chart of the moment | natal chart with the outer ring of transits |
+| Carte du ciel | chart of the moment | natal chart with the outer ring of transits |
+| Système solaire | sky of the moment | sky of the moment |
+| Analyse, Dominantes | chart of the moment, announced by a notice | natal chart |
+| Évolution | windows centred on the moment | same, with events read against the natal chart |
+
+At the birth instant both modes show the natal chart.
+
+## 4. Birth data
+
+Dialog "Données de naissance".
+
+| Field | Rule |
+|---|---|
+| "Nom ou libellé (facultatif)" | Up to 80 characters |
+| "Date" | 1900-01-01 to 2030-12-31 |
+| "Heure locale" | `HH:MM`, required unless the time is unknown |
+| "Heure inconnue (calcul à midi, maisons et Ascendant non significatifs)" | Sets 12:00 and disables the time field |
+| "Lieu de naissance" | A place of the list, or coordinates |
+| "Heure légale" | "Fuseau historique" (default), "Décalage manuel" or "Heure solaire locale" |
+
+### Form
+
+| ID | Rule |
+|---|---|
+| BIRTH-01 | "Calculer le thème" is disabled while the data is invalid. One message is shown, in this order: "Date ou heure invalide.", "La date doit être comprise entre le 1er janvier 1900 et le 31 décembre 2030.", "Choisissez un lieu dans la liste ou saisissez des coordonnées.", "Fuseau horaire ou décalage invalide." It appears once a date is typed. |
+| BIRTH-02 | As soon as the data is valid, "Instant calculé :" gives the UT instant and the UTC offset used, updated at each change. |
+| BIRTH-03 | "Voir un exemple" loads the example. "Annuler", the close button and Escape leave the current chart unchanged. |
+| BIRTH-04 | A blank form starts with the zone `Europe/Paris` and no place. |
+
+### Place
+
+| ID | Rule |
+|---|---|
+| BIRTH-10 | The list holds the cities over 15,000 inhabitants worldwide and over 1,000 in French-speaking countries. It loads when the form opens ("Chargement de la liste des lieux…"). |
+| BIRTH-11 | Search starts at 2 characters and returns 12 results at most: exact names, then names that start with the text, then names that contain it (from 3 characters). Population breaks ties. |
+| BIRTH-12 | Search ignores case, accents and punctuation, reads `St` and `Ste` as `Saint` and `Sainte`, and knows French names of foreign cities. Letters without an accent-free decomposition, such as `ø`, must be typed. |
+| BIRTH-13 | A last word can narrow the search to a department, region or country code: `Paris 75`, `Springfield US`. |
+| BIRTH-14 | Coordinates are accepted as decimals (`48.85, 2.35`, `-33.87 151.21`) or as whole degrees, optional minutes and seconds, with letters (`48°51'N 2°21'E`, `48 51 N, 2 21 E`). West is `O` or `W`. Decimals combined with letters are not read. |
+| BIRTH-15 | Arrow keys move in the list, Enter chooses. |
+| BIRTH-16 | Without a result: "Aucun lieu trouvé. Essayez une ville proche, ou saisissez des coordonnées." |
+| BIRTH-17 | The place counts once chosen. The line under the field shows the coordinates of the chosen place. |
+
+### Legal time
+
+```mermaid
+flowchart TD
+    place[Place chosen] --> mode{Heure légale}
+    mode -->|Fuseau historique| zone[Zone detected from the place, editable list]
+    mode -->|Décalage manuel| offset[Manual offset]
+    mode -->|Heure solaire locale| lmt[4 minutes per degree of longitude]
+    zone --> iana[Offset in force at the date, IANA history]
+    iana --> notice{French birth on another clock than Paris?}
+    notice -->|possible| propose[Notice and button Utiliser UTC...]
+    propose -->|accepted| offset
+    notice -->|no| ut[UT instant]
+    propose -->|ignored| ut
+    offset --> ut
+    lmt --> ut
+```
+
+| ID | Rule |
+|---|---|
+| BIRTH-20 | In mode "Fuseau historique", choosing a place sets the zone; the user can choose another one. In the other modes the place does not change the mode. |
+| BIRTH-21 | A local time skipped by a clock change is read with the offset in force before the jump; a warning says that it did not exist. |
+| BIRTH-22 | A local time that occurred twice takes the first occurrence; a warning says to use a manual offset for the second. |
+| BIRTH-23 | Before 1970 a hint says that the IANA database only guarantees the time of the city that names the zone. |
+| BIRTH-24 | A manual offset is written `+2`, `-3:30` or `+05:45`, within 14 hours of UTC. The default is `+01:00`. |
+| BIRTH-25 | A notice proposes another offset for a birth in France in the zone `Europe/Paris` when the offsets differ: departments 57, 67 and 68 up to 31 December 1918 (time of Berlin); departments south of the demarcation line, or crossed by it, from 14 June 1940 to 31 October 1942. |
+| BIRTH-26 | The notice of BIRTH-25 never applies by itself. Its button switches to "Décalage manuel" with the proposed offset. It is also shown for typed coordinates in the zone `Europe/Paris`, whose department is unknown. |
+
+### Unknown time
+
+| ID | Rule |
+|---|---|
+| BIRTH-30 | Noon is used. Warnings appear in "Explorer en 3D" (steps 3 to 5), "Carte du ciel", "Analyse" (Ascendant, houses, hemispheres and rulerships not significant, Moon within ±6°) and "Dominantes". |
+| BIRTH-31 | Angles and houses stay displayed for noon. |
+
+## 5. Time bar
+
+The bar ("Voyage dans le temps") sets the displayed moment. It is attached under the scene or the wheel in "Explorer en
+3D", "Carte du ciel" and "Système solaire", runs along the bottom of the screen in "Analyse", "Dominantes" and
+"Évolution", and is absent from "Apprendre".
+
+| Control | Values | Default |
+|---|---|---|
+| Step | "1 min", "10 min", "1 h", "1 jour", "1 sem.", "1 mois", "1 an" | "1 h" |
+| Playback speed | "1 min/s", "10 min/s", "1 h/s", "6 h/s", "1 jour/s", "1 sem./s", "1 mois/s", "1 an/s" | "1 h/s" |
+| Playback direction | future, past | future |
+| Range of the slider | "±3 h", "±2 j", "±2 mois", "±2 ans" around the birth, or "1900-2030" | "±2 j" |
+| Mode | "Thème recalculé", "Transits" | "Thème recalculé" |
+| Jumps | "Naissance", "Maintenant", a date and a time | |
+
+| ID | Rule |
+|---|---|
+| TIME-01 | The moment is limited to 1899-12-31 00:00 UT - 2031-01-01 23:59 UT. Playback stops at a limit; "Maintenant" is brought back into it. |
+| TIME-02 | The moment is displayed in the legal time of the birth place, with the UTC offset in force at that moment and the UT instant. |
+| TIME-03 | A badge gives the distance from the birth: years and months, or days and hours, or hours and minutes; "naissance" below 30 seconds. |
+| TIME-04 | Month and year steps follow the calendar in UT and keep the day when it exists (31 January plus one month gives the last day of February). |
+| TIME-05 | A step, the slider, a jump or a date stops playback. Changing the speed, the direction or the mode does not. |
+| TIME-06 | The slider keeps its range when the moment leaves it: its thumb then stays at the end. |
+| TIME-07 | The date field reads the typed date and time in the legal time mode of the birth. |
+| TIME-08 | Keyboard: Space plays or pauses, the left and right arrows move by one step, Home returns to the birth. The keys are ignored while a dialog is open, in a text field, a list or a slider, and with Alt, Ctrl or Meta; Space on a focused button activates the button. |
+| TIME-09 | When the bar is 680 px wide or less, or the screen 500 px high or less, "Options" unfolds the secondary controls: range, UT line, mode, jumps. |
+| TIME-10 | The settings of the bar are shared by all views. |
+
+## 6. Calculation rules
+
+### Bodies and signs
+
+| ID | Rule |
+|---|---|
+| CALC-01 | Tropical zodiac, apparent geocentric positions, true ecliptic of the date. |
+| CALC-02 | 14 bodies: ten planets, Chiron, the lunar node (true or mean), Lilith (mean or true), the Part of Fortune. |
+| CALC-03 | Part of Fortune: Ascendant + Moon - Sun by day, Ascendant + Sun - Moon by night. Day means that the Sun is above the horizon, whatever the house system. |
+| CALC-04 | A body is retrograde when its longitude decreases. Calculated points are never marked retrograde. |
+| CALC-05 | Displayed positions are truncated, not rounded: to the minute on the wheel, to the second in the tables and details. |
+
+| Sign | Element | Mode | Ruler | Traditional ruler if different | Exaltation |
+|---|---|---|---|---|---|
+| "Bélier" | Fire | Cardinal | Mars | | Sun |
+| "Taureau" | Earth | Fixed | Venus | | Moon |
+| "Gémeaux" | Air | Mutable | Mercury | | |
+| "Cancer" | Water | Cardinal | Moon | | Jupiter |
+| "Lion" | Fire | Fixed | Sun | | |
+| "Vierge" | Earth | Mutable | Mercury | | Mercury |
+| "Balance" | Air | Cardinal | Venus | | Saturn |
+| "Scorpion" | Water | Fixed | Pluto | Mars | |
+| "Sagittaire" | Fire | Mutable | Jupiter | | |
+| "Capricorne" | Earth | Cardinal | Saturn | | Mars |
+| "Verseau" | Air | Fixed | Uranus | Saturn | |
+| "Poissons" | Water | Mutable | Neptune | Jupiter | Venus |
+
+### Houses
+
+| ID | Rule |
+|---|---|
+| CALC-10 | Systems: "Placidus" (default), "Koch", "Porphyre", "Regiomontanus", "Campanus", "Maisons égales", "Signes entiers". |
+| CALC-11 | Inside the polar circles Placidus and Koch are replaced by Porphyry, as is any other system whose cusps are not in order there. The table of the houses and step 4 of the explorer say so. |
+| CALC-12 | A body less than 1° from a cusp is flagged with the neighbouring house: `VIII ≈ VII`. Its house does not change. |
+
+### Aspects
+
+| ID | Rule |
+|---|---|
+| CALC-20 | Five major aspects (ticked by default) and six minor ones. A pair has one aspect at most, the closest to exactness. |
+| CALC-21 | Allowed orb = orb of the set, adjusted to the two bodies, multiplied by the tolerance. |
+| CALC-22 | Transit aspects use 30 % of the allowed orb. They link a moving body (ten planets, Chiron, node) to a natal point (the same, Lilith, Ascendant, Midheaven). |
+| CALC-23 | An aspect with an angle is neither applying nor separating. |
+
+| Aspect | Angle | Nature | "SkyChart" | "Astrothème" | "Astro.com" |
+|---|---|---|---|---|---|
+| "Conjonction" | 0° | neutral | 8° | 10.5° | 10° |
+| "Opposition" | 180° | tense | 8° | 10° | 10° |
+| "Trigone" | 120° | harmonious | 7° | 8.3° | 10° |
+| "Carré" | 90° | tense | 7° | 7.8° | 10° |
+| "Sextile" | 60° | harmonious | 5° | 6.1° | 6° |
+| "Quinconce" | 150° | tense | 3° | 2.7° | 3° |
+| "Semi-sextile" | 30° | harmonious | 2° | 1.4° | 3° |
+| "Semi-carré" | 45° | tense | 2° | 1.5° | 3° |
+| "Sesqui-carré" | 135° | tense | 2° | 2.5° | 3° |
+| "Quintile" | 72° | harmonious | 1.5° | 1.2° | 2° |
+| "Biquintile" | 144° | harmonious | 1.5° | 1.2° | 2° |
+
+| Set | Adjustment | Pairs left out |
+|---|---|---|
+| "SkyChart" | Major aspects with the Sun or the Moon: +2° (+1° for the sextile). With Chiron, a calculated point or an angle: ×0.6 | Pairs without a planet |
+| "Astrothème" | +0.3° for each of Sun and Moon. With Chiron or a calculated point: 3° at most | Pairs without a planet |
+| "Astro.com" | With a calculated point: half | Ascendant with Midheaven |
+
+### Synthesis
+
+| ID | Rule |
+|---|---|
+| CALC-30 | Figures are searched among the ten planets with the five major aspects and the quincunx, whatever aspects are ticked, with the current orb set and tolerance: grand trine, T-square, grand cross, yod. A grand cross replaces the T-squares it contains. |
+| CALC-31 | A stellium is three planets or more in one sign or in one house. |
+| CALC-32 | Balance of elements and modes: the ten planets, the Ascendant and the Midheaven, one point each. |
+| CALC-33 | Dignity of a planet, first match: domicile (modern or traditional ruler), exaltation, exile, fall. |
+| CALC-34 | Hemispheres are read on the ecliptic. East runs from the Midheaven to the Imum Coeli through the Ascendant. |
+| CALC-35 | Moon phase: eight phases of 45° from the elongation of the Moon to the Sun. |
+
+## 7. Explorer en 3D
+
+Goal: build the chart on the celestial sphere, one notion at a time.
+
+| Step | Title | Layers added | Explanation, calculated from the chart |
+|---|---|---|---|
+| 1 "Astres" | "Les astres sur la sphère céleste" | Earth, stars, celestial equator | Altitude of the Sun, day or night chart, planets above the horizon |
+| 2 "Zodiaque" | "L’écliptique et le zodiaque" | Ecliptic, signs, projections | Obliquity, signs of the Sun and the Moon, planet farthest from the ecliptic |
+| 3 "Angles" | "L’horizon et les angles" | Horizon, meridian, angles; the equator is hidden from here on | Positions of the Ascendant and the Midheaven |
+| 4 "Maisons" | "Les maisons" | Houses, tinted by quadrant | House system used, busiest houses |
+| 5 "Aspects" | "Les aspects" | Aspect chords | Number of aspects drawn, the tightest one, the figures |
+| 6 "Libre" | "Vue libre" | Layers chosen by the user | How to use the free view |
+
+| ID | Rule |
+|---|---|
+| SKY-01 | Steps are reached in any order, or with "← Précédent" and "Suivant →". |
+| SKY-02 | The compact wheel beside the scene follows the step: angles from step 3, houses from step 4, aspects from step 5. |
+| SKY-03 | Camera: "Vue d’ensemble", "Face à l’écliptique", "Depuis le lieu" (ground view from the birth place, facing south, without zoom). |
+| SKY-04 | Reference frame: "Ciel fixe" (the Earth and the horizon turn) or "Horizon fixe" (the sky turns). The choice is hidden in "Depuis le lieu", which always keeps the horizon fixed. |
+| SKY-05 | Dragging turns the view; the wheel or a pinch zooms; a click on a body selects it and opens its detail card. Hovering shows name, position, house and altitude. |
+| SKY-06 | The legend under the scene lists what is drawn, with "Détail de la légende". In step 6 its entries switch the layers on and off, and the choice is kept (SET-05). |
+| SKY-07 | Ecliptic latitudes are exaggerated (×4 by default) to make them visible. |
+| SKY-08 | Conjunctions are not drawn. The thickness of a chord follows the tightness of the aspect; minor aspects are dashed. |
+| SKY-09 | Colours named in the explanations are those of the scene and the legend. |
+
+### Detail card
+
+Shared with "Carte du ciel". It opens for a displayed body, the Ascendant or the Midheaven.
+
+| ID | Rule |
+|---|---|
+| CARD-01 | Content: position, house, retrograde motion, closeness to a cusp, latitude, declination, altitude, distance, speed, traditional meaning of the body, sign and house, dignity, aspects. |
+| CARD-02 | In "Explorer en 3D" the card describes the displayed moment and the aspects between bodies of that moment. |
+| CARD-03 | In "Carte du ciel", mode "Transits", it describes the moving body in the natal houses and lists the transit aspects in which this body takes part, as the moving body or as the natal point. |
+
+## 8. Carte du ciel
+
+Goal: read the chart as astrologers draw it, with exact values.
+
+| ID | Rule |
+|---|---|
+| WHEEL-01 | The wheel shows the signs coloured by element, the houses in Roman numerals, the four angles, the bodies with degree and minute, "℞" for retrograde motion, and the aspects as lines. Close bodies are spread apart; a tick marks the exact position. |
+| WHEEL-02 | Orientation: Ascendant on the left (default) or 0° Aries on the left. |
+| WHEEL-03 | Hovering or focusing a body dims the others and their aspects. A click, Enter or Space selects it; a click on the background clears the selection. |
+| WHEEL-04 | Line colour gives the nature of the aspect, thickness its tightness, dashes a minor aspect. Conjunctions are not drawn between natal bodies. |
+| WHEEL-05 | In mode "Transits" an outer ring holds the moving bodies, linked to the natal points by dotted lines. The labels of the angles are hidden. |
+| WHEEL-06 | "Positions" lists the displayed bodies: position to the second, house (with the flag of CALC-12), speed per day, altitude and dignity. In mode "Transits" the column "En transit" replaces the dignity. A row selects its body. |
+| WHEEL-07 | "Angles et maisons" lists the twelve cusps and names the house system used. "Maisons égales" and "Signes entiers" add a row for the Midheaven. |
+| WHEEL-08 | "Aspects" ("Aspects natals" in mode "Transits") is a triangular grid of the displayed bodies, the Ascendant and the Midheaven: symbol, orb, "a" for applying, "s" for separating. |
+
+## 9. Système solaire
+
+Goal: show that retrograde motion is an effect of perspective.
+
+| ID | Rule |
+|---|---|
+| SOLAR-01 | Heliocentric scene of the displayed moment: one orbit per displayed planet, the Earth, the zodiac ring centred on the Earth, and a line of sight from the Earth to each displayed body. |
+| SOLAR-02 | Lines of sight are dashed for retrograde planets. |
+| SOLAR-03 | "Planètes intérieures" (default) or "Système complet" sets the scale. |
+| SOLAR-04 | Distances and orbits are to scale. Planet sizes are not; the distance of the Moon is multiplied by 60. The scene says so. |
+| SOLAR-05 | "Lire cette vue" explains the scene and lists the retrograde planets of the moment, hidden ones included. |
+| SOLAR-06 | A body selected elsewhere is highlighted. Bodies cannot be selected in this scene. |
+
+## 10. Analyse
+
+Goal: read the chart in a sensible order, from the general to the detail.
+
+| ID | Block | Content |
+|---|---|---|
+| ANA-01 | Notices | Chart recalculated for another moment; unknown birth time |
+| ANA-02 | Sun, Moon, Ascendant | Sign, position, house, keywords. A click selects the point and opens "Carte du ciel". |
+| ANA-03 | "Maître d’Ascendant" | Modern ruler, its sign and house, and the traditional ruler when it differs |
+| ANA-04 | "Éléments", "Modes" | Bars of CALC-32 and the first largest group as "Dominante" |
+| ANA-05 | "Hémisphères" | Number of planets above and below the horizon, east and west |
+| ANA-06 | "Phase de la Lune natale" | Drawing, name, elongation, illuminated share, meaning |
+| ANA-07 | "Figures et concentrations" | Figures and stelliums, or "Aucune figure majeure ni stellium." |
+| ANA-08 | "Dignités" | Planets that have a dignity in their sign |
+| ANA-09 | "Aspects les plus serrés" | The eight tightest aspects of the ticked types, Part of Fortune left out |
+| ANA-10 | "Maîtres des maisons" | For each house: sign of the cusp, modern ruler, where the ruler stands, domain |
+| ANA-11 | "Lecture planète par planète" | One paragraph per planet, assembled from the keywords of planet, sign and house, with dignity and retrograde motion |
+
+| ID | Rule |
+|---|---|
+| ANA-20 | The bodies hidden in "Réglages" still count in every block. |
+| ANA-21 | The texts are traditional keywords. The view states that they are not a personal interpretation and that astrology has no scientific validation. |
+
+## 11. Dominantes
+
+Goal: rank the ten planets with a score whose every point can be explained. Scoring rules, formulas, shipped profiles and
+warnings are specified in [dominance.md](dominance.md).
+
+| ID | Rule |
+|---|---|
+| DOM-01 | The ten planets are always ranked, whatever is displayed. The first one is selected by default. |
+| DOM-02 | Main panel: stacked bars, one segment per family ("Angularité", "Aspects", "Maîtrises", "Dignités"), and "Voir le tableau des scores" for the numbers. The header gives the profile, its version and its fingerprint. |
+| DOM-03 | Detail of the selected planet: for each family, raw points, scale, and each contribution with the data it used. |
+| DOM-04 | "Angularité" shows the orb zones of the angles on the wheel and rings the planets inside them. |
+| DOM-05 | "Dispositeurs" draws an arrow from each planet to the ruler of its sign, and states the same facts as sentences. |
+| DOM-06 | "Comparer les profils" sets the current profile against a shipped one: rank, score, difference, and the planets that move by two places or more. |
+| DOM-07 | The orbs of a profile are independent of those of "Réglages". |
+
+"Profil d’analyse":
+
+| Control | Values |
+|---|---|
+| "Profil" | "Hypothèse 40/25/25/10" (default), "Traditionnel (points de Lilly)", "Moderne" |
+| "Pondérations" | 0 to 100 by 5 for each family; the share of the total is shown beside it |
+| "Système de maîtrises" | Modern or traditional rulers |
+| "Orbe des angles" | 1° to 30° |
+| "Aspects comptés, orbes et points" | Orb 0 to 30 (0: not counted), points 0 to 10, for each aspect |
+
+| ID | Rule |
+|---|---|
+| DOM-20 | Each change recalculates the ranking at once and is kept in the browser. |
+| DOM-21 | A shipped profile that is edited is renamed "Personnalisé (d’après ...)"; it takes its name back when its values are restored. |
+| DOM-22 | A profile is copied ("Copier le JSON"), downloaded (`profil-dominantes-<id>.json`) or imported from a file of 100,000 bytes at most or from pasted text. The other parameters of the method are only editable in that JSON. |
+| DOM-23 | An imported profile is checked field by field. Out-of-range values take those of the default profile and are listed under "Valeurs remplacées par celles du profil par défaut :". Missing fields take the default value, and unknown fields are dropped, without a message. |
+| DOM-24 | Import errors: "Ce texte n’est pas du JSON valide.", "Ce fichier n’est pas un profil de dominantes.", "Fichier trop volumineux pour un profil (100 Ko au plus).", "Lecture du fichier impossible." |
+
+## 12. Évolution
+
+Goal: see what changes with time. A click in either chart, or on an event, sets the displayed moment, stops playback and
+keeps the current mode.
+
+### "Sensibilité à l’heure de naissance"
+
+| ID | Rule |
+|---|---|
+| EVO-01 | Range around the birth: "±30 min", "±2 h" (default), "±6 h", "±12 h". |
+| EVO-02 | Thirteen rows: sign of the Ascendant, of the Midheaven and of the Moon, then house of each of the ten planets, hidden ones included. |
+| EVO-03 | The text above the chart gives the sign of the Ascendant, how much earlier or later it changes within the range, and the planets that change house within ±20 minutes. |
+| EVO-04 | The chart is always centred on the birth. |
+
+### "Longitudes dans le temps"
+
+| ID | Rule |
+|---|---|
+| EVO-10 | Window around the displayed moment: "±7 j", "±1 mois", "±6 mois", "±1 an" (default), "±5 ans", "±20 ans", cut at the limits of TIME-01. |
+| EVO-11 | One curve per displayed planet. The Moon is drawn up to "±1 mois" only. |
+| EVO-12 | Hovering gives the date and the positions of that moment. Lines mark the birth and the displayed moment. |
+
+### "Événements autour du moment affiché"
+
+| ID | Rule |
+|---|---|
+| EVO-20 | Window: "±1 jour", "±7 jours" (default), "±30 jours", "±1 an". The Moon is left out of "±1 an". |
+| EVO-21 | Only displayed planets are searched, and at most 400 events are listed, in order of time. The chips filter by kind and give the number of events. |
+| EVO-22 | A date is given to the minute, to the hour ("vers 14 h") or to the day, according to the speed of the body at that moment. Stations are given to the hour. |
+
+| Kind | "Thème recalculé" | "Transits" |
+|---|---|---|
+| "Changements de signe" | yes | yes |
+| "Stations" (turns retrograde or direct) | yes | yes |
+| "Angles" (Ascendant and Midheaven change sign) | "±1 jour" only | no |
+| "Entrées en maison" (natal house entered) | no | yes |
+| "Aspects exacts" (to the ten natal planets, the Ascendant and the Midheaven) | no | ticked major aspects |
+
+| ID | Rule |
+|---|---|
+| EVO-23 | Aspects of a planet to its own natal position (planetary returns included) are not searched. |
+
+## 13. Apprendre
+
+| ID | Rule |
+|---|---|
+| LEARN-01 | "Comprendre un thème astral, de A à Z": ten lessons, each with a button to the view, and the step, where it can be practised. |
+| LEARN-02 | "Glossaire": definitions of the terms used by the interface. |
+| LEARN-03 | "Précision et limites": sources, conventions, privacy, and the status of astrology as a symbolic tradition without demonstrated predictive power. |
+
+| Lesson | Opens |
+|---|---|
+| "1. Le ciel vu depuis la Terre" | Explorer en 3D, step 1 |
+| "2. Écliptique et zodiaque" | Explorer en 3D, step 2 |
+| "3. Planètes et points calculés" | Explorer en 3D, step 1 |
+| "4. Horizon, Ascendant et Milieu du Ciel" | Explorer en 3D, step 3 |
+| "5. Les maisons" | Explorer en 3D, step 4 |
+| "6. Les aspects" | Explorer en 3D, step 5 |
+| "7. Dignités et maîtrises" | Analyse |
+| "8. Planètes dominantes" | Dominantes |
+| "9. Le temps qui passe" | Évolution |
+| "10. Lire un thème, de A à Z" | Analyse |
+
+## 14. Réglages
+
+| Section | Setting | Values | Default |
+|---|---|---|---|
+| "Calcul" | "Système de maisons" | Seven systems (CALC-10) | "Placidus" |
+| | "Nœud lunaire" | True, mean | True |
+| | "Lilith (Lune noire)" | Mean, true | Mean |
+| "Astres et points affichés" | 14 bodies, by category | On, off | All but "Part de Fortune" |
+| "Aspects" | Five major, six minor | On, off | Major aspects |
+| | "Jeu d’orbes" | "SkyChart", "Astrothème", "Astro.com" | "SkyChart" |
+| | "Tolérance des orbes" | ×0.5 to ×1.5 by 0.05 | ×1 |
+| "Roue" | Orientation | "Ascendant à gauche", "0° Bélier à gauche" | "Ascendant à gauche" |
+| "Vue 3D (vue libre)" | Nine layers | On, off | All but "Équateur céleste" |
+| | Exaggeration of the latitudes | ×1 to ×8 | ×4 |
+
+| ID | Rule |
+|---|---|
+| SET-01 | A change applies at once to the views behind the dialog and is kept in the browser. There is no cancel. |
+| SET-02 | Hiding a body removes it from the scenes, the wheel, the tables, the longitudes and the events. It stays in "Analyse", "Dominantes", the sensitivity chart and the export. |
+| SET-03 | The settings belong to the browser, not to a chart: they apply to every saved chart and are not in the shared link. |
+| SET-04 | "Réglages par défaut" resets every setting, the profile of "Dominantes" included, without confirmation. |
+| SET-05 | The layers set here and those of the legend in step 6 of the explorer are the same. |
+
+## 15. Saved charts, sharing and export
+
+### Saved charts
+
+| ID | Rule |
+|---|---|
+| SAVE-01 | The last chart entered is kept and shown again at the next visit. The example is not kept as the last chart. |
+| SAVE-02 | "Enregistrer" adds the current chart, the example included, to the list; the button is disabled when an identical chart is there. |
+| SAVE-03 | "Ouvrir" loads a chart (NAV-09). "Supprimer" removes it without confirmation. |
+| SAVE-04 | Charts are kept in this browser only. |
+
+### Sharing
+
+| ID | Rule |
+|---|---|
+| SHARE-01 | "Partager" copies a link that carries the birth data in its fragment (`#t=...`), and says so: "Lien copié : il contient les données de naissance." |
+| SHARE-02 | The recipient sees the chart with the recipient's own settings, at the birth instant. The fragment is removed from the address once read. |
+| SHARE-03 | The birth of an opened link becomes the last chart of that browser. |
+
+### Export
+
+Dialog "Exporter le thème". Opening it stops playback; the content is frozen at that moment.
+
+| Option | Values | Default |
+|---|---|---|
+| "Format" | "Markdown (lisible, à coller dans une IA)", "JSON (structuré)" | Markdown |
+| "Moment affiché" | Available when the displayed moment differs from the birth; read with the natal houses | On when available |
+| "Événements de transit après le moment affiché" | "Aucun", "3 mois", "1 an" | "Aucun" |
+| "Dominantes planétaires du thème natal" | Detail of the current profile, scores under each shipped profile | On |
+| "Ajouter une consigne d’analyse pour un assistant IA" | Adds the prompt described in the [README](../README.md#analysis-prompt) | On |
+
+| ID | Rule |
+|---|---|
+| EXP-01 | "Aperçu" shows the exact text and its size. "Copier" copies it; the download button saves `theme-<name>-<date>.md` or `.json`. |
+| EXP-02 | The export describes the natal chart with the calculation settings in use. Every body is exported, hidden ones included. |
+| EXP-03 | Exported events start at the displayed moment and stop at the limit of TIME-01. They cover the planets without the Moon: sign changes, stations, entries in natal houses, exact major aspects to the natal points. |
+| EXP-04 | JSON is identified by `format: "sky-chart-export"` and `version: 1`. Its fields are defined and commented in [`exportTypes.ts`](../src/export/exportTypes.ts). `prompt`, `dominance`, `moment` and `events` depend on the options. |
+| EXP-05 | Every export carries `notes`: the conventions needed to read its numbers. |
+| EXP-06 | In a tie, the export lists every dominant element or mode. |
+
+## 16. Cross-cutting rules
+
+### Data and privacy
+
+| ID | Rule |
+|---|---|
+| DATA-01 | Calculations run in the browser. The application only requests its own files. |
+| DATA-02 | `localStorage`, key `sky-chart:v1`, holds the last chart (`current`), the saved charts (`saved`) and the settings (`preferences`). Nothing else is stored; charts are calculated again from the birth. |
+| DATA-03 | Stored data and shared links are checked field by field. An invalid birth is dropped; an invalid setting takes its default. |
+| DATA-04 | Up to 200 saved charts are read back. A name is cut at 80 characters, a place at 120. |
+| DATA-05 | When storage is unavailable or full, the application works without keeping anything and shows no message. |
+| DATA-06 | A shared link and an export contain birth data; the interface says so for both. |
+
+### Texts
+
+| ID | Rule |
+|---|---|
+| TEXT-01 | The interface is in French. Numbers, dates and units follow French usage. |
+| TEXT-02 | Explanations are calculated from the chart on screen and name what is drawn. |
+| TEXT-03 | Readings use traditional keywords, never predictions. "Analyse", "Dominantes", "Apprendre" and the export state the symbolic status of astrology. |
+
+### Browser and screen
+
+| ID | Rule |
+|---|---|
+| ENV-01 | Without WebGL the two 3D scenes are replaced by a notice. The wheel, the tables, the time bar and the other views keep working. |
+| ENV-02 | No view is wider than a screen of 320 px. Wide tables and charts scroll inside their own frame. |
+| ENV-03 | Up to 1100 px wide, views use one column. The play button stays on screen in every view that has the time bar. |
+| ENV-04 | Bodies of the wheel, table rows and events are reachable with the keyboard. Selecting a body in the 3D scene needs a pointer; the wheel beside it offers the same selection. The two time charts of "Évolution" need a pointer too; the time bar and the events reach the same moments. |
+| ENV-05 | Dialogs close with Escape or their close button. |
+| ENV-06 | CSS transitions are disabled when the system asks for reduced motion. |
+
+## 17. Observed differences between texts and behaviour
+
+Observed on the published site at commit `36a4ac6`. An entry is removed once the text and the behaviour agree.
+
+| ID | Expected from the text or the feature | Observed |
+|---|---|---|
+| OBS-01 | "Enregistrer" saves the chart; "Partager" and "Copier" copy, or explain why they cannot | On a page served over plain HTTP from another host than `localhost`, browsers provide neither `crypto.randomUUID` nor `navigator.clipboard`. "Enregistrer" raises an error, the page becomes blank and the chart is not saved. "Partager" and "Copier" do nothing and show no message. |
+| OBS-02 | The chart uses the place written in the field (BIRTH-17) | After a place is chosen, typing another one without choosing it leaves the first in force. The form can be submitted and the chart is calculated for the first place. |
+| OBS-03 | An invalid offset is refused: "Fuseau horaire ou décalage invalide." | The last valid offset stays in force and the form can be submitted. |
+| OBS-04 | Escape closes the open list of places | It closes the whole form. |
+| OBS-05 | "I · AS" gives the Ascendant, "X · MC" the Midheaven (WHEEL-07) | With "Signes entiers" these rows give the start of the sign, and the degree of the Ascendant is not in the table. With "Maisons égales" the row "X · MC" gives the tenth cusp. |
+| OBS-06 | "Dominante" names the largest group (ANA-04) | In a tie, only the first group is named: Cardinal 6 and Mutable 6 give "Cardinal". The export lists both. |
+| OBS-07 | "Cliquer dans le graphique pour afficher le thème à cette heure (mode « thème recalculé »)." | The click keeps the current mode, "Transits" included. |
+| OBS-08 | "Les boucles épaissies sont les rétrogradations." | Retrograde parts have the same thickness as the rest of the curve. |
+| OBS-09 | A click on the Sun, the Moon or a planet in "Analyse" opens its detail | When the body is hidden in "Réglages", "Carte du ciel" opens without a detail card. |
+| OBS-10 | A profile file declares `formatVersion: 1` | The number is not read on import: a file with another version is accepted without a message. |
+
+## 18. Traceability
+
+Paths are relative to [`src/`](../src) unless they start with `e2e/`.
+
+| Area | Source | Tests |
+|---|---|---|
+| NAV | `App.tsx` | `e2e/timebar.test.js`, `e2e/phone.test.js` |
+| BIRTH | `components/BirthDialog.tsx`, `components/PlaceSearch.tsx`, `state/birth.ts`, `state/legalTime.ts`, `astro/places.ts`, `astro/time.ts` | `state/state.test.ts`, `state/legalTime.test.ts`, `astro/places.test.ts`, `astro/time.test.ts`, `e2e/siteComparison.test.js` |
+| TIME | `components/TimeBar.tsx`, `state/timeTravel.ts`, `state/useTimeTravel.ts` | `state/timeTravel.test.ts`, `e2e/timebar.test.js` |
+| CALC | `astro/chart.ts`, `astro/ephemeris.ts`, `astro/chiron.ts`, `astro/houses.ts`, `astro/orbs.ts`, `astro/aspects.ts`, `astro/analysis.ts`, `astro/zodiac.ts` | `astro/chart.test.ts`, `astro/ephemeris.test.ts`, `astro/chiron.test.ts`, `astro/houses.test.ts`, `astro/astrotheme.test.ts`, `astro/astrodienst.test.ts` |
+| SKY, CARD | `components/ExplorerView.tsx`, `components/SkyView.tsx`, `components/SceneLegend.tsx`, `components/BodyDetails.tsx`, `content/steps.ts`, `content/legend.ts`, `three/SkyScene.ts` | `content/steps.test.ts`, `content/legend.test.ts`, `content/colors.test.ts`, `three/*.test.ts`, `e2e/render.test.js` |
+| WHEEL | `components/ChartView.tsx`, `components/ChartWheel.tsx`, `components/Tables.tsx`, `wheel/layout.ts` | `wheel/layout.test.ts`, `format.test.ts` |
+| SOLAR | `components/SolarView.tsx`, `three/SolarScene.ts` | `content/legend.test.ts` |
+| ANA | `components/AnalysisView.tsx`, `astro/analysis.ts`, `content/meanings.ts` | `astro/chart.test.ts` |
+| DOM | `components/Dominance*.tsx`, `components/DispositorGraph.tsx`, `dominance/`, `content/dominance.ts` | `dominance/*.test.ts`, `content/dominance.test.ts`, `astro/dignities.test.ts` |
+| EVO | `components/EvolutionView.tsx`, `astro/timeline.ts` | `astro/timeline.test.ts` |
+| LEARN | `components/LearnView.tsx`, `content/lessons.ts`, `content/meanings.ts` | `content/lessons.test.ts` |
+| SET, SAVE, DATA | `components/SettingsDialog.tsx`, `components/SavedDialog.tsx`, `state/storage.ts` | `state/state.test.ts` |
+| SHARE | `App.tsx`, `state/birth.ts` | `state/state.test.ts` |
+| EXP | `components/ExportDialog.tsx`, `export/` | `components/ExportDialog.test.ts`, `export/*.test.ts`, `e2e/siteComparison.test.js` |
+| TEXT, ENV | `format.ts`, `styles.css`, `content/` | `format.test.ts`, `e2e/phone.test.js` |
+
+The dialogs, the detail card, the solar scene and the keyboard shortcuts have no dedicated interface test; the comparison
+of a running site goes through the birth form, the settings and the JSON export.

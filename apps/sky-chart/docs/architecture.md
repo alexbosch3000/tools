@@ -1,7 +1,8 @@
 # sky-chart architecture
 
 How the natal chart application is designed: the need it answers, its views and modules, how data
-flows through them, and the technical choices behind them. Read this before adding a feature.
+flows through them, and the technical choices behind them. Read this before adding a feature. What each view does, rule
+by rule, is in [functional-specification.md](functional-specification.md).
 
 ## 1. Problem and design drivers
 
