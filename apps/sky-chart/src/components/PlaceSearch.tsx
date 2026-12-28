@@ -25,7 +25,15 @@ interface Option {
   place: ChosenPlace
 }
 
-export function PlaceSearch({ value, onChange }: { value: string; onChange: (place: ChosenPlace) => void }) {
+interface Props {
+  /** Label of the chosen place. */
+  value: string
+  onChange: (place: ChosenPlace) => void
+  /** Called with true while the text differs from the chosen place: it names no place until an option is chosen. */
+  onPending: (pending: boolean) => void
+}
+
+export function PlaceSearch({ value, onChange, onPending }: Props) {
   const [query, setQuery] = useState(value)
   const [places, setPlaces] = useState<PlaceEntry[] | null>(null)
   const [open, setOpen] = useState(false)
@@ -63,6 +71,7 @@ export function PlaceSearch({ value, onChange }: { value: string; onChange: (pla
   const choose = (option: Option) => {
     setQuery(option.place.label)
     setOpen(false)
+    onPending(false)
     onChange(option.place)
   }
 
@@ -80,7 +89,7 @@ export function PlaceSearch({ value, onChange }: { value: string; onChange: (pla
         autoComplete="off"
         placeholder="Ville, ou coordonnées (48.85, 2.35)"
         value={query}
-        onChange={(e) => { setQuery(e.target.value); setOpen(true); setActive(0) }}
+        onChange={(e) => { setQuery(e.target.value); onPending(e.target.value !== value); setOpen(true); setActive(0) }}
         onFocus={() => setOpen(true)}
         onBlur={() => setTimeout(() => setOpen(false), 150)}
         onKeyDown={(e) => {

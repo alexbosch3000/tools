@@ -37,6 +37,8 @@ export function BirthDialog({ open, initial, onSubmit, onClose, onExample }: Pro
   const [draft, setDraft] = useState<BirthInput>(initial)
   const [offsetText, setOffsetText] = useState(initial.zone.kind === 'offset' ? formatOffset(initial.zone.minutes).slice(3) : '+01:00')
   const [submitted, setSubmitted] = useState(false)
+  /** The text of the place field names no chosen place: the previous one must not be used in its stead. */
+  const [placePending, setPlacePending] = useState(false)
 
   useEffect(() => {
     const dialog = ref.current
@@ -61,7 +63,7 @@ export function BirthDialog({ open, initial, onSubmit, onClose, onExample }: Pro
     else update({ zone: { kind } })
   }
 
-  const error = validateBirth(draft)
+  const error = validateBirth(placePending ? { ...draft, lat: NaN, lon: NaN } : draft)
   const resolved = useMemo(() => (error ? null : resolveBirth(draft)), [draft, error])
   const notice = useMemo(() => (error ? null : legalTimeNotice(draft)), [draft, error])
   const applyNotice = (minutes: number) => {
@@ -108,9 +110,9 @@ export function BirthDialog({ open, initial, onSubmit, onClose, onExample }: Pro
 
         <div className="field">
           <label htmlFor="birth-place">Lieu de naissance</label>
-          <PlaceSearch value={draft.placeLabel} onChange={choosePlace} />
+          <PlaceSearch value={draft.placeLabel} onChange={choosePlace} onPending={setPlacePending} />
           <p className="field__hint">
-            {Number.isFinite(draft.lat) && Number.isFinite(draft.lon) ? `${formatCoordinate(draft.lat, 'N', 'S')}, ${formatCoordinate(draft.lon, 'E', 'O')} · ` : ''}
+            {!placePending && Number.isFinite(draft.lat) && Number.isFinite(draft.lon) ? `${formatCoordinate(draft.lat, 'N', 'S')}, ${formatCoordinate(draft.lon, 'E', 'O')} · ` : ''}
             liste GeoNames : villes de plus de 15 000 habitants dans le monde, plus de 1 000 en pays francophones.
           </p>
         </div>
