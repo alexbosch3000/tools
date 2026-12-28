@@ -58,6 +58,4 @@ Branch protection, secret scanning, push protection and private vulnerability re
 
 ## Current exceptions
 
-| Exception | Where | Until |
-|---|---|---|
-| A critical Tomcat vulnerability ignored by the image scan, pending Tomcat 11.0.30 on Maven Central | `.grype.yaml` | Tomcat 11.0.30 is published and `tomcat.version` bumped in both services |
+None.
