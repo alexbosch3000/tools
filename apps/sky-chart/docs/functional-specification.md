@@ -126,7 +126,7 @@ stateDiagram-v2
 | NAV-07 | While the example is shown, every view but "Apprendre" has a banner "Thème d’exemple (Paris, 1er janvier 2000 à midi)." with the link "Saisir une naissance". |
 | NAV-08 | One selected body or angle is shared by "Explorer en 3D", "Carte du ciel" and "Système solaire". Selecting it again clears it. "Dominantes" has its own selection. |
 | NAV-09 | Entering a birth or opening a saved chart stops playback, returns to the birth instant and clears the selection. |
-| NAV-10 | Short messages appear for 2.5 seconds (`role="status"`). |
+| NAV-10 | Short messages appear for 2.5 seconds, over an open dialog too (`role="status"`). |
 | NAV-11 | The footer credits the data sources and states "Calculs effectués dans le navigateur, aucune donnée transmise." |
 
 Chart read by each view, once the displayed moment differs from the birth:
@@ -175,7 +175,7 @@ Dialog "Données de naissance".
 | BIRTH-14 | Coordinates are accepted as decimals (`48.85, 2.35`, `-33.87 151.21`) or as whole degrees, optional minutes and seconds, with letters (`48°51'N 2°21'E`, `48 51 N, 2 21 E`). West is `O` or `W`. Decimals combined with letters are not read. |
 | BIRTH-15 | Arrow keys move in the list, Enter chooses. |
 | BIRTH-16 | Without a result: "Aucun lieu trouvé. Essayez une ville proche, ou saisissez des coordonnées." |
-| BIRTH-17 | The place counts once chosen. The line under the field shows the coordinates of the chosen place. |
+| BIRTH-17 | The place counts once chosen. While the text differs from the chosen place, the form asks for a choice and cannot be submitted; typing the chosen text back restores the place. The line under the field shows the coordinates of the chosen place. |
 
 ### Legal time
 
@@ -591,6 +591,7 @@ Dialog "Exporter le thème". Opening it stops playback; the content is frozen at
 | ENV-04 | Bodies of the wheel, table rows and events are reachable with the keyboard. Selecting a body in the 3D scene needs a pointer; the wheel beside it offers the same selection. The two time charts of "Évolution" need a pointer too; the time bar and the events reach the same moments. |
 | ENV-05 | Dialogs close with Escape or their close button. |
 | ENV-06 | CSS transitions are disabled when the system asks for reduced motion. |
+| ENV-07 | Saving and copying also work on a page served over plain HTTP, as on a NAS. When a copy fails, a message says so. |
 
 ## 17. Observed differences between texts and behaviour
 
@@ -598,8 +599,6 @@ Observed on the published site at commit `36a4ac6`. An entry is removed once the
 
 | ID | Expected from the text or the feature | Observed |
 |---|---|---|
-| OBS-01 | "Enregistrer" saves the chart; "Partager" and "Copier" copy, or explain why they cannot | On a page served over plain HTTP from another host than `localhost`, browsers provide neither `crypto.randomUUID` nor `navigator.clipboard`. "Enregistrer" raises an error, the page becomes blank and the chart is not saved. "Partager" and "Copier" do nothing and show no message. |
-| OBS-02 | The chart uses the place written in the field (BIRTH-17) | After a place is chosen, typing another one without choosing it leaves the first in force. The form can be submitted and the chart is calculated for the first place. |
 | OBS-03 | An invalid offset is refused: "Fuseau horaire ou décalage invalide." | The last valid offset stays in force and the form can be submitted. |
 | OBS-04 | Escape closes the open list of places | It closes the whole form. |
 | OBS-05 | "I · AS" gives the Ascendant, "X · MC" the Midheaven (WHEEL-07) | With "Signes entiers" these rows give the start of the sign, and the degree of the Ascendant is not in the table. With "Maisons égales" the row "X · MC" gives the tenth cusp. |
@@ -616,7 +615,7 @@ Paths are relative to [`src/`](../src) unless they start with `e2e/`.
 | Area | Source | Tests |
 |---|---|---|
 | NAV | `App.tsx` | `e2e/timebar.test.js`, `e2e/phone.test.js` |
-| BIRTH | `components/BirthDialog.tsx`, `components/PlaceSearch.tsx`, `state/birth.ts`, `state/legalTime.ts`, `astro/places.ts`, `astro/time.ts` | `state/state.test.ts`, `state/legalTime.test.ts`, `astro/places.test.ts`, `astro/time.test.ts`, `e2e/siteComparison.test.js` |
+| BIRTH | `components/BirthDialog.tsx`, `components/PlaceSearch.tsx`, `state/birth.ts`, `state/legalTime.ts`, `astro/places.ts`, `astro/time.ts` | `state/state.test.ts`, `state/legalTime.test.ts`, `astro/places.test.ts`, `astro/time.test.ts`, `e2e/birthForm.test.js`, `e2e/siteComparison.test.js` |
 | TIME | `components/TimeBar.tsx`, `state/timeTravel.ts`, `state/useTimeTravel.ts` | `state/timeTravel.test.ts`, `e2e/timebar.test.js` |
 | CALC | `astro/chart.ts`, `astro/ephemeris.ts`, `astro/chiron.ts`, `astro/houses.ts`, `astro/orbs.ts`, `astro/aspects.ts`, `astro/analysis.ts`, `astro/zodiac.ts` | `astro/chart.test.ts`, `astro/ephemeris.test.ts`, `astro/chiron.test.ts`, `astro/houses.test.ts`, `astro/astrotheme.test.ts`, `astro/astrodienst.test.ts` |
 | SKY, CARD | `components/ExplorerView.tsx`, `components/SkyView.tsx`, `components/SceneLegend.tsx`, `components/BodyDetails.tsx`, `content/steps.ts`, `content/legend.ts`, `three/SkyScene.ts` | `content/steps.test.ts`, `content/legend.test.ts`, `content/colors.test.ts`, `three/*.test.ts`, `e2e/render.test.js` |
@@ -626,10 +625,10 @@ Paths are relative to [`src/`](../src) unless they start with `e2e/`.
 | DOM | `components/Dominance*.tsx`, `components/DispositorGraph.tsx`, `dominance/`, `content/dominance.ts` | `dominance/*.test.ts`, `content/dominance.test.ts`, `astro/dignities.test.ts` |
 | EVO | `components/EvolutionView.tsx`, `astro/timeline.ts` | `astro/timeline.test.ts` |
 | LEARN | `components/LearnView.tsx`, `content/lessons.ts`, `content/meanings.ts` | `content/lessons.test.ts` |
-| SET, SAVE, DATA | `components/SettingsDialog.tsx`, `components/SavedDialog.tsx`, `state/storage.ts` | `state/state.test.ts` |
-| SHARE | `App.tsx`, `state/birth.ts` | `state/state.test.ts` |
+| SET, SAVE, DATA | `components/SettingsDialog.tsx`, `components/SavedDialog.tsx`, `state/storage.ts` | `state/state.test.ts`, `e2e/plainHttp.test.js` |
+| SHARE | `App.tsx`, `state/birth.ts`, `components/clipboard.ts` | `state/state.test.ts`, `e2e/plainHttp.test.js` |
 | EXP | `components/ExportDialog.tsx`, `export/` | `components/ExportDialog.test.ts`, `export/*.test.ts`, `e2e/siteComparison.test.js` |
-| TEXT, ENV | `format.ts`, `styles.css`, `content/` | `format.test.ts`, `e2e/phone.test.js` |
+| TEXT, ENV | `format.ts`, `styles.css`, `content/`, `components/clipboard.ts` | `format.test.ts`, `e2e/phone.test.js`, `e2e/plainHttp.test.js` |
 
-The dialogs, the detail card, the solar scene and the keyboard shortcuts have no dedicated interface test; the comparison
-of a running site goes through the birth form, the settings and the JSON export.
+The settings dialog, the detail card, the solar scene and the keyboard shortcuts have no dedicated interface test; the
+comparison of a running site goes through the birth form, the settings and the JSON export.

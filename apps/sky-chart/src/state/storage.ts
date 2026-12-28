@@ -57,6 +57,11 @@ export interface SavedChart {
   birth: BirthInput
 }
 
+/** Random identifier of a saved chart. `crypto.randomUUID` only exists over HTTPS and on localhost, not on a NAS reached over HTTP. */
+export function newChartId(): string {
+  return Array.from(crypto.getRandomValues(new Uint8Array(16)), (byte) => byte.toString(16).padStart(2, '0')).join('')
+}
+
 export interface StoredState {
   current: BirthInput | null
   saved: SavedChart[]

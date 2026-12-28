@@ -8,11 +8,12 @@ import type { ViewId } from './content/lessons'
 import { formatLocal } from './format'
 import { buildExport } from './export/chartExport'
 import { birthFormStart, decodeShare, EXAMPLE_BIRTH, encodeShare, resolveBirth, type BirthInput } from './state/birth'
-import { loadState, saveState, type Preferences, type SavedChart } from './state/storage'
+import { loadState, newChartId, saveState, type Preferences, type SavedChart } from './state/storage'
 import { shiftTime, SPEEDS, type StepUnit } from './state/timeTravel'
 import { useTimeTravel } from './state/useTimeTravel'
 import { AnalysisView } from './components/AnalysisView'
 import { BirthDialog } from './components/BirthDialog'
+import { copyText } from './components/clipboard'
 import { ChartView } from './components/ChartView'
 import { DominanceView } from './components/DominanceView'
 import { ExportDialog, type ExportOptions } from './components/ExportDialog'
@@ -53,6 +54,11 @@ function initialState() {
 const handledByTarget = (target: EventTarget | null, key: string) =>
   target instanceof HTMLElement && (target.isContentEditable || ['INPUT', 'SELECT', 'TEXTAREA'].includes(target.tagName)
     || (key === ' ' && target.tagName === 'BUTTON'))
+
+/** Opens the message as a popover, the only element drawn over an open modal dialog; an older browser shows it behind. */
+const showOverDialogs = (element: HTMLElement | null) => {
+  element?.showPopover?.()
+}
 
 export function App() {
   const [initial] = useState(initialState)
@@ -143,10 +149,9 @@ export function App() {
   }
   const share = () => {
     const url = `${window.location.origin}${window.location.pathname}#t=${encodeShare(birth)}`
-    navigator.clipboard?.writeText(url).then(
-      () => setToast('Lien copié : il contient les données de naissance.'),
-      () => setToast('Copie impossible : autorisez l’accès au presse-papiers.'),
-    )
+    copyText(url).then((copied) => setToast(copied
+      ? 'Lien copié : il contient les données de naissance.'
+      : 'Copie impossible : autorisez l’accès au presse-papiers.'))
   }
   const openExport = () => {
     setPlaying(false)
@@ -166,7 +171,7 @@ export function App() {
       dominance: options.withDominance ? prefs.dominance.config : null,
     })
   }
-  const saveCurrent = () => setSaved((list) => [...list, { id: crypto.randomUUID(), birth }])
+  const saveCurrent = () => setSaved((list) => [...list, { id: newChartId(), birth }])
   const select = (id: string | null) => setSelected((current) => (id === current ? null : id))
 
   const bodies = prefs.bodies
@@ -276,7 +281,7 @@ export function App() {
           onDelete={(id) => setSaved((list) => list.filter((s) => s.id !== id))} onClose={() => setDialog(null)}
         />
       )}
-      {toast && <div className="toast" role="status">{toast}</div>}
+      {toast && <div key={toast} ref={showOverDialogs} popover="manual" className="toast" role="status">{toast}</div>}
       <svg width="0" height="0" className="sr-only" aria-hidden="true">
         <symbol id="logo" viewBox="0 0 32 32">
           <circle cx="16" cy="16" r="13" fill="none" stroke="currentColor" strokeWidth="2" />

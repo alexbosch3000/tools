@@ -209,6 +209,8 @@ Unit tests run in Node with `TZ=UTC` and no network; `make ci` runs them with li
 | 3D rendering | In a real browser (software WebGL), each construction step draws the colours of its legend: equator, ring of signs, meridian, aspect chords. The test fails with the former cache bug that left the ecliptic undrawn |
 | Time bar | In a real browser, from a phone to a desktop, and with a wide font: the play button is visible and not covered in every view and at every scroll position, the bar touches the picture and fits on the screen with it, its height does not change with the date displayed, a phone unfolds the secondary controls |
 | Phone width | In a real browser, no view, sections unfolded, is wider than a screen of 390, 360 or 320 px, nor with the text spacing of WCAG 1.4.12; only the tables and the charts scroll sideways, inside their own frame |
+| Birth form | In a real browser, a place typed over the chosen one blocks the form until an option is chosen |
+| Plain HTTP | In a real browser, on another host than localhost: a chart is saved, and the link, the export and the dominance profile are copied, without the functions that browsers reserve to secure pages |
 | Chiron | Within 0.0005° of JPL Horizons between the table rows; speed, range, continuity across 0° |
 | Texts | Colours named in the explanations match the legend; counts match what is drawn; whole-sign and polar cases |
 | Dignity tables | Terms cover each sign once with the Egyptian totals, faces follow the Chaldean order from Mars at 0° Aries, triplicity rulers by sect, known cases |
