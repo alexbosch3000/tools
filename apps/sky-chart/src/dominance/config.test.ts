@@ -1,7 +1,7 @@
 // Checks the validation of dominance profiles read from storage or a file, and their fingerprint.
 import { describe, expect, it } from 'vitest'
 import {
-  configFingerprint, CONFIG_FORMAT, DEFAULT_CONFIG, matchingPreset, parseDominanceConfig, PRESETS, presetById, renameIfEdited, toConfigFile, weightShares,
+  configFingerprint, CONFIG_FORMAT, DEFAULT_CONFIG, matchingPreset, mixesDoctrines, parseDominanceConfig, PRESETS, presetById, renameIfEdited, toConfigFile, weightShares,
 } from './config'
 
 const parse = (value: unknown) => parseDominanceConfig(value)
@@ -108,8 +108,35 @@ describe('renameIfEdited', () => {
     expect(renameIfEdited(edited)).toBe(edited)
   })
 
+  it('gives a preset its name back when the edit is undone', () => {
+    const traditional = presetById('traditional')!
+    const edited = renameIfEdited({ ...traditional, rulershipSystem: 'modern' })
+    expect(edited.id).toBe('custom')
+    expect(renameIfEdited({ ...edited, rulershipSystem: 'traditional' })).toEqual(traditional)
+  })
+
+  it('takes the name of a preset away from a file with other parameters', () => {
+    const { config } = parse({ ...toConfigFile(presetById('traditional')!), rulershipSystem: 'modern' })!
+    expect(config.id).toBe('traditional')
+    expect(renameIfEdited(config)).toMatchObject({ id: 'custom', label: 'Personnalisé (d’après Traditionnel (points de Lilly))' })
+  })
+
   it('recognises a renamed copy of a preset', () => {
     expect(matchingPreset({ ...presetById('modern')!, id: 'copy', label: 'Copie' })?.id).toBe('modern')
+  })
+})
+
+describe('mixesDoctrines', () => {
+  const traditional = presetById('traditional')!
+
+  it('is true for modern rulers with the dignities of the seven traditional planets, and only then', () => {
+    const mixed = (rulershipSystem: 'traditional' | 'modern') => PRESETS.filter((p) => mixesDoctrines({ ...p, rulershipSystem })).map((p) => p.id)
+    expect(mixed('modern')).toEqual(['traditional'])
+    expect(mixed('traditional')).toEqual([])
+  })
+
+  it('is false when the dignities do not count', () => {
+    expect(mixesDoctrines({ ...traditional, rulershipSystem: 'modern', weights: { ...traditional.weights, dignities: 0 } })).toBe(false)
   })
 })
 

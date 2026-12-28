@@ -4,7 +4,7 @@ import { CUSP_PROXIMITY, nearestCusp } from '../astro/houses'
 import { PLANET_IDS, type PlanetId } from '../astro/zodiac'
 import { angularityCap, angularityContributions } from './angularity'
 import { aspectContributions } from './aspectScore'
-import { configFingerprint, FAMILIES, type DominanceConfig, type Family } from './config'
+import { configFingerprint, FAMILIES, mixesDoctrines, type DominanceConfig, type Family } from './config'
 import type { Contribution } from './contributions'
 import { dignityContributions } from './dignityScore'
 import { dispositorsOf, type Dispositors } from './dispositors'
@@ -28,7 +28,7 @@ export interface PlanetDominance {
   contributions: Contribution[]
 }
 
-export type WarningCode = 'timeUnknown' | 'polarHouses' | 'nearCusp' | 'noWeight'
+export type WarningCode = 'timeUnknown' | 'polarHouses' | 'nearCusp' | 'noWeight' | 'mixedDoctrines'
 
 export interface DominanceWarning {
   code: WarningCode
@@ -60,13 +60,14 @@ export function familyBounds(config: DominanceConfig, family: Family): { floor: 
 
 const clamp01 = (x: number) => Math.min(1, Math.max(0, x))
 
-function warningsFor(chart: Chart, timeUnknown: boolean, weightSum: number): DominanceWarning[] {
+function warningsFor(chart: Chart, timeUnknown: boolean, weightSum: number, config: DominanceConfig): DominanceWarning[] {
   const warnings: DominanceWarning[] = []
   if (timeUnknown) warnings.push({ code: 'timeUnknown' })
   if (chart.houses.system !== chart.houses.requested) warnings.push({ code: 'polarHouses' })
   const nearCusp = PLANET_IDS.filter((id) => Math.abs(nearestCusp(chart.points[id].lon, chart.houses.cusps).distance) < CUSP_PROXIMITY)
   if (nearCusp.length) warnings.push({ code: 'nearCusp', planets: nearCusp })
   if (weightSum <= 0) warnings.push({ code: 'noWeight' })
+  if (mixesDoctrines(config)) warnings.push({ code: 'mixedDoctrines' })
   return warnings
 }
 
@@ -102,7 +103,7 @@ export function computeDominance(chart: Chart, config: DominanceConfig, options:
     config,
     planets: ranked.map((p, i) => ({ ...p, rank: i + 1 })),
     dispositors,
-    warnings: warningsFor(chart, options.timeUnknown ?? false, weightSum),
+    warnings: warningsFor(chart, options.timeUnknown ?? false, weightSum, config),
   }
 }
 

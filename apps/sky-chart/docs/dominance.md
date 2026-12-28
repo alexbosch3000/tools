@@ -177,6 +177,14 @@ Shipped profiles ([`src/dominance/config.ts`](../src/dominance/config.ts)):
 | Rulerships (ASC/MC/Sun/Moon/dispositor/final/reception, cap) | 10/8/4/4/2/4/0, 20 | 10/6/4/4/2/6/3, 20 | 10/6/6/4/1.5/4/2, 20 |
 | Dignities | domicile 10, exaltation 8; 0 to 10 | domicile 5, exaltation 4, triplicity 3, term 2, face 1, detriment -5, fall -4, peregrine -5, fast 2, slow -2, retrograde -5, combust -5, under the beams -4, cazimi 5; -15 to 15 | domicile 5, exaltation 4, detriment -3, fall -2; -5 to 5 |
 
+The rulership system stays adjustable in every profile: comparing both is part of the working hypothesis, and
+modern practice sometimes keeps the traditional rulers. Only modern rulers with the dignities of the seven
+traditional planets contradict each other, which the `mixedDoctrines` warning says (section 5). It reads the
+parameters, not the name, so it covers edited and imported profiles.
+
+A profile whose parameters are those of a shipped profile takes its name; a shipped profile whose parameters
+change becomes `custom`. This applies to edits, to imported files and to the stored profile.
+
 The fingerprint is the FNV-1a hash (eight hexadecimal digits) of the canonical JSON of the scoring
 fields, `id`, `label` and `version` left out: two profiles with one fingerprint give the same scores.
 
@@ -188,6 +196,7 @@ fields, `id`, `label` and `version` left out: two profiles with one fingerprint 
 | `polarHouses` | Placidus or Koch replaced by Porphyry inside the polar circles | house bonuses follow Porphyry |
 | `nearCusp` | a planet less than 1° from a cusp | its house kind, hence its bonus, changes across the cusp |
 | `noWeight` | all weights are zero | every total is 0 |
+| `mixedDoctrines` | modern rulers with a non-zero dignity weight and points for triplicity, term, face or peregrine | a planet can lose its domicile to Uranus, Neptune or Pluto and become peregrine in tables that ignore them |
 
 ## 6. Reference results
 

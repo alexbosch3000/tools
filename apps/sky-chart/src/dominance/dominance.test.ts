@@ -253,6 +253,12 @@ describe('computeDominance', () => {
     expect(computeDominance(polar, DEFAULT_CONFIG).warnings).toContainEqual({ code: 'polarHouses' })
   })
 
+  it('warns about modern rulers with traditional dignities, never for a shipped profile', () => {
+    const mixed = { ...presetById('traditional')!, rulershipSystem: 'modern' as const }
+    expect(computeDominance(SYDNEY, mixed).warnings).toContainEqual({ code: 'mixedDoctrines' })
+    for (const preset of PRESETS) expect(computeDominance(SYDNEY, preset).warnings).not.toContainEqual({ code: 'mixedDoctrines' })
+  })
+
   it('names the profile and its fingerprint', () => {
     expect(result.methodology).toMatchObject({ id: 'custom-dominance', version: '1.0.0', fingerprint: expect.stringMatching(/^[0-9a-f]{8}$/) })
   })

@@ -134,6 +134,8 @@ export const WARNING_TEXTS: Readonly<Record<WarningCode, (w: DominanceWarning) =
   polarHouses: () => 'Système de maisons remplacé par Porphyre à cette latitude : les bonus de maison en dépendent.',
   nearCusp: (w) => `À moins de 1° d’une cuspide : ${list(w.planets)}. Le bonus de maison change de l’autre côté de la cuspide.`,
   noWeight: () => 'Toutes les pondérations sont à zéro : aucun score.',
+  mixedDoctrines: () => 'Maîtrises modernes avec des dignités de la tradition (triplicités, termes, décans, pérégrin) : ces dignités ne connaissent ni Uranus, ni Neptune, ni Pluton. '
+    + 'Le classement mélange deux doctrines.',
 }
 
 export const DOMINANCE_DISCLAIMER = 'Les pondérations sont des hypothèses de travail à comparer, pas des méthodes astrologiques officielles ni une mesure scientifique. '

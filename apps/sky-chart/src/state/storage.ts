@@ -2,7 +2,7 @@
 import { ASPECTS, BODY_IDS, HOUSE_SYSTEMS, type AspectId, type BodyId, type HouseSystem } from '../astro/zodiac'
 import { DEFAULT_SETTINGS, type ChartSettings } from '../astro/chart'
 import { ORB_SET_IDS, type OrbSetId } from '../astro/orbs'
-import { DEFAULT_CONFIG, parseDominanceConfig, presetById, type DominanceConfig } from '../dominance/config'
+import { DEFAULT_CONFIG, parseDominanceConfig, presetById, renameIfEdited, type DominanceConfig } from '../dominance/config'
 import { parseBirth, type BirthInput } from './birth'
 
 export const STORAGE_KEY = 'sky-chart:v1'
@@ -68,7 +68,7 @@ const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === 'obj
 function parseDominancePreferences(value: unknown): DominancePreferences {
   if (!isRecord(value)) return DEFAULT_DOMINANCE
   return {
-    config: parseDominanceConfig(value.config)?.config ?? DEFAULT_CONFIG,
+    config: renameIfEdited(parseDominanceConfig(value.config)?.config ?? DEFAULT_CONFIG),
     compareWith: typeof value.compareWith === 'string' && presetById(value.compareWith) ? value.compareWith : DEFAULT_DOMINANCE.compareWith,
   }
 }

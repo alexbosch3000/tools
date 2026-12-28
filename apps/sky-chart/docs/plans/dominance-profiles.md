@@ -99,10 +99,10 @@ sur les maîtrises, les domiciles et exils, et les dispositeurs."
 
 ### Acceptance criteria
 
-- [ ] Traditional, modern rulers, back: list, title and export all say "Traditionnel (points de Lilly)".
-- [ ] Traditional with modern rulers: the warning shows in the view and in the export.
-- [ ] Modern with traditional rulers, and hypothesis with either system: no warning.
-- [ ] Scores, fingerprints and `src/dominance/fixtures` unchanged.
+- [x] Traditional, modern rulers, back: list, title and export all say "Traditionnel (points de Lilly)".
+- [x] Traditional with modern rulers: the warning shows in the view and in the export.
+- [x] Modern with traditional rulers, and hypothesis with either system: no warning.
+- [x] Scores, fingerprints and `src/dominance/fixtures` unchanged.
 
 Already tried on a copy: 1.1 and the logic of 1.2 compile, and the 2,628 tests of `src/` pass. The import change of 1.1
 and 1.3 were not tried.
