@@ -1,6 +1,6 @@
 // Traditional astrological symbolism in French: keywords of planets, signs, houses, aspects, phases and figures.
 import type { AspectId, BodyId } from '../astro/zodiac'
-import type { PatternId } from '../astro/aspects'
+import type { PatternId, Strength } from '../astro/aspects'
 import type { Dignity } from '../astro/analysis'
 
 export interface BodyMeaning {
@@ -72,14 +72,15 @@ export const ASPECT_MEANINGS: Readonly<Record<AspectId, string>> = {
   biquintile: 'Talent : variante du quintile, créativité plus intériorisée.',
 }
 
+/** Each phase covers the 45° that follow its first degree: four of them begin at an exact aspect. */
 export const MOON_PHASES: readonly { name: string; text: string }[] = [
-  { name: 'Nouvelle Lune', text: 'Soleil et Lune réunis : élan instinctif, commencement.' },
+  { name: 'Nouvelle Lune', text: 'À partir de la conjonction au Soleil : élan instinctif, commencement.' },
   { name: 'Premier croissant', text: 'Lune croissante qui s’éloigne du Soleil : effort pour se dégager du passé.' },
-  { name: 'Premier quartier', text: 'Carré croissant : crise d’action, décisions.' },
+  { name: 'Premier quartier', text: 'À partir du carré croissant : crise d’action, décisions.' },
   { name: 'Lune gibbeuse', text: 'Avant la pleine Lune : perfectionnement, analyse.' },
-  { name: 'Pleine Lune', text: 'Opposition : prise de conscience, relation, accomplissement.' },
+  { name: 'Pleine Lune', text: 'À partir de l’opposition : prise de conscience, relation, accomplissement.' },
   { name: 'Lune disséminatrice', text: 'Après la pleine Lune : partage, transmission.' },
-  { name: 'Dernier quartier', text: 'Carré décroissant : remise en question, réorientation.' },
+  { name: 'Dernier quartier', text: 'À partir du carré décroissant : remise en question, réorientation.' },
   { name: 'Lune balsamique', text: 'Avant la nouvelle Lune : achèvement, lâcher-prise.' },
 ]
 
@@ -88,6 +89,13 @@ export const PATTERN_MEANINGS: Readonly<Record<PatternId, { name: string; text: 
   tSquare: { name: 'Carré en T', text: 'Une opposition dont les deux pôles sont au carré d’une planète apex : une tension motrice qui se décharge par l’apex.' },
   grandCross: { name: 'Grand carré', text: 'Deux oppositions en carré : quatre forces en tension permanente, beaucoup d’énergie à canaliser.' },
   yod: { name: 'Yod (doigt de Dieu)', text: 'Deux planètes en sextile, toutes deux en quinconce d’une troisième : une mission ou un ajustement concentré sur l’apex.' },
+  kite: { name: 'Cerf-volant', text: 'Un grand trigone, et une quatrième planète opposée à l’un de ses sommets et en sextile aux deux autres : l’aisance du trigone, avec une tension qui pousse à agir.' },
+  mysticRectangle: { name: 'Rectangle mystique', text: 'Deux oppositions reliées par deux trigones et deux sextiles : des tensions qui trouvent des appuis.' },
+}
+
+/** Words of the reading contract for the strength of an aspect. */
+export const STRENGTH_LABELS: Readonly<Record<Strength, string>> = {
+  veryStrong: 'très fort', strong: 'fort', notable: 'notable', secondary: 'secondaire', loose: 'à relativiser',
 }
 
 export const DIGNITY_LABELS: Readonly<Record<Dignity, { name: string; text: string }>> = {

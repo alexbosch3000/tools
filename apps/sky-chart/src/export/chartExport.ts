@@ -1,5 +1,5 @@
 // Builds the complete, self-describing data set of a chart for later analysis (by hand or by an AI assistant).
-import { balance, dignityOf, hemispheres, houseRulers, largestGroups, moonPhase, stelliums } from '../astro/analysis'
+import { balance, clearLeader, dignityOf, hemispheres, houseRulers, moonPhase, stelliums, type Weighted } from '../astro/analysis'
 import { norm360, zodiacPosition } from '../astro/angles'
 import { transitAspects, type Chart, type ChartSettings } from '../astro/chart'
 import { CUSP_PROXIMITY, houseOf, nearestCusp } from '../astro/houses'
@@ -134,6 +134,9 @@ function describeEvent(e: SkyEvent): string {
   }
 }
 
+/** Clear dominant of a balance, as a list that is empty when there is none. */
+const leaders = (groups: readonly Weighted<string>[]) => [clearLeader(groups)].filter((key) => key !== null)
+
 export function buildExport(input: ExportInput): ChartExport {
   const { birth, resolved, natal, settings, moment, events, generatedAt } = input
   const { elements, modalities } = balance(natal)
@@ -201,8 +204,8 @@ export function buildExport(input: ExportInput): ChartExport {
     balance: {
       elements: Object.fromEntries(elements.map((e) => [e.key, { count: e.members.length, members: e.members }])),
       modalities: Object.fromEntries(modalities.map((m) => [m.key, { count: m.members.length, members: m.members }])),
-      dominantElements: largestGroups(elements),
-      dominantModalities: largestGroups(modalities),
+      dominantElements: leaders(elements),
+      dominantModalities: leaders(modalities),
       hemispheres: hemi,
     },
     moonPhase: {

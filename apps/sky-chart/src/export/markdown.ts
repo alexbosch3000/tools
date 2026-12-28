@@ -1,4 +1,5 @@
 // Markdown rendering of a chart export: readable by a person and easy to paste into an AI assistant.
+import { planetCount } from '../astro/analysis'
 import { ORB_SETS } from '../astro/orbs'
 import { ASPECTS, HOUSE_SYSTEM_LABELS, type HouseSystem } from '../astro/zodiac'
 import { DOMINANCE_DISCLAIMER, FAMILY_INFO, RULE_LABELS } from '../content/dominance'
@@ -23,6 +24,12 @@ function table(headers: string[], rows: (string | number | null | undefined)[][]
 const fixed = (value: number | null, digits: number) => (value === null ? null : value.toFixed(digits))
 const yesNo = (value: boolean | null) => (value === null ? null : value ? 'oui' : 'non')
 const list = (ids: readonly string[]) => (ids.length ? ids.map(bodyName).join(', ') : 'aucun')
+
+const NO_LEADER = 'aucune dominante nette'
+const balanceHeader = (group: string) => [group, 'Planètes', 'Avec l’Ascendant et le Milieu du Ciel', 'Astres']
+const balanceRows = (groups: ChartExport['balance']['elements'], names: Readonly<Record<string, string>>) =>
+  Object.entries(groups).map(([key, { count, members }]) => [names[key], planetCount({ key, members }), count, list(members)])
+
 const NATURES = { harmonious: 'harmonique', tense: 'tendu', neutral: 'neutre' } as const
 const PHASES = { applying: 'appliquant', separating: 'séparant' } as const
 const aspectName = (id: string) => ASPECTS.find((a) => a.id === id)?.name ?? id
@@ -231,10 +238,10 @@ export function toMarkdown(data: ChartExport): string {
   const { balance } = data
   section(
     'Équilibres',
-    table(['Élément', 'Nombre', 'Astres'], Object.entries(balance.elements).map(([k, v]) => [ELEMENT_NAMES[k], v.count, list(v.members)])),
-    `Élément dominant : ${balance.dominantElements.map((k) => ELEMENT_NAMES[k]).join(', ')}.`,
-    table(['Mode', 'Nombre', 'Astres'], Object.entries(balance.modalities).map(([k, v]) => [MODALITY_NAMES[k], v.count, list(v.members)])),
-    `Mode dominant : ${balance.dominantModalities.map((k) => MODALITY_NAMES[k]).join(', ')}.`,
+    table(balanceHeader('Élément'), balanceRows(balance.elements, ELEMENT_NAMES)),
+    `Élément dominant : ${balance.dominantElements.map((k) => ELEMENT_NAMES[k]).join(', ') || NO_LEADER}.`,
+    table(balanceHeader('Mode'), balanceRows(balance.modalities, MODALITY_NAMES)),
+    `Mode dominant : ${balance.dominantModalities.map((k) => MODALITY_NAMES[k]).join(', ') || NO_LEADER}.`,
     table(['Hémisphère', 'Nombre', 'Planètes'], [
       ['Au-dessus de l’horizon', balance.hemispheres.above.length, list(balance.hemispheres.above)],
       ['Au-dessous de l’horizon', balance.hemispheres.below.length, list(balance.hemispheres.below)],

@@ -283,6 +283,7 @@ The bar ("Voyage dans le temps") sets the displayed moment. It is attached under
 | CALC-21 | Allowed orb = orb of the set, adjusted to the two bodies, multiplied by the tolerance. |
 | CALC-22 | Transit aspects use 30 % of the allowed orb. They link a moving body (ten planets, Chiron, node) to a natal point (the same, Lilith, Ascendant, Midheaven). |
 | CALC-23 | An aspect with an angle is neither applying nor separating. |
+| CALC-24 | Strength of an aspect by its orb: "très fort" below 1°, "fort" below 3°, "notable" below 5°, "secondaire" below 8°, "à relativiser" from 8°. |
 
 | Aspect | Angle | Nature | "SkyChart" | "Astrothème" | "Astro.com" |
 |---|---|---|---|---|---|
@@ -308,12 +309,13 @@ The bar ("Voyage dans le temps") sets the displayed moment. It is attached under
 
 | ID | Rule |
 |---|---|
-| CALC-30 | Figures are searched among the ten planets with the five major aspects and the quincunx, whatever aspects are ticked, with the current orb set and tolerance: grand trine, T-square, grand cross, yod. A grand cross replaces the T-squares it contains. |
+| CALC-30 | Figures are searched among the ten planets with the five major aspects and the quincunx, whatever aspects are ticked, with the current orb set and tolerance: grand trine, T-square, grand cross, yod, kite, mystic rectangle. A grand cross replaces the T-squares it contains, a kite the grand trine it contains. |
 | CALC-31 | A stellium is three planets or more in one sign or in one house. |
 | CALC-32 | Balance of elements and modes: the ten planets, the Ascendant and the Midheaven, one point each. |
 | CALC-33 | Dignity of a planet, first match: domicile (modern or traditional ruler), exaltation, exile, fall. |
 | CALC-34 | Hemispheres are read on the ecliptic. East runs from the Midheaven to the Imum Coeli through the Ascendant. |
 | CALC-35 | Moon phase: eight phases of 45° from the elongation of the Moon to the Sun. |
+| CALC-36 | An element or a mode is a clear dominant when it holds at least two planets more than the next one, among the ten planets, Ascendant and Midheaven left out. |
 
 ## 7. Explorer en 3D
 
@@ -380,21 +382,22 @@ Goal: show that retrograde motion is an effect of perspective.
 
 ## 10. Analyse
 
-Goal: read the chart in a sensible order, from the general to the detail.
+Goal: read the chart in the order of the [reading contract](../src/export/readingContract.fr.md): angles and ruler of the
+Ascendant, Sun and Moon, balances, planets, aspects and figures. The blocks appear in the order of this table.
 
 | ID | Block | Content |
 |---|---|---|
 | ANA-01 | Notices | Chart recalculated for another moment; unknown birth time |
-| ANA-02 | Sun, Moon, Ascendant | Sign, position, house, keywords. A click selects the point and opens "Carte du ciel" with its detail card, even for a body hidden in "Réglages". |
-| ANA-03 | "Maître d’Ascendant" | Modern ruler, its sign and house, and the traditional ruler when it differs |
-| ANA-04 | "Éléments", "Modes" | Bars of CALC-32 and the largest group as "Dominante"; in a tie, all the largest groups as "Dominantes" |
-| ANA-05 | "Hémisphères" | Number of planets above and below the horizon, east and west |
+| ANA-02 | Ascendant, Sun, Moon | Sign, position, house, keywords. A click selects the point and opens "Carte du ciel" with its detail card, even for a body hidden in "Réglages". |
+| ANA-03 | "Maître d’Ascendant" | Traditional ruler, its sign and house, then the modern ruler with its sign and house when it differs |
 | ANA-06 | "Phase de la Lune natale" | Drawing, name, elongation, illuminated share, meaning |
-| ANA-07 | "Figures et concentrations" | Figures and stelliums, or "Aucune figure majeure ni stellium." |
+| ANA-04 | "Éléments", "Modes" | For each group, the number of planets, then the count of CALC-32 in brackets; "Dominante nette" or "Aucune dominante nette" (CALC-36) |
+| ANA-05 | "Hémisphères" | Number of planets above and below the horizon, east and west |
 | ANA-08 | "Dignités" | Planets that have a dignity in their sign |
-| ANA-09 | "Aspects les plus serrés" | The eight tightest aspects of the ticked types, Part of Fortune left out |
-| ANA-10 | "Maîtres des maisons" | For each house: sign of the cusp, modern ruler, where the ruler stands, domain |
 | ANA-11 | "Lecture planète par planète" | One paragraph per planet, assembled from the keywords of planet, sign and house, with dignity and retrograde motion |
+| ANA-09 | "Aspects les plus serrés" | Aspects of the ticked types, tightest first, with their strength (CALC-24): eight between planets and angles, then, apart, four that involve Chiron, the North Node or Lilith. The Part of Fortune is left out. |
+| ANA-07 | "Figures et concentrations" | Figures and stelliums, or "Aucune figure majeure ni stellium." |
+| ANA-10 | "Maîtres des maisons" | For each house: sign of the cusp, modern ruler, where the ruler stands, domain |
 
 | ID | Rule |
 |---|---|
@@ -558,7 +561,7 @@ Dialog "Exporter le thème". Opening it stops playback; the content is frozen at
 | EXP-03 | Exported events start at the displayed moment and stop at the limit of TIME-01. They cover the planets without the Moon: sign changes, stations, entries in natal houses, exact major aspects to the natal points. |
 | EXP-04 | JSON is identified by `format: "sky-chart-export"` and `version: 1`. Its fields are defined and commented in [`exportTypes.ts`](../src/export/exportTypes.ts). `prompt`, `dominance`, `moment` and `events` depend on the options. |
 | EXP-05 | Every export carries `notes`: the conventions needed to read its numbers. |
-| EXP-06 | In a tie, the export lists every dominant element or mode. |
+| EXP-06 | The export declares a dominant element or mode only when it is clear (CALC-36). The Markdown export gives the count of the planets and the count of CALC-32. |
 
 ## 16. Cross-cutting rules
 
@@ -614,7 +617,7 @@ Paths are relative to [`src/`](../src) unless they start with `e2e/`.
 | ANA | `components/AnalysisView.tsx`, `astro/analysis.ts`, `content/meanings.ts` | `astro/chart.test.ts`, `components/AnalysisView.test.ts`, `e2e/views.test.js` |
 | DOM | `components/Dominance*.tsx`, `components/DispositorGraph.tsx`, `dominance/`, `content/dominance.ts` | `dominance/*.test.ts`, `content/dominance.test.ts`, `astro/dignities.test.ts`, `e2e/views.test.js` |
 | EVO | `components/EvolutionView.tsx`, `astro/timeline.ts` | `astro/timeline.test.ts`, `e2e/views.test.js` |
-| LEARN | `components/LearnView.tsx`, `content/lessons.ts`, `content/meanings.ts` | `content/lessons.test.ts` |
+| LEARN | `components/LearnView.tsx`, `content/lessons.ts`, `content/meanings.ts` | `content/lessons.test.ts`, `content/meanings.test.ts` |
 | SET, SAVE, DATA | `components/SettingsDialog.tsx`, `components/SavedDialog.tsx`, `state/storage.ts` | `state/state.test.ts`, `e2e/plainHttp.test.js` |
 | SHARE | `App.tsx`, `state/birth.ts`, `components/clipboard.ts` | `state/state.test.ts`, `e2e/plainHttp.test.js` |
 | EXP | `components/ExportDialog.tsx`, `export/` | `components/ExportDialog.test.ts`, `export/*.test.ts`, `e2e/siteComparison.test.js` |

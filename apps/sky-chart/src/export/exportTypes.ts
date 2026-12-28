@@ -173,9 +173,12 @@ export interface ChartExport {
   patterns: { type: string; name: string; points: string[] }[]
   stelliums: { by: 'sign' | 'house'; where: string; members: string[] }[]
   balance: {
+    /** Members and counts include the Ascendant and the Midheaven (`asc`, `mc`). */
     elements: Record<string, { count: number; members: string[] }>
     modalities: Record<string, { count: number; members: string[] }>
+    /** Element that leads by two planets or more among the ten planets; empty when none does. */
     dominantElements: string[]
+    /** Same rule for the mode. */
     dominantModalities: string[]
     hemispheres: { above: string[]; below: string[]; east: string[]; west: string[] }
   }

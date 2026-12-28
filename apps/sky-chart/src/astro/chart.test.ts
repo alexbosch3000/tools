@@ -1,8 +1,8 @@
 // Checks chart assembly, aspects, patterns and synthesis on known configurations.
 import { describe, expect, it } from 'vitest'
 import { computeChart, DEFAULT_SETTINGS, isAboveHorizon, partOfFortune } from './chart'
-import { findAspects, findPatterns, type AspectPoint } from './aspects'
-import { balance, dignityOf, hemispheres, houseRulers, largestGroups, moonPhase, stelliums } from './analysis'
+import { findAspects, findPatterns, strengthOf, type AspectPoint } from './aspects'
+import { balance, clearLeader, dignityOf, hemispheres, houseRulers, moonPhase, planetCount, stelliums } from './analysis'
 import { ORB_SETS } from './orbs'
 import { HOUSE_SYSTEMS, PLANET_IDS } from './zodiac'
 import reference from './fixtures/swisseph.json'
@@ -107,6 +107,19 @@ describe('aspects', () => {
     const yod = findAspects([p('a', 0), p('b', 60), p('c', 210)], options)
     expect(findPatterns(['a', 'b', 'c'], yod)).toEqual([{ type: 'yod', points: ['c', 'a', 'b'] }])
   })
+
+  it('finds a kite, in place of the grand trine it contains, and a mystic rectangle', () => {
+    const ids = ['a', 'b', 'c', 'd']
+    const kite = findAspects([p('a', 0), p('b', 120), p('c', 240), p('d', 180)], options)
+    expect(findPatterns(ids, kite)).toEqual([{ type: 'kite', points: ['d', 'a', 'b', 'c'] }])
+
+    const rectangle = findAspects([p('a', 0), p('b', 60), p('c', 180), p('d', 240)], options)
+    expect(findPatterns(ids, rectangle)).toEqual([{ type: 'mysticRectangle', points: ['a', 'c', 'b', 'd'] }])
+  })
+
+  it('grades an aspect by its orb', () => {
+    expect([0, 0.99, 1, 3, 5, 8].map(strengthOf)).toEqual(['veryStrong', 'veryStrong', 'strong', 'notable', 'secondary', 'loose'])
+  })
 })
 
 describe('dignities and points', () => {
@@ -131,10 +144,12 @@ describe('dignities and points', () => {
     expect(isAboveHorizon(100, { asc: 10, mcAboveHorizon: false })).toBe(true)
   })
 
-  it('names every group that has the most points', () => {
-    const group = (key: string, size: number) => ({ key, members: Array.from({ length: size }, () => 'sun') })
-    expect(largestGroups([group('fire', 2), group('earth', 6), group('air', 4)])).toEqual(['earth'])
-    expect(largestGroups([group('cardinal', 6), group('fixed', 0), group('mutable', 6)])).toEqual(['cardinal', 'mutable'])
+  it('finds a leader only with two planets more than the next group, the angles left out', () => {
+    const group = (key: string, planets: number, angles: string[] = []) => ({ key, members: [...PLANET_IDS.slice(0, planets), ...angles] })
+    expect(planetCount(group('fire', 3, ['asc', 'mc']))).toBe(3)
+    expect(clearLeader([group('fire', 2), group('earth', 5), group('air', 3)])).toBe('earth')
+    expect(clearLeader([group('fire', 4, ['asc', 'mc']), group('earth', 3), group('air', 3)])).toBeNull()
+    expect(clearLeader([group('cardinal', 5), group('fixed', 0), group('mutable', 5)])).toBeNull()
   })
 
   it('finds stelliums', () => {

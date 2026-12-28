@@ -28,10 +28,16 @@ export function balance(chart: Chart): { elements: Weighted<Element>[]; modaliti
   return { elements, modalities }
 }
 
-/** Keys of the groups that have the most points: several when they are tied. */
-export function largestGroups<K extends string>(groups: readonly Weighted<K>[]): K[] {
-  const most = Math.max(...groups.map((g) => g.members.length))
-  return groups.filter((g) => g.members.length === most).map((g) => g.key)
+/** Planets of a group, its Ascendant and Midheaven left out. */
+export const planetCount = (group: Weighted<string>): number => group.members.filter((id) => id !== 'asc' && id !== 'mc').length
+
+/** Planets that the first element or mode must have more than the next one to be a clear dominant. */
+export const CLEAR_LEAD = 2
+
+/** Group that clearly dominates the balance of the ten planets, null when none does. */
+export function clearLeader<K extends string>(groups: readonly Weighted<K>[]): K | null {
+  const [first, second] = [...groups].sort((a, b) => planetCount(b) - planetCount(a))
+  return planetCount(first) - planetCount(second) >= CLEAR_LEAD ? first.key : null
 }
 
 /**

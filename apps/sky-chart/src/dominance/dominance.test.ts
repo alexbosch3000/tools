@@ -108,6 +108,16 @@ describe('aspects', () => {
     expect(of(tSquare, 'mars', 'patternApex')[0]).toMatchObject({ points: 3, evidence: { pattern: 'tSquare' } })
     expect(of(tSquare, 'sun', 'patternMember')[0].points).toBe(1)
   })
+
+  it('counts a kite as the grand trine it contains, and no mystic rectangle', () => {
+    const config = withConfig((c) => { c.aspects.patternMember = 1; c.aspects.patternApex = 3 })
+    const figures = (lon: Record<string, number>) => aspectContributions(fakeChart(lon as Parameters<typeof fakeChart>[0]), config).filter((c) => c.rule.startsWith('pattern'))
+    const kite = figures({ sun: 0, moon: 120, mars: 240, venus: 180, mercury: 20, jupiter: 45, saturn: 75, uranus: 100, neptune: 145, pluto: 205 })
+    expect(kite.filter((c) => c.evidence.pattern === 'grandTrine').map((c) => c.planet)).toEqual(expect.arrayContaining(['sun', 'moon', 'mars']))
+    expect(new Set(kite.map((c) => c.evidence.pattern))).not.toContain('kite')
+    const rectangle = figures({ sun: 0, moon: 60, mars: 180, venus: 240, mercury: 20, jupiter: 38, saturn: 78, uranus: 100, neptune: 145, pluto: 205 })
+    expect(new Set(rectangle.map((c) => c.evidence.pattern))).not.toContain('mysticRectangle')
+  })
 })
 
 describe('dispositors', () => {

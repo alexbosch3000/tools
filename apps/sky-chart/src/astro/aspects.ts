@@ -23,6 +23,13 @@ export interface Aspect {
   applying: boolean | null
 }
 
+/** How strong an aspect is, by its orb: upper limit of each grade in degrees, from the grid of the reading contract. */
+export const STRENGTH_LIMITS = { veryStrong: 1, strong: 3, notable: 5, secondary: 8, loose: Infinity } as const
+export type Strength = keyof typeof STRENGTH_LIMITS
+
+export const strengthOf = (orb: number): Strength =>
+  (Object.keys(STRENGTH_LIMITS) as Strength[]).find((strength) => orb < STRENGTH_LIMITS[strength])!
+
 export interface AspectOptions {
   aspects: readonly AspectId[]
   orbSet: OrbSetId
@@ -84,21 +91,30 @@ export function findCrossAspects(moving: readonly AspectPoint[], natal: readonly
   return result.sort((x, y) => x.orb - y.orb)
 }
 
-export type PatternId = 'grandTrine' | 'tSquare' | 'grandCross' | 'yod'
+export type PatternId = 'grandTrine' | 'tSquare' | 'grandCross' | 'yod' | 'kite' | 'mysticRectangle'
 
 export interface Pattern {
   type: PatternId
-  /** Points of the figure; for a T-square and a Yod the apex comes first. */
+  /** Points of the figure; for a T-square, a Yod and a kite the apex comes first. */
   points: string[]
 }
 
+const linkedBy = (aspects: readonly Aspect[]) => (a: string, b: string, type: AspectId) =>
+  aspects.some((x) => x.type === type && ((x.a === a && x.b === b) || (x.a === b && x.b === a)))
+
+/** Pairs of oppositions that share no point. */
+function oppositionPairs(ids: readonly string[], aspects: readonly Aspect[]): [Aspect, Aspect][] {
+  const oppositions = aspects.filter((x) => x.type === 'opposition' && ids.includes(x.a) && ids.includes(x.b))
+  return oppositions.flatMap((p, i) => oppositions.slice(i + 1)
+    .filter((q) => new Set([p.a, p.b, q.a, q.b]).size === 4).map((q): [Aspect, Aspect] => [p, q]))
+}
+
 /**
- * Classical aspect figures among the given points: grand trine, T-square, grand cross and Yod
+ * The four figures that a dominance profile can reward: grand trine, T-square, grand cross and Yod
  * ("finger of God"). `aspects` must include quincunxes for the Yod to be found.
  */
-export function findPatterns(ids: readonly string[], aspects: readonly Aspect[]): Pattern[] {
-  const has = (a: string, b: string, type: AspectId) =>
-    aspects.some((x) => x.type === type && ((x.a === a && x.b === b) || (x.a === b && x.b === a)))
+export function findScoredPatterns(ids: readonly string[], aspects: readonly Aspect[]): Pattern[] {
+  const has = linkedBy(aspects)
   const patterns: Pattern[] = []
   const n = ids.length
   for (let i = 0; i < n; i++) {
@@ -127,18 +143,28 @@ export function findPatterns(ids: readonly string[], aspects: readonly Aspect[])
   }
   // Two oppositions squaring each other form a grand cross, which contains four T-squares: report
   // the cross instead of them.
-  const oppositions = aspects.filter((x) => x.type === 'opposition' && ids.includes(x.a) && ids.includes(x.b))
-  const crosses: Pattern[] = []
-  for (let i = 0; i < oppositions.length; i++) {
-    for (let j = i + 1; j < oppositions.length; j++) {
-      const [p, q] = [oppositions[i], oppositions[j]]
-      const members = [p.a, p.b, q.a, q.b]
-      if (new Set(members).size < 4) continue
-      if ([p.a, p.b].every((x) => [q.a, q.b].every((y) => has(x, y, 'square')))) {
-        crosses.push({ type: 'grandCross', points: members })
-      }
-    }
-  }
+  const crosses = oppositionPairs(ids, aspects)
+    .filter(([p, q]) => [p.a, p.b].every((x) => [q.a, q.b].every((y) => has(x, y, 'square'))))
+    .map(([p, q]): Pattern => ({ type: 'grandCross', points: [p.a, p.b, q.a, q.b] }))
   const inCross = (p: Pattern) => crosses.some((c) => p.points.every((id) => c.points.includes(id)))
   return [...patterns.filter((p) => p.type !== 'tSquare' || !inCross(p)), ...crosses]
+}
+
+/**
+ * Every figure read in a chart: the scored ones, the kite and the mystic rectangle. A kite is a grand trine
+ * with a fourth point opposite one corner and in sextile with the other two: it replaces that grand trine.
+ */
+export function findPatterns(ids: readonly string[], aspects: readonly Aspect[]): Pattern[] {
+  const has = linkedBy(aspects)
+  const scored = findScoredPatterns(ids, aspects)
+  const kites = scored.filter((p) => p.type === 'grandTrine').flatMap(({ points: [a, b, c] }) =>
+    [[a, b, c], [b, a, c], [c, a, b]].flatMap(([facing, left, right]) => ids
+      .filter((apex) => has(apex, facing, 'opposition') && has(apex, left, 'sextile') && has(apex, right, 'sextile'))
+      .map((apex): Pattern => ({ type: 'kite', points: [apex, facing, left, right] }))))
+  const rectangles = oppositionPairs(ids, aspects)
+    .filter(([p, q]) => [[q.a, q.b], [q.b, q.a]].some(([x, y]) =>
+      has(p.a, x, 'sextile') && has(p.b, y, 'sextile') && has(p.a, y, 'trine') && has(p.b, x, 'trine')))
+    .map(([p, q]): Pattern => ({ type: 'mysticRectangle', points: [p.a, p.b, q.a, q.b] }))
+  const inKite = (p: Pattern) => kites.some((kite) => p.points.every((id) => kite.points.includes(id)))
+  return [...scored.filter((p) => p.type !== 'grandTrine' || !inKite(p)), ...kites, ...rectangles]
 }
