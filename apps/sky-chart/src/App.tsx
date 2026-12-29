@@ -12,6 +12,7 @@ import { loadState, newChartId, saveState, type Preferences, type SavedChart } f
 import { shiftTime, SPEEDS, type StepUnit } from './state/timeTravel'
 import { useTimeTravel } from './state/useTimeTravel'
 import { AnalysisView } from './components/AnalysisView'
+import { AspectsView } from './components/AspectsView'
 import { BirthDialog } from './components/BirthDialog'
 import { copyText } from './components/clipboard'
 import { ChartView } from './components/ChartView'
@@ -28,6 +29,7 @@ import { TimeBar, type Mode } from './components/TimeBar'
 const TABS: readonly { id: ViewId; label: string; hint: string }[] = [
   { id: 'explorer', label: 'Explorer en 3D', hint: 'Construire le thème pas à pas sur la sphère céleste' },
   { id: 'chart', label: 'Carte du ciel', hint: 'Roue, positions, maisons et aspects' },
+  { id: 'aspects', label: 'Aspects', hint: 'Les liens entre les astres, pour un astre ou entre plusieurs' },
   { id: 'solar', label: 'Système solaire', hint: 'Vue héliocentrique et rétrogradations' },
   { id: 'analysis', label: 'Analyse', hint: 'Lecture guidée : personnalité, huit étapes, douze thématiques' },
   { id: 'dominance', label: 'Dominantes', hint: 'Planètes dominantes : critères pondérés, réglables et justifiés' },
@@ -36,7 +38,7 @@ const TABS: readonly { id: ViewId; label: string; hint: string }[] = [
 ]
 
 /** Views built around one animated scene or wheel: the time bar is attached under it. */
-const DOCKED_VIEWS: readonly ViewId[] = ['explorer', 'chart', 'solar']
+const DOCKED_VIEWS: readonly ViewId[] = ['explorer', 'chart', 'aspects', 'solar']
 
 type Dialog = 'birth' | 'settings' | 'saved' | 'export' | null
 
@@ -70,6 +72,8 @@ export function App() {
   const [step, setStep] = useState(6)
   const [mode, setMode] = useState<Mode>('recast')
   const [selected, setSelected] = useState<string | null>(null)
+  /** Points picked in "Aspects", where several can be: the other views share the single selection above. */
+  const [picked, setPicked] = useState<string[]>([])
   const [dialog, setDialog] = useState<Dialog>(initial.isExample ? 'birth' : null)
   /** The birth form edits the current chart (header summary) or starts a new one ("Nouveau thème"). */
   const [editingBirth, setEditingBirth] = useState(false)
@@ -131,6 +135,7 @@ export function App() {
     setBirth(next)
     setIsExample(false)
     setSelected(null)
+    setPicked([])
     setPlaying(false)
     setOffset(0)
     setDialog(null)
@@ -241,6 +246,12 @@ export function App() {
           <ChartView
             wheelChart={wheelChart} transit={transit} aspects={aspects} crossAspects={crossAspects} bodies={bodies}
             orientation={prefs.wheelOrientation} timeUnknown={birth.timeUnknown} selected={selected} onSelect={select} timeBar={timeBar}
+          />
+        )}
+        {view === 'aspects' && (
+          <AspectsView
+            chart={wheelChart} bodies={bodies} orientation={prefs.wheelOrientation} timeUnknown={birth.timeUnknown} transitMode={transitMode}
+            picked={picked} onPick={setPicked} timeBar={timeBar}
           />
         )}
         {view === 'solar' && <SolarView chart={moving} bodies={bodies} selected={selected} timeBar={timeBar} />}

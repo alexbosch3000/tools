@@ -3,7 +3,7 @@ import { GLOSSARY } from '../content/meanings'
 import { LESSONS, type ViewId } from '../content/lessons'
 
 const VIEW_LABELS: Record<ViewId, string> = {
-  explorer: 'Explorer en 3D', chart: 'Voir la carte', solar: 'Voir le système solaire', analysis: 'Voir l’analyse',
+  explorer: 'Explorer en 3D', chart: 'Voir la carte', aspects: 'Voir les aspects', solar: 'Voir le système solaire', analysis: 'Voir l’analyse',
   dominance: 'Voir les dominantes', evolution: 'Voir l’évolution', learn: 'Apprendre',
 }
 

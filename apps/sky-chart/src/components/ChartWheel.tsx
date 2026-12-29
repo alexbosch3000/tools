@@ -22,6 +22,11 @@ interface Props {
   showAspects?: boolean
   showAngles?: boolean
   title?: string
+  /**
+   * Several points can be picked, and `aspects` holds only theirs: the bodies that take no part are dimmed, conjunctions
+   * are drawn too, and hovering changes nothing. `onSelect` receives the body to pick or to release.
+   */
+  picked?: readonly string[]
   /** Draws the zone within `orb` degrees of each angle of non-zero weight, and rings the bodies inside it. */
   angularity?: { orb: number; weights: Readonly<Record<AngleName, number>> }
 }
@@ -45,15 +50,27 @@ function sector(from: number, to: number, r1: number, r2: number, ref: number): 
 
 const f = (n: number) => Math.round(n * 100) / 100
 
+/** Radius of the arcs of the conjunctions, just inside the ring of the aspects, and how far they reach past each body, degrees. */
+const R_CONJUNCTION = R_ASPECT - 7
+const CONJUNCTION_MARGIN = 2
+
+/** Arc that joins two bodies in conjunction: a line between them would be too short to be seen. */
+function conjunctionArc(a: number, b: number, ref: number): string {
+  const [from, to] = arc(a, b) < 180 ? [a, b] : [b, a]
+  const [x1, y1] = polar(from - CONJUNCTION_MARGIN, R_CONJUNCTION, ref)
+  const [x2, y2] = polar(to + CONJUNCTION_MARGIN, R_CONJUNCTION, ref)
+  return `M${f(x1)},${f(y1)} A${R_CONJUNCTION},${R_CONJUNCTION} 0 0 0 ${f(x2)},${f(y2)}`
+}
+
 export function ChartWheel({
   chart, transit, bodies, aspects, crossAspects = [], orientation, selected, onSelect,
-  compact = false, showHouses = true, showAspects = true, showAngles = true, title, angularity,
+  compact = false, showHouses = true, showAspects = true, showAngles = true, title, picked, angularity,
 }: Props) {
   const [hovered, setHovered] = useState<string | null>(null)
   const ref = orientation === 'asc' ? chart.houses.asc : 0
   const visible = new Set<string>([...bodies, 'asc', 'mc'])
   // A body hidden in the settings can be selected from the analysis: nothing on the wheel is then in focus.
-  const focus = hovered ?? (selected !== null && visible.has(selected) ? selected : null)
+  const focus = picked ? null : hovered ?? (selected !== null && visible.has(selected) ? selected : null)
   const hasTransit = Boolean(transit)
   const extent = hasTransit ? 345 : 318
   const glyphRadius = compact ? 214 : 218
@@ -75,6 +92,8 @@ export function ChartWheel({
     : source.points[id as BodyId]?.lon
   const shownAspects = showAspects ? aspects.filter((a) => visible.has(a.a) && visible.has(a.b)) : []
   const shownCross = transit && showAspects ? crossAspects.filter((a) => visible.has(a.a) && visible.has(a.b)) : []
+  const lit = picked?.length ? new Set([...picked, ...shownAspects.flatMap((a) => [a.a, a.b])]) : null
+  const isSelected = (id: string) => (picked ? picked.includes(id) : selected === id)
   const involves = (a: Aspect) => focus !== null && (a.a === focus || a.b === focus)
   const zones = angularity ? angles.filter((a) => angularity.weights[a.id] > 0) : []
   const isAngular = (lon: number) => zones.some((a) => separation(a.lon, lon) < angularity!.orb)
@@ -158,10 +177,17 @@ export function ChartWheel({
       <g className="wheel__aspects">
         {shownAspects.map((a) => {
           const info = aspectInfo(a.type)
-          if (info.angle === 0) return null
+          const strength = 1 - a.orb / a.maxOrb
+          if (info.angle === 0) {
+            return picked && (
+              <path key={`${a.a}-${a.b}`} d={conjunctionArc(lonOf(a.a, chart), lonOf(a.b, chart), ref)} className="wheel__conjunction"
+                stroke={ASPECT_COLORS[info.nature]} opacity={0.6 + 0.4 * strength}>
+                <title>{`${bodyLabel(a.a)} ${info.name.toLowerCase()} ${bodyLabel(a.b)}, orbe ${a.orb.toFixed(1)}°`}</title>
+              </path>
+            )
+          }
           const [x1, y1] = polar(lonOf(a.a, chart), R_ASPECT, ref)
           const [x2, y2] = polar(lonOf(a.b, chart), R_ASPECT, ref)
-          const strength = 1 - a.orb / a.maxOrb
           const dim = focus !== null && !involves(a)
           return (
             <line key={`${a.a}-${a.b}`} x1={f(x1)} y1={f(y1)} x2={f(x2)} y2={f(y2)}
@@ -199,11 +225,12 @@ export function ChartWheel({
         const [rx, ry] = polar(shown, glyphRadius - 71, ref)
         const [ax, ay] = polar(p.lon, R_ASPECT, ref)
         const z = zodiacPosition(p.lon)
-        const isFocus = focus === id
-        const label = `${info.name} ${formatDegreeInSign(p.lon)} ${signName(p.sign)}, maison ${p.house}${p.retrograde ? ', rétrograde' : ''}`
+        const isFocus = picked ? picked.includes(id) : focus === id
+        const isDim = lit ? !lit.has(id) : focus !== null && !isFocus
+        const label = `${info.name} ${formatDegreeInSign(p.lon)} ${signName(p.sign)}${showHouses ? `, maison ${p.house}` : ''}${p.retrograde ? ', rétrograde' : ''}`
         return (
-          <g key={id} className={`wheel__body${isFocus ? ' is-focus' : ''}${focus && !isFocus ? ' is-dim' : ''}`}
-            role="button" tabIndex={0} aria-label={label} aria-pressed={selected === id}
+          <g key={id} className={`wheel__body${isFocus ? ' is-focus' : ''}${isDim ? ' is-dim' : ''}`}
+            role="button" tabIndex={0} aria-label={label} aria-pressed={isSelected(id)}
             onMouseEnter={() => setHovered(id)} onMouseLeave={() => setHovered(null)}
             onFocus={() => setHovered(id)} onBlur={() => setHovered(null)}
             onClick={() => onSelect(selected === id ? null : id)}

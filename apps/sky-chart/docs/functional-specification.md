@@ -6,7 +6,7 @@ site run in a browser.
 | Reader | Start with |
 |---|---|
 | User | [Purpose](#1-purpose-and-scope), [Navigation](#3-navigation-and-shared-state), then the section of the view |
-| Maintainer | The section of the area to change, then [Traceability](#18-traceability) |
+| Maintainer | The section of the area to change, then [Traceability](#19-traceability) |
 | AI agent | [How to use this document](#how-to-use-this-document), then as a maintainer |
 
 This document holds behaviour only. Other subjects live elsewhere:
@@ -25,7 +25,7 @@ This document holds behaviour only. Other subjects live elsewhere:
 - Texts between quotes are the French labels of the interface, copied from the source.
 - Rules describe the implemented behaviour. A place where the result differs from what
   the interface says or offers is an observation, not a rule to preserve: it goes to section
-  [17](#17-observed-differences-between-texts-and-behaviour).
+  [18](#18-observed-differences-between-texts-and-behaviour).
 
 ## Contents
 
@@ -37,16 +37,17 @@ This document holds behaviour only. Other subjects live elsewhere:
 6. [Calculation rules](#6-calculation-rules)
 7. [Explorer en 3D](#7-explorer-en-3d)
 8. [Carte du ciel](#8-carte-du-ciel)
-9. [Système solaire](#9-système-solaire)
-10. [Analyse](#10-analyse)
-11. [Dominantes](#11-dominantes)
-12. [Évolution](#12-évolution)
-13. [Apprendre](#13-apprendre)
-14. [Réglages](#14-réglages)
-15. [Saved charts, sharing and export](#15-saved-charts-sharing-and-export)
-16. [Cross-cutting rules](#16-cross-cutting-rules)
-17. [Observed differences between texts and behaviour](#17-observed-differences-between-texts-and-behaviour)
-18. [Traceability](#18-traceability)
+9. [Aspects](#9-aspects)
+10. [Système solaire](#10-système-solaire)
+11. [Analyse](#11-analyse)
+12. [Dominantes](#12-dominantes)
+13. [Évolution](#13-évolution)
+14. [Apprendre](#14-apprendre)
+15. [Réglages](#15-réglages)
+16. [Saved charts, sharing and export](#16-saved-charts-sharing-and-export)
+17. [Cross-cutting rules](#17-cross-cutting-rules)
+18. [Observed differences between texts and behaviour](#18-observed-differences-between-texts-and-behaviour)
+19. [Traceability](#19-traceability)
 
 ## 1. Purpose and scope
 
@@ -61,7 +62,7 @@ flowchart LR
     settings[Réglages] --> chart
     timebar[Time bar] --> chart
     chart --> astro[Astronomy: Explorer en 3D, Système solaire]
-    chart --> wheel[Astrology: Carte du ciel, Analyse, Dominantes]
+    chart --> wheel[Astrology: Carte du ciel, Aspects, Analyse, Dominantes]
     chart --> time[Time: Évolution]
     learn[Course: Apprendre] --- astro & wheel & time
     chart --> out[Export, link, saved charts]
@@ -71,6 +72,7 @@ flowchart LR
 |---|---|
 | Understand how a chart is built from the sky | Explorer en 3D, Apprendre |
 | Read exact positions, houses and aspects | Carte du ciel |
+| See what links one body to the others, or several bodies together | Aspects |
 | Understand retrograde motion | Système solaire |
 | Read a chart step by step: personality traits, tensions, life themes | Analyse |
 | Know which planets stand out, and why | Dominantes |
@@ -117,15 +119,15 @@ stateDiagram-v2
 
 | ID | Rule |
 |---|---|
-| NAV-01 | Seven tabs, always visible: "Explorer en 3D", "Carte du ciel", "Système solaire", "Analyse", "Dominantes", "Évolution", "Apprendre". Changing tab scrolls to the top of the page. |
+| NAV-01 | Eight tabs, always visible: "Explorer en 3D", "Carte du ciel", "Aspects", "Système solaire", "Analyse", "Dominantes", "Évolution", "Apprendre". Changing tab scrolls to the top of the page. |
 | NAV-02 | The application opens on "Explorer en 3D", step 6 ("Vue libre"), at the birth instant, mode "Thème recalculé". The tab, the step and the state of the time bar are not kept on reload and are not in the address. |
 | NAV-03 | Chart shown at load, by priority: the birth carried by the link, the last chart entered, the example. An unreadable link is ignored without a message. |
 | NAV-04 | The birth form opens by itself only when the example is shown because nothing is stored. |
 | NAV-05 | The header shows the current chart: name (or "Thème", or "Exemple"), local date and time (or the date and "(heure inconnue)"), place. A click opens the form with these values; over the example it opens a blank form. |
 | NAV-06 | Header actions: "Nouveau thème" (blank form), "Enregistrés" with the number of saved charts, "Partager", "Exporter", "Réglages". |
 | NAV-07 | While the example is shown, every view but "Apprendre" has a banner "Thème d’exemple (Paris, 1er janvier 2000 à midi)." with the link "Saisir une naissance". |
-| NAV-08 | One selected body or angle is shared by "Explorer en 3D", "Carte du ciel" and "Système solaire". Selecting it again clears it. "Dominantes" has its own selection. |
-| NAV-09 | Entering a birth or opening a saved chart stops playback, returns to the birth instant and clears the selection. |
+| NAV-08 | One selected body or angle is shared by "Explorer en 3D", "Carte du ciel" and "Système solaire". Selecting it again clears it. "Dominantes" has its own selection, and "Aspects" its own choice of one or several points (ASP-02). |
+| NAV-09 | Entering a birth or opening a saved chart stops playback, returns to the birth instant and clears the selection and the choice of "Aspects". |
 | NAV-10 | Short messages appear for 2.5 seconds, over an open dialog too (`role="status"`). |
 | NAV-11 | The footer credits the data sources and states "Calculs effectués dans le navigateur, aucune donnée transmise." |
 
@@ -137,6 +139,7 @@ Chart read by each view, once the displayed moment differs from the birth:
 | Explorer en 3D, wheel | chart of the moment | natal chart with the outer ring of transits |
 | Carte du ciel | chart of the moment | natal chart with the outer ring of transits |
 | Système solaire | sky of the moment | sky of the moment |
+| Aspects | chart of the moment | natal chart, said by a notice |
 | Analyse, Dominantes | chart of the moment, announced by a notice | natal chart |
 | Évolution | windows centred on the moment | same, with events read against the natal chart |
 
@@ -209,13 +212,13 @@ flowchart TD
 
 | ID | Rule |
 |---|---|
-| BIRTH-30 | Noon is used. Warnings appear in "Explorer en 3D" (steps 3 to 5), "Carte du ciel", "Analyse" (Moon within ±6°; each section says what it leaves out, ANA-22) and "Dominantes". |
-| BIRTH-31 | Angles and houses stay displayed for noon. |
+| BIRTH-30 | Noon is used. Warnings appear in "Explorer en 3D" (steps 3 to 5), "Carte du ciel", "Aspects" (ASP-08), "Analyse" (Moon within ±6°; each section says what it leaves out, ANA-22) and "Dominantes". |
+| BIRTH-31 | Angles and houses stay displayed for noon, except in "Aspects" (ASP-08). |
 
 ## 5. Time bar
 
 The bar ("Voyage dans le temps") sets the displayed moment. It is attached under the scene or the wheel in "Explorer en
-3D", "Carte du ciel" and "Système solaire", runs along the bottom of the screen in "Analyse", "Dominantes" and
+3D", "Carte du ciel", "Aspects" and "Système solaire", runs along the bottom of the screen in "Analyse", "Dominantes" and
 "Évolution", and is absent from "Apprendre".
 
 | Control | Values | Default |
@@ -385,13 +388,46 @@ Goal: read the chart as astrologers draw it, with exact values.
 | WHEEL-01 | The wheel shows the signs coloured by element, the houses in Roman numerals, the four angles, the bodies with degree and minute, "℞" for retrograde motion, and the aspects as lines. Close bodies are spread apart; a tick marks the exact position. |
 | WHEEL-02 | Orientation: Ascendant on the left (default) or 0° Aries on the left. |
 | WHEEL-03 | Hovering or focusing a body dims the others and their aspects. A click, Enter or Space selects it; a click on the background clears the selection. |
-| WHEEL-04 | Line colour gives the nature of the aspect, thickness its tightness, dashes a minor aspect. Conjunctions are not drawn between natal bodies. |
+| WHEEL-04 | Line colour gives the nature of the aspect, thickness its tightness, dashes a minor aspect. Conjunctions are not drawn between natal bodies; "Aspects" draws them (ASP-04). |
 | WHEEL-05 | In mode "Transits" an outer ring holds the moving bodies, linked to the natal points by dotted lines. The labels of the angles are hidden. |
 | WHEEL-06 | "Positions" lists the displayed bodies: position to the second, house (with the flag of CALC-12), speed per day, altitude and dignity. In mode "Transits" the column "En transit" replaces the dignity. A row selects its body. |
 | WHEEL-07 | "Angles et maisons" lists the twelve cusps and names the house system used. A cusp bears the name of an angle only when it is that angle; the other angles have their own row: the Midheaven and the Imum Coeli with "Maisons égales", the four angles with "Signes entiers". |
 | WHEEL-08 | "Aspects" ("Aspects natals" in mode "Transits") is a triangular grid of the displayed bodies, the Ascendant and the Midheaven: symbol, orb, "a" for applying, "s" for separating. |
 
-## 9. Système solaire
+## 9. Aspects
+
+Goal: read the aspects of one body, or those that link several bodies, with the signs and the houses they bring together.
+
+```mermaid
+flowchart LR
+    pick[Points picked] --> none[None: every aspect]
+    pick --> one[One: its aspects]
+    pick --> several[Several: only the aspects between them]
+    none & one & several --> wheel[Lines of the wheel] & figures[Figures] & cards[One card per aspect]
+```
+
+| ID | Rule |
+|---|---|
+| ASP-01 | The points are the displayed bodies, the Ascendant and the Midheaven. The aspects are those between them that "Réglages" ticks, with the current orb set and tolerance: the ones of the grid of "Carte du ciel". |
+| ASP-02 | Points are picked and released in the list "Astres" or, for the bodies, on the wheel. "Tout afficher" and a click on the background of the wheel release them all. The choice is kept when the tab changes, not on reload. |
+| ASP-03 | Without a pick, every aspect is shown; with one point, its aspects; with several, only the aspects whose two points are picked. The title gives the points and the number of aspects. |
+| ASP-04 | The wheel draws the aspects shown, conjunctions included, as arcs inside the ring of the aspects. The bodies that take no part in them are dimmed. |
+| ASP-05 | Card of an aspect, tightest first: name, strength (CALC-24), orb, "appliquant" or "séparant"; for each point, its everyday word, its sign with element and mode, its house with its domain; the relation between the two signs; the traditional meaning of the aspect. An angle has no house. |
+| ASP-06 | A card warns about a body less than 1° from a cusp (CALC-12), and about an aspect out of sign: its angle is right but its signs are not at the distance that it implies. Only the aspects of a whole number of signs (0°, 30°, 60°, 90°, 120°, 150°, 180°) can be out of sign. |
+| ASP-07 | "Figures" lists the figures of CALC-41 whose points are all displayed, under the rule of ASP-03. A click picks the points of the figure. When a figure rests on aspects that are not ticked, the list names them. |
+| ASP-08 | Without a birth time, the Ascendant, the Midheaven, the Part of Fortune and the houses are left out, and the wheel starts from 0° Aries. A notice says so, and that the aspects of the Moon are to be checked. |
+
+| Signs apart | Relation written on the card |
+|---|---|
+| 0 | "le même signe" |
+| 1 | "deux signes voisins, sans élément ni mode commun" |
+| 2 | "deux signes d’éléments compatibles" |
+| 3 | "deux signes de même mode" |
+| 4 | "deux signes de même élément" |
+| 5 | "deux signes sans élément ni mode commun" |
+| 6 | "deux signes opposés, de même mode" |
+
+## 10. Système solaire
 
 Goal: show that retrograde motion is an effect of perspective.
 
@@ -404,7 +440,7 @@ Goal: show that retrograde motion is an effect of perspective.
 | SOLAR-05 | "Lire cette vue" explains the scene and lists the retrograde planets of the moment, hidden ones included. |
 | SOLAR-06 | A body selected elsewhere is highlighted. Bodies cannot be selected in this scene. |
 
-## 10. Analyse
+## 11. Analyse
 
 Goal: read the chart step by step in the order of the [reading contract](../src/export/readingContract.fr.md), from the
 facts to what they can say. Titles and their order are those of the contract.
@@ -467,7 +503,7 @@ The diagrams of the reading:
 | ANA-27 | A diagram gives a screen reader the same information as text: the map is hidden from it, since the list beside it says the same; the other diagrams are text. |
 | ANA-28 | No planet, sign or aspect glyph appears in this view without its name. |
 
-## 11. Dominantes
+## 12. Dominantes
 
 Goal: rank the ten planets with a score whose every point can be explained. Scoring rules, formulas, shipped profiles and
 warnings are specified in [dominance.md](dominance.md).
@@ -500,7 +536,7 @@ warnings are specified in [dominance.md](dominance.md).
 | DOM-23 | An imported profile is checked field by field. Out-of-range values take those of the default profile and are listed under "Valeurs remplacées par celles du profil par défaut :". Missing fields take the default value, and unknown fields are dropped, without a message. |
 | DOM-24 | Import errors: "Ce texte n’est pas du JSON valide.", "Ce fichier n’est pas un profil de dominantes.", "Ce profil est écrit dans une autre version du format : seule la version 1 est lue." (a file without `formatVersion` is accepted), "Fichier trop volumineux pour un profil (100 Ko au plus).", "Lecture du fichier impossible." |
 
-## 12. Évolution
+## 13. Évolution
 
 Goal: see what changes with time. A click in either chart, or on an event, sets the displayed moment and stops
 playback. The first chart also selects the mode "Thème recalculé"; the other two keep the current mode.
@@ -542,7 +578,7 @@ playback. The first chart also selects the mode "Thème recalculé"; the other t
 |---|---|
 | EVO-23 | Aspects of a planet to its own natal position (planetary returns included) are not searched. |
 
-## 13. Apprendre
+## 14. Apprendre
 
 | ID | Rule |
 |---|---|
@@ -563,7 +599,7 @@ playback. The first chart also selects the mode "Thème recalculé"; the other t
 | "9. Le temps qui passe" | Évolution |
 | "10. Lire un thème, de A à Z" | Analyse |
 
-## 14. Réglages
+## 15. Réglages
 
 | Section | Setting | Values | Default |
 |---|---|---|---|
@@ -581,12 +617,12 @@ playback. The first chart also selects the mode "Thème recalculé"; the other t
 | ID | Rule |
 |---|---|
 | SET-01 | A change applies at once to the views behind the dialog and is kept in the browser. There is no cancel. |
-| SET-02 | Hiding a body removes it from the scenes, the wheel, the tables, the longitudes and the events. It stays in "Analyse", "Dominantes", the sensitivity chart and the export. |
+| SET-02 | Hiding a body removes it from the scenes, the wheel, the tables, "Aspects", the longitudes and the events. It stays in "Analyse", "Dominantes", the sensitivity chart and the export. |
 | SET-03 | The settings belong to the browser, not to a chart: they apply to every saved chart and are not in the shared link. |
 | SET-04 | "Réglages par défaut" resets every setting, the profile of "Dominantes" included, without confirmation. |
 | SET-05 | The layers set here and those of the legend in step 6 of the explorer are the same. |
 
-## 15. Saved charts, sharing and export
+## 16. Saved charts, sharing and export
 
 ### Saved charts
 
@@ -627,7 +663,7 @@ Dialog "Exporter le thème". Opening it stops playback; the content is frozen at
 | EXP-06 | The export declares a dominant element or mode only when it is clear (CALC-36). The Markdown export gives the count of the planets and the count of CALC-32. |
 | EXP-07 | `reading` carries the traits, their links, the tensions and the quincunxes of the reading (CALC-40 to CALC-52), as data and as sentences. The Markdown export has them under "Traits et tensions". `patterns` holds the figures of CALC-41. |
 
-## 16. Cross-cutting rules
+## 17. Cross-cutting rules
 
 ### Data and privacy
 
@@ -660,12 +696,12 @@ Dialog "Exporter le thème". Opening it stops playback; the content is frozen at
 | ENV-06 | CSS transitions are disabled when the system asks for reduced motion. |
 | ENV-07 | Saving and copying also work on a page served over plain HTTP, as on a NAS. When a copy fails, a message says so. |
 
-## 17. Observed differences between texts and behaviour
+## 18. Observed differences between texts and behaviour
 
 None is known. An entry gives an identifier (`OBS-`, numbered from 11), what the text or the feature leads to expect, and
 what is observed. It is removed once both agree, and its number is not reused.
 
-## 18. Traceability
+## 19. Traceability
 
 Paths are relative to [`src/`](../src) unless they start with `e2e/`.
 
@@ -677,6 +713,7 @@ Paths are relative to [`src/`](../src) unless they start with `e2e/`.
 | CALC | `astro/chart.ts`, `astro/ephemeris.ts`, `astro/chiron.ts`, `astro/houses.ts`, `astro/orbs.ts`, `astro/aspects.ts`, `astro/analysis.ts`, `astro/zodiac.ts`, `reading/` | `astro/chart.test.ts`, `astro/ephemeris.test.ts`, `astro/chiron.test.ts`, `astro/houses.test.ts`, `astro/astrotheme.test.ts`, `astro/astrodienst.test.ts`, `reading/*.test.ts` |
 | SKY, CARD | `components/ExplorerView.tsx`, `components/SkyView.tsx`, `components/SceneLegend.tsx`, `components/BodyDetails.tsx`, `content/steps.ts`, `content/legend.ts`, `three/SkyScene.ts` | `content/steps.test.ts`, `content/legend.test.ts`, `content/colors.test.ts`, `three/*.test.ts`, `e2e/render.test.js` |
 | WHEEL | `components/ChartView.tsx`, `components/ChartWheel.tsx`, `components/Tables.tsx`, `wheel/layout.ts` | `wheel/layout.test.ts`, `format.test.ts`, `components/angles.test.ts` |
+| ASP | `components/AspectsView.tsx`, `components/ChartWheel.tsx`, `reading/aspectBoard.ts`, `content/aspects.ts` | `components/AspectsView.test.ts`, `reading/aspectBoard.test.ts`, `content/aspects.test.ts`, `e2e/views.test.js` |
 | SOLAR | `components/SolarView.tsx`, `three/SolarScene.ts` | `content/legend.test.ts` |
 | ANA | `components/AnalysisView.tsx`, `components/AnalysisParts.tsx`, `components/ReadingSteps.tsx`, `components/ReadingThemes.tsx`, `components/ReadingDiagrams.tsx`, `reading/`, `content/reading.ts`, `content/meanings.ts` | `components/AnalysisView.test.ts`, `components/ReadingDiagrams.test.ts`, `content/reading.test.ts`, `reading/*.test.ts`, `e2e/views.test.js`, `e2e/phone.test.js` |
 | DOM | `components/Dominance*.tsx`, `components/DispositorGraph.tsx`, `dominance/`, `content/dominance.ts` | `dominance/*.test.ts`, `content/dominance.test.ts`, `astro/dignities.test.ts`, `e2e/views.test.js` |

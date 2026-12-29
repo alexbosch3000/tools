@@ -4,7 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from 'vitest'
 import { createServer } from 'vite'
 import { launchBrowser } from './browser'
 
-const VIEWS = ['Explorer en 3D', 'Carte du ciel', 'Système solaire', 'Analyse', 'Dominantes', 'Évolution', 'Apprendre']
+const VIEWS = ['Explorer en 3D', 'Carte du ciel', 'Aspects', 'Système solaire', 'Analyse', 'Dominantes', 'Évolution', 'Apprendre']
 /** 390 and 360 px are the usual widths; 320 px is the smallest one a page must fit (WCAG 1.4.10, reflow). */
 const WIDTHS = [390, 360, 320]
 /** Text spacing a page must support (WCAG 1.4.12); it also stands for a wide system font, whatever the fonts installed. */
