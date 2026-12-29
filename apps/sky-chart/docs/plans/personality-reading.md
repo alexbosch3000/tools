@@ -4,7 +4,7 @@ The three lots are implemented. Paths are relative to `apps/sky-chart/`; line nu
 Identifiers such as `ANA-04` are the rules of the [functional specification](../functional-specification.md); "the
 contract" is [`src/export/readingContract.fr.md`](../../src/export/readingContract.fr.md).
 
-**Left to do, in the repository of the skill:** make `natal-chart-reading` read the tensions and traits of the export (`EXP-07`) in place of its own derivation.
+Since its version 0.10, the `natal-chart-reading` skill, kept in another repository, reads the traits, the links and the tensions of the export (`EXP-07`) in place of its own derivation.
 
 ```mermaid
 flowchart LR
@@ -122,24 +122,19 @@ Acceptance criteria:
 | Lot 2 | What does the view show first? | The personality traits, open, as the contract plans them before the steps. Steps and themes are folded, each with a summary or a question. The portrait and the main signatures need written prose: they stay the role of the skill. |
 | Lot 2 | How many traits does one planet give? | One, with every fact that supports it (`CALC-50`): the same word twice would read as two traits. |
 | Lot 2 | Are the tensions that share a pole merged, as the contract suggests? | No: one line for each aspect keeps its orb, its strength and its counterweights together. The assistant may merge them. |
-| Lot 2 | Where do the app and the fact sheet of the skill (0.8) differ? | See below. |
+| Lot 2 | Where do the app and the fact sheet of the skill differ? | See below. |
 | Lot 3 | Where does each diagram go? | Where its question is asked, once: the map under the traits, the profile in step 5 in place of the bars with glyphs, the cards and the balances in the themes. |
 | Lot 3 | How does the astrology stay on demand? | "Voir l’appui astrologique", folded, under each diagram (`ANA-26`). The traits keep their facts in view: the contract asks each one to cite them. |
 | Lot 3 | How does a screen reader read the map? | It reads the numbered list beside it (`ANA-27`): a description of the drawing would say the same twice. |
 | Lot 3 | Does the profile keep both counts, which the contract asks for? | Yes, at the end of each bar. The hemispheres hold planets only: one count. |
 | After lot 3 | Which planet counts as a dominant in a tension? | The one that more than half of the shipped profiles rank first or second, as the skill does since 0.9: the ranking of the tensions no longer changes with the profile in use (`CALC-45`). |
 
-### Comparison with the skill (0.8)
+### Comparison with the skill (0.10)
 
-Sample chart: same tensions, scores, counterweights, tensions of the distribution and candidate aspects for the trait links.
-On 200 more simulated charts with a known birth time, exported and read by `derive_facts.py`, the only differences are these:
+On 200 simulated charts, 50 of them without a birth time, the fact sheet gives the first eight tensions of the app: same order, scores, words and counterweights. It copies the traits and their links.
+The skill adds what the app does not derive:
 
-| Difference | App | Skill | Reason |
-|---|---|---|---|
-| Two tensions of equal score whose orbs differ by less than 0.01° (once in 1,377) | Exact orb | Orb rounded to 0.01° | The app has the exact value |
-| Quincunx between an angle and Chiron or a calculated point | Left out | Derived | The orb set in use leaves these pairs out (section 6 of the specification) |
-| Figures that hold Chiron or a calculated point | Left out | Listed, with a mark | The contract gives them no trait and no conclusion of their own |
-| T-squares inside a grand cross | Left out | Listed | `CALC-30` |
-
-Without a birth time, the skill still counts the ruler of the Ascendant and the dominants in the scores; the app does not (`CALC-54`).
-The app does not derive the solar phase of a planet, nor its place in the sect.
+- the figures that hold Chiron or a calculated point, with a mark: the contract gives them no trait and no conclusion of their own;
+- the solar phase of a planet and its place in the sect;
+- the ruler of an angle that is a pole of a tension;
+- the criteria behind the gaps of rank between the dominance profiles.
