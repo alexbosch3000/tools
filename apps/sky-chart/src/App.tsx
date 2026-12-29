@@ -116,7 +116,8 @@ export function App() {
   const { setOffset, setPlaying, playing } = travel
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (dialog || e.altKey || e.ctrlKey || e.metaKey || handledByTarget(e.target, e.key)) return
+      // A body of the wheel is not an HTML button: it marks the key that selects it as handled.
+      if (e.defaultPrevented || dialog || e.altKey || e.ctrlKey || e.metaKey || handledByTarget(e.target, e.key)) return
       if (e.key === ' ') setPlaying(!playing)
       else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
         setPlaying(false)

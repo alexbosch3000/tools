@@ -74,6 +74,16 @@ describe('views', () => {
     expect(await page.locator('.wheel__body:not(.is-dim)').count()).toBe(3)
   }, 60000)
 
+  it('selects a body of the wheel with Space, without starting the playback', async () => {
+    for (const view of ['Carte du ciel', 'Aspects']) {
+      await openTab(view)
+      const body = page.locator('.wheel__body').first()
+      await body.press('Space')
+      expect(await body.getAttribute('aria-pressed'), view).toBe('true')
+      expect(await page.getByRole('button', { name: 'Lecture', exact: true }).count(), view).toBe(1)
+    }
+  }, 60000)
+
   it('shows the recalculated chart for the hour chosen in the sensitivity chart', async () => {
     await openTab('Évolution')
     await page.getByRole('button', { name: 'Transits', exact: true }).click()
