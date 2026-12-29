@@ -3,7 +3,7 @@ import { hemispheres } from '../astro/analysis'
 import type { Strength } from '../astro/aspects'
 import { SIGNS, type Element, type Modality, type PlanetId } from '../astro/zodiac'
 import { houseKind } from '../dominance/angularity'
-import { involves, isAngle, isPlanet, isSecondary, otherEnd, ROBUST_SPREAD, signIn, type Facts, type Figure, type NearAngle, type ReadingAspect } from './facts'
+import { involves, isAngle, isPlanet, isSecondary, otherEnd, signIn, type Facts, type Figure, type NearAngle, type ReadingAspect } from './facts'
 
 export type KeyRole = 'luminary' | 'angle' | 'chartRuler' | 'dominant'
 
@@ -42,18 +42,16 @@ export const isHarmonious = (aspect: ReadingAspect) => HARMONIOUS.includes(aspec
 export const STRENGTH_POINTS: Readonly<Record<Strength, number>> = { veryStrong: 4, strong: 3, notable: 2, secondary: 1, loose: 0 }
 /** Aspects between these planets are shared by everyone born within a few years. */
 const GENERATIONAL = ['uranus', 'neptune', 'pluto']
-const TOP_RANKS = 2
 const MAX_SUPPORTS = 3
 /** Planets of ten on one side of the horizon or of the meridian that make an imbalance. */
 export const IMBALANCE = 7
 
 function keyRoles(id: string, { chartRuler, ranking }: Facts): KeyRole[] {
-  const standing = ranking.find((s) => s.id === id)
   const roles: [KeyRole, boolean][] = [
     ['luminary', id === 'sun' || id === 'moon'],
     ['angle', isAngle(id)],
     ['chartRuler', id === chartRuler],
-    ['dominant', standing !== undefined && standing.rank <= TOP_RANKS && standing.spread <= ROBUST_SPREAD],
+    ['dominant', ranking.some((s) => s.id === id && s.dominant)],
   ]
   return roles.filter(([, held]) => held).map(([role]) => role)
 }

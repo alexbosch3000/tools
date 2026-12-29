@@ -140,7 +140,7 @@ describe('toMarkdown', () => {
     const section = markdown.split('## Traits et tensions\n')[1].split('\n## ')[0]
     expect(section).toContain('| Rigueur | l’affirmation de soi et les émotions | constance, sens des responsabilités |')
     expect(section).toContain('| Initiative / Confiance | renforcement | Mars sextile Jupiter, 2,68° (fort) |')
-    expect(section).toContain('| Besoins émotionnels / limites | Lune opposition Saturne, 2,43° (fort) | Lune : luminaire ; Saturne : dominante robuste | Carré en T (Uranus, Lune, Saturne) | Médiateur : Soleil')
+    expect(section).toContain('| Besoins émotionnels / limites | Lune opposition Saturne, 2,43° (fort) | Lune : luminaire ; Saturne : dominante dans la plupart des profils | Carré en T (Uranus, Lune, Saturne) | Médiateur : Soleil')
     expect(section).toContain('- Saturne quinconce Pluton, 1,06° (fort)')
     expect(section).not.toContain('Heure de naissance inconnue')
   })

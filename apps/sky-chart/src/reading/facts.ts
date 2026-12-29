@@ -37,6 +37,8 @@ export interface Standing {
   rank: number
   /** Gap between the best and the worst rank, under the active profile and every shipped one. */
   spread: number
+  /** First or second in more than half of the shipped profiles, whatever the active one: the tensions do not change with it. */
+  dominant: boolean
 }
 
 export type Role =
@@ -75,6 +77,8 @@ export const NEAR_ANGLE = 8
 /** Gap of ranks up to which a dominant is robust, and from which it depends on the profile. */
 export const ROBUST_SPREAD = 2
 export const DEPENDENT_SPREAD = 4
+/** Ranks that make a planet dominant, in more than half of the shipped profiles. */
+const TOP_RANKS = 2
 
 const ANGLES: readonly string[] = ANGLE_NAMES
 export const isAngle = (id: string): id is AngleName => ANGLES.includes(id)
@@ -114,11 +118,14 @@ function readNearAngles(chart: Chart): NearAngle[] {
 }
 
 function readRanking(chart: Chart, profile: DominanceConfig): Standing[] {
-  const active = computeDominance(chart, profile)
-  const ranks = [active, ...PRESETS.map((preset) => computeDominance(chart, preset))].map(ranksOf)
-  return active.planets.map(({ id, rank }) => {
-    const all = ranks.map((r) => r[id])
-    return { id, rank, spread: Math.max(...all) - Math.min(...all) }
+  const shipped = PRESETS.map((preset) => ranksOf(computeDominance(chart, preset)))
+  return computeDominance(chart, profile).planets.map(({ id, rank }) => {
+    const others = shipped.map((ranks) => ranks[id])
+    const all = [rank, ...others]
+    return {
+      id, rank, spread: Math.max(...all) - Math.min(...all),
+      dominant: others.filter((other) => other <= TOP_RANKS).length * 2 > shipped.length,
+    }
   })
 }
 

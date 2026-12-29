@@ -127,8 +127,9 @@ Acceptance criteria:
 | Lot 3 | How does the astrology stay on demand? | "Voir l’appui astrologique", folded, under each diagram (`ANA-26`). The traits keep their facts in view: the contract asks each one to cite them. |
 | Lot 3 | How does a screen reader read the map? | It reads the numbered list beside it (`ANA-27`): a description of the drawing would say the same twice. |
 | Lot 3 | Does the profile keep both counts, which the contract asks for? | Yes, at the end of each bar. The hemispheres hold planets only: one count. |
+| After lot 3 | Which planet counts as a dominant in a tension? | The one that more than half of the shipped profiles rank first or second, as the skill does since 0.9: the ranking of the tensions no longer changes with the profile in use (`CALC-45`). |
 
-### Comparison with the skill
+### Comparison with the skill (0.8)
 
 Sample chart: same tensions, scores, counterweights, tensions of the distribution and candidate aspects for the trait links.
 On 200 more simulated charts with a known birth time, exported and read by `derive_facts.py`, the only differences are these:

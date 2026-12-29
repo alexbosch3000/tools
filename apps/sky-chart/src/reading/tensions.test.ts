@@ -1,5 +1,7 @@
 // Tests of the tensions: the example gives those of the fact sheet of the reading skill, then each rule on a chart made for it.
 import { describe, expect, it } from 'vitest'
+import { PRESETS } from '../dominance/config'
+import { computeDominance, ranksOf } from '../dominance/engine'
 import { quietChart, read, SAMPLE, simulatedCharts } from './fixtures/charts'
 import { isTense, type Tension } from './tensions'
 
@@ -27,6 +29,18 @@ describe('readTensions', () => {
     expect(tension.roles).toEqual([['luminary'], ['dominant']])
     expect(tension.figures.map((f) => f.type)).toEqual(['tSquare'])
     expect(find(ranked, 'saturn quincunx pluto').figures).toEqual([])
+  })
+
+  it('calls dominant a planet that more than half of the shipped profiles rank first or second', () => {
+    for (const chart of simulatedCharts(40)) {
+      const ranks = PRESETS.map((profile) => ranksOf(computeDominance(chart, profile)))
+      for (const { aspect, roles } of read(chart).tensions.ranked) {
+        for (const [i, id] of [aspect.a, aspect.b].entries()) {
+          const times = ranks.filter((r) => r[id as keyof typeof r] <= 2).length
+          expect(roles[i].includes('dominant'), id).toBe(times * 2 > PRESETS.length)
+        }
+      }
+    }
   })
 
   it('tells a mediator, linked to both poles, from the support of one pole', () => {
