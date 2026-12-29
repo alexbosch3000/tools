@@ -9,7 +9,7 @@ Each app has its own workflow, triggered only by changes in its directory. Share
 | `app-<app>.yml` | push to `main`, pull request, manual; filtered on `apps/<app>/**` | Entry point for one app: chains the reusable workflows and its deployment. |
 | `reusable-node.yml` | called | Sets up Node.js from `.nvmrc` and runs `make ci`. With `pages: true`, also builds and uploads the GitHub Pages site on `main`. |
 | `reusable-java.yml` | called | Sets up the JDK from `.java-version` and runs `make ci`. With `node-dir`, also sets up Node.js from that directory's `.nvmrc` for an embedded front end; with `pages: true` as well, builds that front end alone (`make pages`) and uploads it as the GitHub Pages site on `main`. |
-| `reusable-container.yml` | called | Builds the image, smoke-tests it (`make smoke`), scans it, and when `push: true` publishes it to GHCR with a build provenance attestation. |
+| `reusable-container.yml` | called | Builds the image, smoke-tests it (`make smoke`), scans it, and when `push: true` publishes it to GHCR with a build provenance attestation. If the build cache cannot be saved, the job goes on and the error stays in its log: the next build is only slower. |
 | `reusable-pages.yml` | called | Deploys the Pages site uploaded earlier in the same run. |
 | `codeql.yml` | push to `main`, pull request, weekly | SAST for all code and for the workflows themselves. |
 | `dependency-review.yml` | pull request | Blocks new dependencies with high or critical vulnerabilities. |
