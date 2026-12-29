@@ -4,7 +4,7 @@ import type { Chart } from '../astro/chart'
 import { dignityOf } from '../astro/analysis'
 import { ASPECT_COLORS, ASPECTS, BODIES, HOUSE_SYSTEM_LABELS, PLANET_IDS, type BodyId, type PlanetId } from '../astro/zodiac'
 import { DIGNITY_LABELS } from '../content/meanings'
-import { angleOfCusp, CUSP_PROXIMITY, nearestCusp, type AngleName } from '../astro/houses'
+import { angleOfCusp, houseAcrossCusp, nearestCusp, type AngleName } from '../astro/houses'
 import { ANGLE_SYMBOLS, bodyGlyph, bodyLabel, formatArc, formatNumber, formatPosition, formatPositionPrecise, pointName, roman } from '../format'
 
 interface PositionsProps {
@@ -36,7 +36,7 @@ export function PositionsTable({ chart, transit, bodies, selected, onSelect }: P
             const dignity = PLANET_IDS.includes(id as PlanetId) ? dignityOf(id as PlanetId, p.sign) : null
             const t = transit?.points[id]
             const near = nearestCusp(p.lon, chart.houses.cusps)
-            const close = Math.abs(near.distance) < CUSP_PROXIMITY
+            const across = houseAcrossCusp(p.lon, chart.houses.cusps)
             return (
               <tr key={id} className={selected === id ? 'is-selected' : undefined} onClick={() => onSelect(selected === id ? null : id)}>
                 <th scope="row">
@@ -47,9 +47,9 @@ export function PositionsTable({ chart, transit, bodies, selected, onSelect }: P
                 <td className="num-text">{formatPositionPrecise(p.lon)}{p.retrograde ? <span className="retro" title="Rétrograde"> ℞</span> : null}</td>
                 <td>
                   {roman(p.house)}
-                  {close && (
+                  {across !== null && (
                     <span className="near-cusp" title={`À ${formatArc(near.distance)} ${near.distance < 0 ? 'avant' : 'après'} la cuspide de la maison ${roman(near.house)} : certains logiciels le placent ${near.distance < 0 ? 'déjà dans cette maison' : 'encore dans la précédente'}.`}>
-                      {' '}≈ {roman(near.distance < 0 ? near.house : near.house === 1 ? 12 : near.house - 1)}
+                      {' '}≈ {roman(across)}
                     </span>
                   )}
                 </td>

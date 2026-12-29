@@ -18,6 +18,7 @@ const WIDE_FONT = '* { letter-spacing: 0.06em; }'
 const VIEWS = {
   'Explorer en 3D': '.scene',
   'Carte du ciel': '.chart-view .wheel',
+  Aspects: '.chart-view .wheel',
   'Système solaire': '.scene',
   Analyse: null,
   Dominantes: null,

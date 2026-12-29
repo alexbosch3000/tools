@@ -92,16 +92,23 @@ export function signIn(chart: Chart, id: string): number {
   return isAngle(id) ? signOf(angleLongitudes(chart)[id]) : chart.points[id as BodyId].sign
 }
 
-function readAspects(chart: Chart, timeKnown: boolean): ReadingAspect[] {
-  const ids = BODY_IDS.filter((id) => timeKnown || id !== 'fortune')
-  return findAspects(aspectPoints(chart, ids, timeKnown), { ...chart.settings, aspects: READING_ASPECTS }).map((aspect) => {
-    const info = ASPECTS.find((x) => x.id === aspect.type)!
-    const apart = Math.abs(signIn(chart, aspect.a) - signIn(chart, aspect.b))
-    return { ...aspect, strength: strengthOf(aspect.orb), nature: info.nature, outOfSign: Math.min(apart, 12 - apart) !== info.angle / 30 }
-  })
+/** Signs from one sign to another by the shortest way, 0 to 6. */
+export const signGap = (a: number, b: number): number => Math.min(Math.abs(a - b), 12 - Math.abs(a - b))
+
+/** An aspect with its strength and its signs. An angle that is not a whole number of signs, such as 45° or 72°, implies no distance between signs. */
+export function readAspect(chart: Chart, aspect: Aspect): ReadingAspect {
+  const info = ASPECTS.find((x) => x.id === aspect.type)!
+  const gap = signGap(signIn(chart, aspect.a), signIn(chart, aspect.b))
+  return { ...aspect, strength: strengthOf(aspect.orb), nature: info.nature, outOfSign: info.angle % 30 === 0 && gap !== info.angle / 30 }
 }
 
-function readFigures(aspects: ReadingAspect[], timeKnown: boolean): Figure[] {
+function readAspects(chart: Chart, timeKnown: boolean): ReadingAspect[] {
+  const ids = BODY_IDS.filter((id) => timeKnown || id !== 'fortune')
+  return findAspects(aspectPoints(chart, ids, timeKnown), { ...chart.settings, aspects: READING_ASPECTS }).map((aspect) => readAspect(chart, aspect))
+}
+
+/** Figures between the ten planets, and the Ascendant and Midheaven when the birth time is known. */
+export function readFigures(chart: Chart, timeKnown: boolean, aspects = readAspects(chart, timeKnown)): Figure[] {
   // Every pair of points is linked in each kind of figure: its aspects are those between its points.
   return findPatterns([...PLANET_IDS, ...(timeKnown ? ['asc', 'mc'] : [])], aspects).map((pattern) => {
     const own = aspects.filter((x) => pattern.points.includes(x.a) && pattern.points.includes(x.b))
@@ -156,7 +163,7 @@ export function readFacts(chart: Chart, { timeUnknown, profile }: ReadingOptions
   const aspects = readAspects(chart, timeKnown)
   const facts = {
     chart, timeKnown, aspects,
-    figures: readFigures(aspects, timeKnown),
+    figures: readFigures(chart, timeKnown, aspects),
     stelliums: stelliums(chart).filter((s) => timeKnown || s.by === 'sign'),
     nearAngles: timeKnown ? readNearAngles(chart) : [],
     chartRuler: timeKnown ? signRuler(signOf(chart.houses.asc), 'traditional') : null,

@@ -78,6 +78,7 @@ input[type='checkbox'] { accent-color: var(--accent); width: 1rem; height: 1rem;
 .badge--active { border-color: var(--accent); color: var(--accent); }
 .chips { display: flex; flex-wrap: wrap; gap: 0.35rem; }
 .chip { border: 1px solid var(--border); border-radius: 99px; background: transparent; padding: 0.15rem 0.6rem; cursor: pointer; color: var(--muted); font-size: 0.85rem; }
+.chip:disabled { opacity: 0.5; cursor: not-allowed; }
 .chip[aria-pressed='true'] { border-color: var(--accent); color: var(--text); background: var(--panel-2); }
 .check { display: flex; align-items: center; gap: 0.45rem; cursor: pointer; }
 .checks { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 0.3rem 1rem; }
@@ -222,6 +223,20 @@ input[type='checkbox'] { accent-color: var(--accent); width: 1rem; height: 1rem;
 .chart-view__side { display: flex; flex-direction: column; gap: 1rem; min-width: 0; }
 .legend-note { color: var(--muted); font-size: 0.85rem; text-align: center; }
 
+/* Aspects */
+/* The list of points comes first in the page, for a phone and a screen reader; beside the wheel, it heads the cards. */
+.aspects { grid-template-areas: 'wheel picker' 'wheel side'; grid-template-rows: auto 1fr; }
+.aspects .chart-view__wheel { grid-area: wheel; }
+.aspects .chart-view__side { grid-area: side; }
+.aspects__picker { grid-area: picker; }
+.aspects__count { margin: 0; }
+.aspect-cards { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(420px, 100%), 1fr)); gap: 0.75rem; }
+.aspect-card { border-left-width: 4px; }
+.aspect-card p { margin: 0 0 0.3rem; }
+.aspect-card__ends { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 0.75rem; margin: 0.5rem 0; padding: 0.5rem 0; border-block: 1px solid var(--border); }
+.aspect-card__end h4 { margin: 0; }
+.aspect-card__end { min-width: 0; overflow-wrap: anywhere; font-size: 0.92rem; }
+
 /* Wheel */
 .wheel { display: block; width: 100%; max-width: 780px; height: auto; margin: 0 auto; font-family: var(--symbol-font); user-select: none; }
 .wheel--compact { max-width: 400px; }
@@ -229,6 +244,7 @@ input[type='checkbox'] { accent-color: var(--accent); width: 1rem; height: 1rem;
 .wheel__transit-ring { fill: none; stroke: var(--border); stroke-dasharray: 2 4; }
 .wheel__sign { fill-opacity: 0.16; }
 .wheel__sign-glyph { font-size: 22px; text-anchor: middle; dominant-baseline: central; }
+.wheel__conjunction { fill: none; stroke-width: 5; stroke-linecap: round; }
 .wheel__sign-edge { stroke: #3d5275; stroke-width: 1; }
 .wheel__tick { stroke: #3d5275; stroke-width: 0.8; }
 .wheel__ring { fill: none; stroke: #3d5275; stroke-width: 1.2; }
@@ -529,6 +545,7 @@ fieldset.field { gap: 0.5rem; }
   .explorer__scene, .chart-view__wheel, .chart-view__player, .solar__scene { display: contents; }
   .chart-view__player .wheel { max-width: min(780px, calc(100svh - 11rem)); min-height: 0; }
   .explorer__side, .chart-view__side, .solar__explain { margin-top: 1rem; }
+  .aspects__picker { margin-bottom: 0.6rem; }
   .scene, .explorer__scene .scene { height: clamp(260px, 60svh, 640px); }
 }
 /* Phone held sideways: the picture and the folded time bar share the height. */

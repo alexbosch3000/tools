@@ -1,6 +1,6 @@
 // Checks angles and house cusps of every system against the Swiss Ephemeris reference values.
 import { describe, expect, it } from 'vitest'
-import { computeHouses, CUSP_PROXIMITY, houseOf, isPolar, localSiderealDegrees, nearestCusp } from './houses'
+import { computeHouses, CUSP_PROXIMITY, houseAcrossCusp, houseOf, isPolar, localSiderealDegrees, nearestCusp } from './houses'
 import { computeSky } from './ephemeris'
 import { diff180 } from './angles'
 import type { HouseSystem } from './zodiac'
@@ -74,5 +74,11 @@ describe('nearestCusp', () => {
   it('reports bodies within one degree only through the proximity threshold', () => {
     expect(CUSP_PROXIMITY).toBe(1)
     expect(Math.abs(nearestCusp(160, cusps).distance)).toBeGreaterThan(CUSP_PROXIMITY)
+  })
+
+  it('names the house on the other side of a close cusp, from both sides', () => {
+    const equal = Array.from({ length: 12 }, (_, i) => i * 30)
+    expect([29.5, 30.5, 359.5, 0.5].map((lon) => houseAcrossCusp(lon, equal))).toEqual([2, 1, 1, 12])
+    expect([28.9, 31].map((lon) => houseAcrossCusp(lon, equal))).toEqual([null, null])
   })
 })

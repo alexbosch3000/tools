@@ -1,7 +1,7 @@
 // "Learn" course: reading a chart from A to Z, each lesson linked to the view that illustrates it.
 import type { Layers } from '../state/storage'
 
-export type ViewId = 'explorer' | 'chart' | 'solar' | 'analysis' | 'dominance' | 'evolution' | 'learn'
+export type ViewId = 'explorer' | 'chart' | 'aspects' | 'solar' | 'analysis' | 'dominance' | 'evolution' | 'learn'
 
 export interface Lesson {
   title: string
@@ -58,6 +58,7 @@ export const LESSONS: readonly Lesson[] = [
     paragraphs: [
       'Un aspect est un angle remarquable entre deux astres le long de l’écliptique : conjonction (0°), sextile (60°), carré (90°), trigone (120°), opposition (180°), et des aspects mineurs. On tolère un écart, l’orbe, plus large pour le Soleil et la Lune.',
       'Un aspect est appliquant quand l’astre le plus rapide se rapproche de l’angle exact, séparant quand il s’en éloigne. Certaines figures combinent plusieurs aspects : grand trigone, carré en T, grand carré, Yod, cerf-volant, rectangle mystique.',
+      'L’onglet Aspects les présente en cartes, pour un astre ou entre plusieurs, avec les signes et les maisons qu’ils relient. Le signe explique souvent l’aspect : un trigone relie en général deux signes du même élément, un carré deux signes du même mode. La maison dit quels domaines de vie se rencontrent.',
     ],
     view: 'explorer', step: 5,
   },

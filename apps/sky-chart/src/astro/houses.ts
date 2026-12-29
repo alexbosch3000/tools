@@ -230,6 +230,13 @@ export function nearestCusp(lon: number, cusps: readonly number[]): { house: num
   return best
 }
 
+/** House on the other side of a cusp less than 1° away, where other programs may count the body; null away from the cusps. */
+export function houseAcrossCusp(lon: number, cusps: readonly number[]): number | null {
+  const { house, distance } = nearestCusp(lon, cusps)
+  if (Math.abs(distance) >= CUSP_PROXIMITY) return null
+  return distance < 0 ? house : house === 1 ? 12 : house - 1
+}
+
 /** House number (1 to 12) containing an ecliptic longitude. */
 export function houseOf(lon: number, cusps: readonly number[]): number {
   for (let i = 0; i < 12; i++) {

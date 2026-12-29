@@ -1,4 +1,4 @@
-// Checks in a real browser that the views do what their texts announce: detail of a hidden body, time charts, import of a profile.
+// Checks in a real browser that the views do what their texts announce: detail of a hidden body, choice of the aspects, time charts, import of a profile.
 // Runs with `make test`, skipped without a browser (see browser.js).
 import { afterAll, beforeAll, beforeEach, describe, expect, it } from 'vitest'
 import { createServer } from 'vite'
@@ -46,6 +46,42 @@ describe('views', () => {
 
     await page.locator('.wheel__body').first().click()
     expect(await card.innerText()).not.toContain('Masqué dans les réglages')
+  }, 60000)
+
+  it('shows the aspects of one body, then only those between the bodies picked in the list or on the wheel', async () => {
+    await openTab('Aspects')
+    const titles = () => page.locator('.aspect-card h3').evaluateAll((all) => all.map((e) => e.textContent.replace(/^\S+ /, '')))
+    const lines = () => page.locator('.wheel__aspects > *').count()
+    const chip = (name) => page.locator('.aspects__picker').getByRole('button', { name })
+    expect(await titles()).toHaveLength(19)
+    expect(await lines()).toBe(19)
+
+    await chip('Lune').click()
+    expect(await titles()).toEqual(['Lune carré Uranus', 'Lune opposition Saturne', 'Soleil sextile Lune'])
+    await page.locator('.wheel__body[aria-label^="Uranus"]').click()
+    expect(await titles()).toEqual(['Lune carré Uranus'])
+    expect(await lines()).toBe(1)
+    expect(await chip('Uranus').getAttribute('aria-pressed')).toBe('true')
+
+    await openTab('Dominantes')
+    await openTab('Aspects')
+    expect(await titles()).toEqual(['Lune carré Uranus'])
+    await chip('Tout afficher').click()
+    expect(await titles()).toHaveLength(19)
+
+    await page.getByRole('button', { name: /^Carré en T/ }).click()
+    expect(await titles()).toEqual(['Lune carré Uranus', 'Lune opposition Saturne', 'Saturne carré Uranus'])
+    expect(await page.locator('.wheel__body:not(.is-dim)').count()).toBe(3)
+  }, 60000)
+
+  it('selects a body of the wheel with Space, without starting the playback', async () => {
+    for (const view of ['Carte du ciel', 'Aspects']) {
+      await openTab(view)
+      const body = page.locator('.wheel__body').first()
+      await body.press('Space')
+      expect(await body.getAttribute('aria-pressed'), view).toBe('true')
+      expect(await page.getByRole('button', { name: 'Lecture', exact: true }).count(), view).toBe(1)
+    }
   }, 60000)
 
   it('shows the recalculated chart for the hour chosen in the sensitivity chart', async () => {
