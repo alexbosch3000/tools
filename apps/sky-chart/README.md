@@ -87,7 +87,7 @@ The prompt sent with an export is two files joined at build time:
 | [`readingContract.fr.md`](src/export/readingContract.fr.md) | Plan of the reading, rules, thresholds, factors of each theme | The reading itself must change, for every assistant |
 | [`aiPrompt.fr.md`](src/export/aiPrompt.fr.md) | How to read this export in a chat: section names, what may be counted, format, glyphs | The export or the way a chat handles it changes |
 
-The contract is shared with the `natal-chart-reading` skill, kept in another repository, which holds a copy of the file and compares it with the one on `main`. After a change to the contract, update that copy.
+The contract is shared with the `natal-chart-reading` skill, kept in another repository, which holds a copy of the file and compares it with the one on `main`. After a change to the contract, update that copy. The skill also takes the traits, the links, the tensions and the figures from the JSON export (`reading`, `patterns`) and refuses an export without them: after a change to these fields, update its copy of the schema.
 
 The two entry points read different formats. An assistant with the skill needs the JSON export and ignores the prompt; any other assistant reads the Markdown export with the prompt.
 
