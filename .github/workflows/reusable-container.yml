@@ -64,7 +64,8 @@ jobs:
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha,scope=${{ inputs.app }}
-          cache-to: type=gha,mode=max,scope=${{ inputs.app }}
+          # The cache only speeds up later builds: an outage of the cache service must not fail a valid image.
+          cache-to: type=gha,mode=max,scope=${{ inputs.app }},ignore-error=true
 
       - name: Smoke test
         env:
