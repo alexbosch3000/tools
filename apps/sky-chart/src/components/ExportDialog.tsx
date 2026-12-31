@@ -108,7 +108,7 @@ export function ExportDialog({ build, name, localDate, momentLabel, dominanceLab
           </ul>
           <p className="field__hint">
             Les niveaux 0 à 2 forment le thème : ils sont toujours présents. Sans le niveau 4, l’assistant IA interprète seul, à partir des données et non
-            des mots de SkyChart.
+            des mots de SkyChart. Sans le niveau 3, il déduit aussi les maîtres, les éléments et les dignités, avec plus de risques d’erreur.
           </p>
         </fieldset>
 
@@ -136,6 +136,7 @@ export function ExportDialog({ build, name, localDate, momentLabel, dominanceLab
             <input type="checkbox" checked={withPrompt} onChange={(e) => setWithPrompt(e.target.checked)} />
             Ajouter une consigne d’analyse pour un assistant IA
           </label>
+          <p className="field__hint">La consigne s’adapte aux niveaux et au contenu cochés.</p>
         </fieldset>
 
         <label htmlFor="export-preview">Aperçu ({kilobytes} Ko)</label>

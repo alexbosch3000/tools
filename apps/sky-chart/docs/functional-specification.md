@@ -666,6 +666,7 @@ Dialog "Exporter le thème". Opening it stops playback; the content is frozen at
 | EXP-07 | `reading` carries the reading (CALC-40 to CALC-52), as data and as sentences: the quincunxes (level 2), the tensions (level 3), the traits, their links and the words of the tensions (level 4). The Markdown export has the first two under "Tensions et quinconces", the last under "Interprétation de SkyChart". `patterns` holds the figures of CALC-41. |
 | EXP-08 | Each value has its level (LEVEL-01). In JSON, `levels.scale` defines the levels, `levels.fields` gives the level of each field, a field not listed having that of the field that holds it, and `levels.max` is the highest one exported. In Markdown, the level is in the title of the column, in a "Niveau" column or at the head of the section. |
 | EXP-09 | A level left out removes its fields, columns and sections, and changes no other value. |
+| EXP-10 | The prompt depends on the content of the export, as the [README](../README.md#analysis-prompt) says: it names only sections that the export holds, and gives the method for what is left to the assistant. |
 
 ## 17. Cross-cutting rules
 

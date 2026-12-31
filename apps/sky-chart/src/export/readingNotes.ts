@@ -1,5 +1,5 @@
 // Texts shipped with every export: the reading conventions of the numbers and an optional analysis prompt.
-import aiPrompt from './aiPrompt.fr.md?raw'
+import promptTemplate from './aiPrompt.fr.md?raw'
 import readingContract from './readingContract.fr.md?raw'
 
 /** Conventions needed to read the numbers correctly; shipped inside every export. */
@@ -35,9 +35,19 @@ export const READING_NOTES: readonly string[] = [
  */
 export const READING_CONTRACT = readingContract.trimEnd()
 
+/** What an export can hold or not, and that changes what the assistant has to do. */
+export type PromptPart = 'doctrine' | 'words' | 'dominance' | 'moment' | 'events'
+
+/** Lines of the template kept only with, or only without, one of the parts. Blocks are not nested. */
+const BLOCK = /<!-- (with|without) (\w+) -->\n([\s\S]*?)<!-- end -->\n/g
+
 /**
  * Instructions for an AI assistant without the skill: how to read this export in a chat, then the contract.
- * Both files are sent as they are: their `<...>` placeholders are for the assistant, and `aiPrompt.fr.md`
+ * `aiPrompt.fr.md` holds the blocks of every kind of export; only those that match the content are sent, so that
+ * the assistant never has to find out what it received. Its `<...>` placeholders are for the assistant, and it
  * names sections of the Markdown export, so a renamed section must be renamed there too.
  */
-export const AI_PROMPT = `${aiPrompt.trimEnd()}\n\n${READING_CONTRACT}`
+export function aiPrompt(content: Readonly<Record<PromptPart, boolean>>): string {
+  const instructions = promptTemplate.replace(BLOCK, (_, mode: string, part: PromptPart, text: string) => (content[part] === (mode === 'with') ? text : ''))
+  return `${instructions.trimEnd()}\n\n${READING_CONTRACT}`
+}

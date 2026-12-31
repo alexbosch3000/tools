@@ -3,17 +3,20 @@ import { describe, expect, it } from 'vitest'
 import { diff180 } from '../astro/angles'
 import { computeChart, DEFAULT_SETTINGS } from '../astro/chart'
 import reference from '../astro/fixtures/swisseph.json'
+import type { Strength } from '../astro/aspects'
 import { nearestCusp } from '../astro/houses'
 import { findEvents } from '../astro/timeline'
-import { BODIES, BODY_IDS, PLANET_IDS } from '../astro/zodiac'
+import { BODIES, BODY_IDS, ELEMENTS, EXALTATIONS, MODALITIES, PLANET_IDS, SIGNS } from '../astro/zodiac'
 import { DATA_LEVELS } from '../content/levels'
+import { STRENGTH_LABELS } from '../content/meanings'
 import { configFingerprint, DEFAULT_CONFIG, parseDominanceConfig, PRESETS, presetById, toConfigFile } from '../dominance/config'
 import { computeDominance, ranksOf } from '../dominance/engine'
 import { quietChart, simulatedCharts } from '../reading/fixtures/charts'
+import { STRENGTH_POINTS } from '../reading/tensions'
 import { EXAMPLE_BIRTH, resolveBirth, type BirthInput } from '../state/birth'
 import { buildExport, type ExportInput } from './chartExport'
 import { FIELD_LEVELS } from './fieldLevels'
-import { AI_PROMPT, READING_CONTRACT, READING_NOTES } from './readingNotes'
+import { aiPrompt, READING_CONTRACT, READING_NOTES, type PromptPart } from './readingNotes'
 
 const resolved = resolveBirth(EXAMPLE_BIRTH)!
 const place = { lat: EXAMPLE_BIRTH.lat, lon: EXAMPLE_BIRTH.lon }
@@ -222,7 +225,7 @@ describe('levels of the data', () => {
   it.each([2, 3, 4] as const)('keeps every field up to level %i, unchanged, and none above', (maxLevel) => {
     const data = exportAt(maxLevel)
     expect(dataPaths(data)).toEqual(dataPaths(exportAt(4)).filter((path) => levelOf(path) <= maxLevel))
-    expect(exportAt(4)).toMatchObject({ ...data, levels: { fields: data.levels.fields } })
+    expect(exportAt(4)).toMatchObject({ ...data, prompt: expect.any(String), levels: { fields: data.levels.fields } })
   })
 
   it('carries the scale and the level of its own fields', () => {
@@ -255,16 +258,51 @@ describe('levels of the data', () => {
 
 describe('buildExport options', () => {
   it('adds the analysis prompt on request', () => {
-    expect(buildExport(input({ withPrompt: true })).prompt).toBe(AI_PROMPT)
+    expect(buildExport(input({ withPrompt: true })).prompt).toBe(aiPrompt({ doctrine: true, words: true, dominance: false, moment: false, events: false }))
+    expect(buildExport(input())).not.toHaveProperty('prompt')
   })
 
   it('sends the chat instructions, then the whole reading contract', () => {
+    const AI_PROMPT = buildExport(input({ withPrompt: true })).prompt!
     expect(AI_PROMPT).toMatch(/^Tu es un astrologue pédagogue\./)
     expect(AI_PROMPT.endsWith(`\n\n${READING_CONTRACT}`)).toBe(true)
     expect(AI_PROMPT.match(/^#{1,6} Contrat de lecture$/gm)).toHaveLength(1)
     for (const text of ['☉ Soleil', '♈ Bélier', '⚹ sextile', '⚸ Lilith']) expect(AI_PROMPT, text).toContain(text)
     expect(AI_PROMPT).toBe(AI_PROMPT.trim())
     expect(AI_PROMPT).not.toMatch(/[\u2013\u2014]/)
+  })
+
+  describe('analysis prompt, by content of the export', () => {
+    const PARTS: PromptPart[] = ['doctrine', 'words', 'dominance', 'moment', 'events']
+    const contents = Array.from({ length: 2 ** PARTS.length }, (_, bits) =>
+      Object.fromEntries(PARTS.map((part, i) => [part, Boolean(bits & (1 << i))])) as Record<PromptPart, boolean>)
+    const everything = contents.at(-1)!
+
+    it.each(contents)('leaves no marker and no condition to the assistant, for %j', (content) => {
+      const instructions = aiPrompt(content).split(`\n\n${READING_CONTRACT}`)[0]
+      expect(instructions).not.toMatch(/<!--|-->|\n\n\n/)
+      expect(instructions).not.toMatch(/[Ss]i cette section|[Ss]i elles sont présentes|[Ss]i l'export ne contient/)
+      for (const once of ['**Angles**', '**Dominantes**', '**Interprétation**', '**Tensions**']) expect(instructions.split(once), once).toHaveLength(2)
+    })
+
+    it('asks for the interpretation without the words of the application, and starts from them otherwise', () => {
+      expect(aiPrompt({ ...everything, words: false })).toContain('l\'interprétation te revient entièrement')
+      expect(aiPrompt({ ...everything, words: false })).not.toContain('Interprétation de SkyChart')
+      expect(aiPrompt(everything)).toContain('pars des traits, des liens et des mots de la section « Interprétation de SkyChart »')
+      expect(aiPrompt(everything)).not.toContain('l\'interprétation te revient entièrement')
+    })
+
+    it('gives the tables of the doctrine only when the export leaves it out, and they are those of the application', () => {
+      expect(aiPrompt(everything)).not.toContain('Tables de la doctrine')
+      const prompt = aiPrompt({ ...everything, doctrine: false, words: false, dominance: false })
+      const exalted = (sign: number) => PLANET_IDS.filter((id) => EXALTATIONS[id] === sign).map((id) => BODIES[id].name)[0] ?? '-'
+      SIGNS.forEach(({ name, element, modality, ruler, traditionalRuler }, i) => {
+        const cells = [name, ELEMENTS[element].name, MODALITIES[modality].name, BODIES[traditionalRuler].name, BODIES[ruler].name, exalted(i), SIGNS[(i + 6) % 12].name]
+        expect(prompt).toContain(`\n| ${cells.join(' | ')} |\n`)
+      })
+      const points = Object.entries(STRENGTH_POINTS).map(([strength, value]) => `${STRENGTH_LABELS[strength as Strength]} ${value}`).join(', ')
+      expect(prompt).toContain(`Classe-les par points : ${points} ;`)
+    })
   })
 
   describe('reading contract', () => {
@@ -297,7 +335,7 @@ describe('buildExport options', () => {
       expect(personality).toContain('Traits, Lien, Appui, Force')
       expect(personality).toContain('« contradiction » ou « renforcement »')
       expect(READING_CONTRACT).toMatch(/\*\*Liens entre traits\*\* :.*la figure et ses astres/)
-      expect(AI_PROMPT).toContain('chaque contradiction ou renforcement entre traits cite sa figure ou son aspect')
+      expect(buildExport(input({ withPrompt: true })).prompt).toContain('chaque contradiction ou renforcement entre traits cite sa figure ou son aspect')
     })
 
     it('keeps its own headings below those of the export', () => {

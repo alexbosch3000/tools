@@ -7,7 +7,7 @@ import { EXAMPLE_BIRTH, resolveBirth, type BirthInput } from '../state/birth'
 import { buildExport, type ExportInput } from './chartExport'
 import { toMarkdown } from './markdown'
 import { escapeCell } from './markdownTable'
-import { AI_PROMPT } from './readingNotes'
+import { READING_CONTRACT } from './readingNotes'
 
 const resolved = resolveBirth(EXAMPLE_BIRTH)!
 const place = { lat: EXAMPLE_BIRTH.lat, lon: EXAMPLE_BIRTH.lon }
@@ -103,6 +103,8 @@ describe('toMarkdown', () => {
     const cases: [string, Partial<ExportInput>][] = [
       ['a full export', {}],
       ['an export without dominants', { withDominance: false }],
+      ['an export without interpretation', { maxLevel: 3 }],
+      ['an export without doctrine', { maxLevel: 2 }],
       ['an unknown birth time', { birth: { ...EXAMPLE_BIRTH, timeUnknown: true } }],
     ]
 
@@ -110,7 +112,7 @@ describe('toMarkdown', () => {
       const without = toMarkdown(buildExport({ ...base, ...patch }))
       const [title, ...data] = without.split('\n\n')
       const text = toMarkdown(buildExport({ ...base, ...patch, withPrompt: true }))
-      expect(text).toBe([title, '## Consigne', AI_PROMPT, '## Données', ...data].join('\n\n'))
+      expect(text).toBe([title, '## Consigne', buildExport({ ...base, ...patch, withPrompt: true }).prompt, '## Données', ...data].join('\n\n'))
       expect(text.match(/^## (Consigne|Données)$/gm)).toEqual(['## Consigne', '## Données'])
     })
 
@@ -118,14 +120,22 @@ describe('toMarkdown', () => {
       expect(markdown).not.toMatch(/^## (Consigne|Données)$/m)
     })
 
-    it('names sections that exist in the export', () => {
-      const text = toMarkdown(buildExport({ ...base, withPrompt: true, moment: { chart: natal, offsetMinutes: 60 }, events: [] }))
-      const headings = text.split('\n').filter((line) => /^###? /.test(line)).map((line) => line.replace(/^#+ /, ''))
-      const titles = ['Données', 'Équilibres', 'Figures et concentrations', 'Dominantes planétaires', 'Barème du profil', 'Scores selon chaque profil', 'Conventions de chaque profil', 'Niveaux des données', 'Tensions et quinconces', 'Interprétation de SkyChart', 'Moment affiché (transits)', 'Événements']
-      for (const title of titles) {
-        expect(AI_PROMPT, title).toContain(`« ${title} »`)
-        expect(headings).toContain(title)
-      }
+    const moment = { chart: natal, offsetMinutes: 60 }
+    /** Quoted in the prompt without being a section: its own parts, names of profiles and labels of the tables. */
+    const NOT_SECTIONS = ['Contrat de lecture', 'Tables de la doctrine', 'Limites et fiabilité', 'Rang', 'Angularité', 'Traditionnel', 'Moderne', 'Hypothèse']
+
+    it.each([
+      ['every level and option', { moment, events: [] }],
+      ['no interpretation', { maxLevel: 3, moment }],
+      ['no dominants', { maxLevel: 3, withDominance: false, events: [] }],
+      ['no doctrine', { maxLevel: 2 }],
+    ] as [string, Partial<ExportInput>][])('names only sections that the export holds, with %s', (_, patch) => {
+      const data = buildExport({ ...base, ...patch, withPrompt: true })
+      const instructions = data.prompt!.split(READING_CONTRACT)[0]
+      const sections = [...instructions.matchAll(/« (\p{Lu}[^»]*) »/gu)].map((match) => match[1]).filter((name) => !NOT_SECTIONS.includes(name))
+      const headings = toMarkdown(data).split('\n').filter((line) => /^###? /.test(line)).map((line) => line.replace(/^#+ /, ''))
+      expect(sections).toContain('Tensions et quinconces')
+      expect(headings).toEqual(expect.arrayContaining(sections))
     })
   })
 

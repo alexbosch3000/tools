@@ -22,7 +22,7 @@ import {
 } from './exportTypes'
 import { FIELD_LEVELS, keepLevels } from './fieldLevels'
 import { buildReadingExport } from './readingExport'
-import { AI_PROMPT, READING_NOTES } from './readingNotes'
+import { aiPrompt, READING_NOTES } from './readingNotes'
 
 export interface ExportInput {
   birth: BirthInput
@@ -175,11 +175,10 @@ export function buildExport(input: ExportInput): ChartExport {
     warnings.push(`${HOUSE_SYSTEM_LABELS[natal.houses.requested]} n’est pas défini à cette latitude : maisons de Porphyre utilisées.`)
   }
 
-  const data: Omit<ChartExport, 'levels'> = {
+  const data: Omit<ChartExport, 'levels' | 'prompt'> = {
     format: EXPORT_FORMAT,
     version: EXPORT_VERSION,
     generatedAt: generatedAt.toISOString().replace(/\.\d{3}Z$/, 'Z'),
-    ...(input.withPrompt ? { prompt: AI_PROMPT } : {}),
     birth: {
       name: birth.name,
       localDate: birth.date,
@@ -261,7 +260,11 @@ export function buildExport(input: ExportInput): ChartExport {
       kind: e.kind, description: describeEvent(e),
     }))
   }
-  const { format, version, generatedAt: date, prompt, ...sections } = keepLevels(data, input.maxLevel)
+  const { format, version, generatedAt: date, ...sections } = keepLevels(data, input.maxLevel)
+  const prompt = input.withPrompt && aiPrompt({
+    doctrine: input.maxLevel >= 3, words: input.maxLevel >= 4,
+    dominance: 'dominance' in sections, moment: 'moment' in sections, events: 'events' in sections,
+  })
   return { format, version, generatedAt: date, ...(prompt ? { prompt } : {}), levels: levelsOf(sections, input.maxLevel), ...sections }
 }
 
