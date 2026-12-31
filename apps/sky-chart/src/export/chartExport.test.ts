@@ -6,11 +6,13 @@ import reference from '../astro/fixtures/swisseph.json'
 import { nearestCusp } from '../astro/houses'
 import { findEvents } from '../astro/timeline'
 import { BODIES, BODY_IDS, PLANET_IDS } from '../astro/zodiac'
+import { DATA_LEVELS } from '../content/levels'
 import { configFingerprint, DEFAULT_CONFIG, parseDominanceConfig, PRESETS, presetById, toConfigFile } from '../dominance/config'
 import { computeDominance, ranksOf } from '../dominance/engine'
 import { quietChart, simulatedCharts } from '../reading/fixtures/charts'
 import { EXAMPLE_BIRTH, resolveBirth, type BirthInput } from '../state/birth'
 import { buildExport, type ExportInput } from './chartExport'
+import { FIELD_LEVELS } from './fieldLevels'
 import { AI_PROMPT, READING_CONTRACT, READING_NOTES } from './readingNotes'
 
 const resolved = resolveBirth(EXAMPLE_BIRTH)!
@@ -20,7 +22,7 @@ const generatedAt = new Date('2026-12-13T10:00:00Z')
 
 const input = (patch: Partial<ExportInput> = {}): ExportInput => ({
   birth: EXAMPLE_BIRTH, resolved, natal, settings: DEFAULT_SETTINGS, bodies: BODY_IDS.filter((id) => id !== 'fortune'),
-  generatedAt, withPrompt: false, profile: DEFAULT_CONFIG, withDominance: false, ...patch,
+  generatedAt, maxLevel: 4, withPrompt: false, profile: DEFAULT_CONFIG, withDominance: false, ...patch,
 })
 
 describe('buildExport', () => {
@@ -95,8 +97,8 @@ describe('buildExport', () => {
 
   it('counts each element and mode over the ten planets and the two angles', () => {
     const total = (rows: Record<string, { count: number }>) => Object.values(rows).reduce((sum, r) => sum + r.count, 0)
-    expect(total(data.balance.elements)).toBe(12)
-    expect(total(data.balance.modalities)).toBe(12)
+    expect(total(data.balance.elements!)).toBe(12)
+    expect(total(data.balance.modalities!)).toBe(12)
     const { above, below, east, west } = data.balance.hemispheres
     expect(above.length + below.length).toBe(PLANET_IDS.length)
     expect(east.length + west.length).toBe(PLANET_IDS.length)
@@ -123,26 +125,26 @@ describe('buildExport', () => {
     const { reading } = data
 
     it('gives the traits with their words and what they rest on', () => {
-      expect(reading.traits.map((t) => t.name)).toEqual(['Rigueur', 'Initiative', 'Confiance', 'Idéalisme', 'Sensibilité', 'Indépendance'])
-      expect(reading.traits[0]).toEqual({
+      expect(reading.traits!.map((t) => t.name)).toEqual(['Rigueur', 'Initiative', 'Confiance', 'Idéalisme', 'Sensibilité', 'Indépendance'])
+      expect(reading.traits![0]).toEqual({
         name: 'Rigueur', quality: 'saturn', areas: 'l’affirmation de soi et les émotions', resource: 'constance, sens des responsabilités',
         excess: 'rigidité, dureté envers soi', strength: 'très fort', supports: ['Soleil trigone Saturne, 0,07°', 'Lune opposition Saturne, 2,43°'],
       })
     })
 
     it('gives the links between traits and the aspects that can make one', () => {
-      expect(reading.traitLinks[0]).toMatchObject({ kind: 'contradiction', traits: ['Sensibilité', 'Indépendance'], figure: { type: 'tSquare', points: ['uranus', 'moon', 'saturn'] } })
-      expect(reading.traitLinks[2]).toMatchObject({ kind: 'reinforcement', traits: ['Initiative', 'Confiance'], figure: null })
+      expect(reading.traitLinks![0]).toMatchObject({ kind: 'contradiction', traits: ['Sensibilité', 'Indépendance'], figure: { type: 'tSquare', points: ['uranus', 'moon', 'saturn'] } })
+      expect(reading.traitLinks![2]).toMatchObject({ kind: 'reinforcement', traits: ['Initiative', 'Confiance'], figure: null })
       expect(reading.factorAspects).toHaveLength(6)
     })
 
     it('gives the tensions with the score, the roles and the counterweights', () => {
-      expect(reading.tensions.map((t) => [t.a, t.aspect, t.b, t.score])).toEqual([
+      expect(reading.tensions!.map((t) => [t.a, t.aspect, t.b, t.score])).toEqual([
         ['moon', 'opposition', 'saturn', 5], ['moon', 'square', 'uranus', 4], ['saturn', 'quincunx', 'pluto', 3], ['saturn', 'square', 'uranus', 3], ['venus', 'square', 'mars', 1],
       ])
-      expect(reading.tensions[0]).toMatchObject({ roles: { moon: ['luminary'], saturn: ['dominant'] }, mediators: ['sun'], supports: [], outOfSign: false })
+      expect(reading.tensions![0]).toMatchObject({ roles: { moon: ['luminary'], saturn: ['dominant'] }, mediators: ['sun'], supports: [], outOfSign: false })
       expect(reading.secondaryTensions).toHaveLength(3)
-      expect(reading.structuralTensions.map((t) => t.kind)).toEqual(['horizon', 'meridian'])
+      expect(reading.structuralTensions!.map((t) => t.kind)).toEqual(['horizon', 'meridian'])
     })
 
     it('gives the quincunxes that it reads, which the list of aspects follows the settings for', () => {
@@ -185,6 +187,69 @@ describe('buildExport', () => {
 
   it('is deterministic', () => {
     expect(buildExport(input())).toEqual(data)
+  })
+})
+
+describe('levels of the data', () => {
+  const moment = { chart: computeChart(Date.UTC(2026, 11, 13, 10, 0), place, DEFAULT_SETTINGS, natal.houses), offsetMinutes: 60 }
+  const exportAt = (maxLevel: ExportInput['maxLevel']) => buildExport(input({ maxLevel, moment, events: [], withPrompt: true, withDominance: true }))
+  const ABOUT_THE_FILE = ['format', 'version', 'generatedAt', 'prompt', 'levels', 'notes']
+  /** Path of every field, without the indexes of the lists. */
+  const pathsOf = (value: unknown, path = ''): string[] => {
+    if (Array.isArray(value)) return value.flatMap((item) => pathsOf(item, path))
+    if (value === null || typeof value !== 'object') return []
+    return Object.entries(value).flatMap(([key, child]) => {
+      const at = path ? `${path}.${key}` : key
+      return [at, ...pathsOf(child, at)]
+    })
+  }
+  const parentOf = (path: string) => path.split('.').slice(0, -1).join('.')
+  const levelOf = (path: string): number => FIELD_LEVELS[path] ?? levelOf(parentOf(path))
+  const dataPaths = (data: object) => [...new Set(pathsOf(data))].filter((path) => !ABOUT_THE_FILE.includes(path.split('.')[0]))
+
+  it('gives a level to every section, and none to a field that does not exist', () => {
+    const full = exportAt(4)
+    expect(Object.keys(full).filter((key) => !(key in FIELD_LEVELS))).toEqual(ABOUT_THE_FILE)
+    expect(Object.keys(FIELD_LEVELS).filter((path) => !dataPaths(full).includes(path))).toEqual([])
+  })
+
+  it('never puts a field below the one that holds it, so that a level left out takes no lower one with it', () => {
+    for (const path of Object.keys(FIELD_LEVELS).filter((path) => path.includes('.'))) {
+      expect(FIELD_LEVELS[path], path).toBeGreaterThanOrEqual(levelOf(parentOf(path)))
+    }
+  })
+
+  it.each([2, 3, 4] as const)('keeps every field up to level %i, unchanged, and none above', (maxLevel) => {
+    const data = exportAt(maxLevel)
+    expect(dataPaths(data)).toEqual(dataPaths(exportAt(4)).filter((path) => levelOf(path) <= maxLevel))
+    expect(exportAt(4)).toMatchObject({ ...data, levels: { fields: data.levels.fields } })
+  })
+
+  it('carries the scale and the level of its own fields', () => {
+    const { levels } = exportAt(3)
+    expect(levels.max).toBe(3)
+    expect(levels.scale).toEqual(DATA_LEVELS.slice(0, 4).map(({ level, name, definition }) => ({ level, name, definition })))
+    expect(levels.fields).toMatchObject({ birth: 0, points: 1, 'points.position.sign': 2, 'points.dignity': 3, dominance: 3 })
+    expect(Object.values(levels.fields)).not.toContain(4)
+    expect(buildExport(input()).levels.fields).not.toHaveProperty('moment')
+  })
+
+  it('leaves the words of the application out below level 4: traits, links, words of the tensions and of the balance', () => {
+    const words = (maxLevel: ExportInput['maxLevel']) => JSON.stringify({ ...exportAt(maxLevel), prompt: '', notes: [] })
+    for (const word of ['Rigueur', 'constance', 'Besoins émotionnels', 'Vie extérieure']) {
+      expect(words(4), word).toContain(word)
+      expect(words(3), word).not.toContain(word)
+    }
+  })
+
+  it('leaves the tables and the weights of the tradition out below level 3', () => {
+    const data = exportAt(2)
+    expect(data).not.toHaveProperty('dominance')
+    expect(data).not.toHaveProperty('ascendantRuler')
+    expect(data.points[0]).not.toHaveProperty('dignity')
+    expect(Object.keys(data.balance)).toEqual(['hemispheres'])
+    expect(Object.keys(data.reading)).toEqual(['quincunxes'])
+    expect(data.patterns).toEqual(exportAt(4).patterns)
   })
 })
 

@@ -582,6 +582,7 @@ playback. The first chart also selects the mode "Thème recalculé"; the other t
 
 | ID | Rule |
 |---|---|
+| LEARN-04 | "Avant de commencer : cinq niveaux de données", before the first lesson: the scale of [Levels of the data](#levels-of-the-data), with what the current chart says of its Sun at each level, and three remarks (reproducible is not factual, a convention moves no body, an error on the birth reaches every level). |
 | LEARN-01 | "Comprendre un thème astral, de A à Z": ten lessons, each with a button to the view, and the step, where it can be practised. |
 | LEARN-02 | "Glossaire": definitions of the terms used by the interface. |
 | LEARN-03 | "Précision et limites": sources, conventions, privacy, and the status of astrology as a symbolic tradition without demonstrated predictive power. |
@@ -648,9 +649,10 @@ Dialog "Exporter le thème". Opening it stops playback; the content is frozen at
 | Option | Values | Default |
 |---|---|---|
 | "Format" | "Markdown (lisible, à coller dans une IA)", "JSON (structuré)" | Markdown |
+| "Niveaux de données" | The five levels. 0 to 2 are always exported; 4 needs 3: ticking 4 ticks 3, clearing 3 clears 4 | 0 to 3 |
 | "Moment affiché" | Available when the displayed moment differs from the birth; read with the natal houses | On when available |
 | "Événements de transit après le moment affiché" | "Aucun", "3 mois", "1 an" | "Aucun" |
-| "Dominantes planétaires du thème natal" | Detail of the current profile, scores under each shipped profile | On |
+| "Dominantes planétaires du thème natal" | Detail of the current profile, scores under each shipped profile; unavailable without level 3 | On |
 | "Ajouter une consigne d’analyse pour un assistant IA" | Adds the prompt described in the [README](../README.md#analysis-prompt) | On |
 
 | ID | Rule |
@@ -658,12 +660,34 @@ Dialog "Exporter le thème". Opening it stops playback; the content is frozen at
 | EXP-01 | "Aperçu" shows the exact text and its size. "Copier" copies it; the download button saves `theme-<name>-<date>.md` or `.json`. |
 | EXP-02 | The export describes the natal chart with the calculation settings in use. Every body is exported, hidden ones included. |
 | EXP-03 | Exported events start at the displayed moment and stop at the limit of TIME-01. They cover the planets without the Moon: sign changes, stations, entries in natal houses, exact major aspects to the natal points. |
-| EXP-04 | JSON is identified by `format: "sky-chart-export"` and `version: 1`. Its fields are defined and commented in [`exportTypes.ts`](../src/export/exportTypes.ts). `prompt`, `dominance`, `moment` and `events` depend on the options. |
+| EXP-04 | JSON is identified by `format: "sky-chart-export"` and `version: 1`. Its fields are defined and commented in [`exportTypes.ts`](../src/export/exportTypes.ts). `prompt`, `dominance`, `moment` and `events` depend on the options, and the fields of levels 3 and 4 on the levels ticked. An export with the five levels has every field. |
 | EXP-05 | Every export carries `notes`: the conventions needed to read its numbers. |
 | EXP-06 | The export declares a dominant element or mode only when it is clear (CALC-36). The Markdown export gives the count of the planets and the count of CALC-32. |
-| EXP-07 | `reading` carries the traits, their links, the tensions and the quincunxes of the reading (CALC-40 to CALC-52), as data and as sentences. The Markdown export has them under "Traits et tensions". `patterns` holds the figures of CALC-41. |
+| EXP-07 | `reading` carries the reading (CALC-40 to CALC-52), as data and as sentences: the quincunxes (level 2), the tensions (level 3), the traits, their links and the words of the tensions (level 4). The Markdown export has the first two under "Tensions et quinconces", the last under "Interprétation de SkyChart". `patterns` holds the figures of CALC-41. |
+| EXP-08 | Each value has its level (LEVEL-01). In JSON, `levels.scale` defines the levels, `levels.fields` gives the level of each field, a field not listed having that of the field that holds it, and `levels.max` is the highest one exported. In Markdown, the level is in the title of the column, in a "Niveau" column or at the head of the section. |
+| EXP-09 | A level left out removes its fields, columns and sections, and changes no other value. |
 
 ## 17. Cross-cutting rules
+
+### Levels of the data
+
+One question sorts the data: can the value be checked by observing the sky, without choosing a convention? The levels, their
+names and their definitions are in [`content/levels.ts`](../src/content/levels.ts), the level of each exported field in
+[`export/fieldLevels.ts`](../src/export/fieldLevels.ts).
+
+| Level | Name | Content |
+|---|---|---|
+| 0 | "Déclaré" | Birth date, time and place, legal time |
+| 1 | "Physique" | Longitude, speed and altitude of the bodies, horizon, day or night |
+| 2 | "Convention" | Signs, houses, aspects and orbs, figures |
+| 3 | "Doctrine" | Rulers, dignities, elements, dominants, weight of the tensions |
+| 4 | "Interprétation" | Keywords, personality traits, meaning of an aspect |
+
+| ID | Rule |
+|---|---|
+| LEVEL-01 | A value has the level of the highest rule it needs. Two exceptions within one list: the Part of Fortune, a formula, is level 2 for all its values, and a station is level 1 among the events. |
+| LEVEL-02 | A panel that shows data of one level has its label beside its title; a panel that mixes levels has a line under its title saying what is shown at each of them. Without a birth time (BIRTH), this line leaves out what is not shown. In "Dominantes", the label of the ranking holds for the whole view. |
+| LEVEL-03 | The label gives the number and the name; the colour repeats them. In a view, it opens "Cinq niveaux de données", the scale with examples, over the view. |
 
 ### Data and privacy
 
@@ -718,10 +742,11 @@ Paths are relative to [`src/`](../src) unless they start with `e2e/`.
 | ANA | `components/AnalysisView.tsx`, `components/AnalysisParts.tsx`, `components/ReadingSteps.tsx`, `components/ReadingThemes.tsx`, `components/ReadingDiagrams.tsx`, `reading/`, `content/reading.ts`, `content/meanings.ts` | `components/AnalysisView.test.ts`, `components/ReadingDiagrams.test.ts`, `content/reading.test.ts`, `reading/*.test.ts`, `e2e/views.test.js`, `e2e/phone.test.js` |
 | DOM | `components/Dominance*.tsx`, `components/DispositorGraph.tsx`, `dominance/`, `content/dominance.ts` | `dominance/*.test.ts`, `content/dominance.test.ts`, `astro/dignities.test.ts`, `e2e/views.test.js` |
 | EVO | `components/EvolutionView.tsx`, `astro/timeline.ts` | `astro/timeline.test.ts`, `e2e/views.test.js` |
-| LEARN | `components/LearnView.tsx`, `content/lessons.ts`, `content/meanings.ts` | `content/lessons.test.ts`, `content/meanings.test.ts` |
+| LEARN | `components/LearnView.tsx`, `content/lessons.ts`, `content/levels.ts`, `content/meanings.ts` | `content/lessons.test.ts`, `content/levels.test.ts`, `content/meanings.test.ts` |
 | SET, SAVE, DATA | `components/SettingsDialog.tsx`, `components/SavedDialog.tsx`, `state/storage.ts` | `state/state.test.ts`, `e2e/plainHttp.test.js` |
 | SHARE | `App.tsx`, `state/birth.ts`, `components/clipboard.ts` | `state/state.test.ts`, `e2e/plainHttp.test.js` |
-| EXP | `components/ExportDialog.tsx`, `export/` | `components/ExportDialog.test.ts`, `export/*.test.ts`, `e2e/siteComparison.test.js` |
+| EXP | `components/ExportDialog.tsx`, `export/` | `components/ExportDialog.test.ts`, `export/*.test.ts`, `e2e/siteComparison.test.js`, `e2e/views.test.js` |
+| LEVEL | `components/DataLevels.tsx`, `content/levels.ts`, `export/fieldLevels.ts` | `content/levels.test.ts`, `export/chartExport.test.ts`, `e2e/views.test.js` |
 | TEXT, ENV | `format.ts`, `styles.css`, `content/`, `components/clipboard.ts` | `format.test.ts`, `e2e/phone.test.js`, `e2e/plainHttp.test.js` |
 
 The settings dialog, the solar scene and the keyboard shortcuts have no dedicated interface test; the

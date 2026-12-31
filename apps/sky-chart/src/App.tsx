@@ -15,6 +15,7 @@ import { AnalysisView } from './components/AnalysisView'
 import { AspectsView } from './components/AspectsView'
 import { BirthDialog } from './components/BirthDialog'
 import { copyText } from './components/clipboard'
+import { LevelsHelp } from './components/DataLevels'
 import { ChartView } from './components/ChartView'
 import { DominanceView } from './components/DominanceView'
 import { ExportDialog, type ExportOptions } from './components/ExportDialog'
@@ -177,8 +178,8 @@ export function App() {
       })
       : undefined
     return buildExport({
-      birth, resolved, natal, settings, bodies: prefs.bodies, moment, events, offsetAt, generatedAt: new Date(), withPrompt: options.withPrompt,
-      profile: prefs.dominance.config, withDominance: options.withDominance,
+      birth, resolved, natal, settings, bodies: prefs.bodies, moment, events, offsetAt, generatedAt: new Date(), maxLevel: options.maxLevel,
+      withPrompt: options.withPrompt, profile: prefs.dominance.config, withDominance: options.withDominance,
     })
   }
   const saveCurrent = () => setSaved((list) => [...list, { id: newChartId(), birth }])
@@ -274,7 +275,7 @@ export function App() {
             mode={mode} offsetAt={offsetAt} onJump={jump} onRecast={(utcMs) => { setMode('recast'); jump(utcMs) }}
           />
         )}
-        {view === 'learn' && <LearnView onNavigate={navigate} />}
+        {view === 'learn' && <LearnView chart={natal} birth={birth} onNavigate={navigate} />}
       </main>
 
       {!docked && view !== 'learn' && timeBar}
@@ -300,6 +301,7 @@ export function App() {
           onDelete={(id) => setSaved((list) => list.filter((s) => s.id !== id))} onClose={() => setDialog(null)}
         />
       )}
+      <LevelsHelp />
       {toast && <div key={toast} ref={showOverDialogs} popover="manual" className="toast" role="status">{toast}</div>}
       <svg width="0" height="0" className="sr-only" aria-hidden="true">
         <symbol id="logo" viewBox="0 0 32 32">

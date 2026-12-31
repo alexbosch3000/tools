@@ -4,9 +4,11 @@ import type { Chart } from '../astro/chart'
 import { dignityOf } from '../astro/analysis'
 import { signOf } from '../astro/angles'
 import { ASPECTS, BODIES, PLANET_IDS, SIGNS, type BodyId, type PlanetId } from '../astro/zodiac'
+import { LEVEL_ITEMS } from '../content/levels'
 import { ASPECT_MEANINGS, BODY_MEANINGS, DIGNITY_LABELS, HOUSE_MEANINGS, SIGN_KEYWORDS, TRUE_LILITH_TEXT } from '../content/meanings'
 import { bodyGlyph, bodyLabel, formatArc, formatNumber, formatPositionPrecise, pointName, roman } from '../format'
 import { CUSP_PROXIMITY, houseOf, nearestCusp } from '../astro/houses'
+import { LevelKey } from './DataLevels'
 
 interface Props {
   chart: Chart
@@ -39,6 +41,7 @@ export function BodyDetails({ chart, id, aspects, hidden, onClose }: Props) {
       <p className="details__position">
         {formatPositionPrecise(lon)}{point?.retrograde ? ' · rétrograde ℞' : ''} · maison {roman(house)}
       </p>
+      <LevelKey items={LEVEL_ITEMS.details.filter(([level]) => (level !== 1 || point) && (level !== 3 || dignity))} />
       {hidden && <p className="details__note">Masqué dans les réglages : cet astre n’est pas dessiné.</p>}
       {near && Math.abs(near.distance) < CUSP_PROXIMITY && (
         <p className="details__note">

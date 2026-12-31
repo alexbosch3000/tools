@@ -1,5 +1,6 @@
 // "Learn" course: reading a chart from A to Z, each lesson linked to the view that illustrates it.
 import type { Layers } from '../state/storage'
+import type { DataLevel } from './levels'
 
 export type ViewId = 'explorer' | 'chart' | 'aspects' | 'solar' | 'analysis' | 'dominance' | 'evolution' | 'learn'
 
@@ -99,13 +100,14 @@ export const LESSONS: readonly Lesson[] = [
   },
 ]
 
-export const CONSTRUCTION_STEPS: readonly { title: string; short: string }[] = [
-  { title: 'Les astres sur la sphère céleste', short: 'Astres' },
-  { title: 'L’écliptique et le zodiaque', short: 'Zodiaque' },
-  { title: 'L’horizon et les angles', short: 'Angles' },
-  { title: 'Les maisons', short: 'Maisons' },
-  { title: 'Les aspects', short: 'Aspects' },
-  { title: 'Vue libre', short: 'Libre' },
+/** `level` is that of what the step adds to the chart; the last step adds nothing. */
+export const CONSTRUCTION_STEPS: readonly { title: string; short: string; level: DataLevel | null }[] = [
+  { title: 'Les astres sur la sphère céleste', short: 'Astres', level: 1 },
+  { title: 'L’écliptique et le zodiaque', short: 'Zodiaque', level: 2 },
+  { title: 'L’horizon et les angles', short: 'Angles', level: 1 },
+  { title: 'Les maisons', short: 'Maisons', level: 2 },
+  { title: 'Les aspects', short: 'Aspects', level: 2 },
+  { title: 'Vue libre', short: 'Libre', level: null },
 ]
 
 /** Layers of the first step: Earth, stars and celestial equator only. */

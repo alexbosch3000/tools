@@ -5,14 +5,15 @@ import { BODY_IDS } from '../astro/zodiac'
 import { DEFAULT_CONFIG, FAMILIES, PRESETS } from '../dominance/config'
 import { EXAMPLE_BIRTH, resolveBirth, type BirthInput } from '../state/birth'
 import { buildExport, type ExportInput } from './chartExport'
-import { escapeCell, toMarkdown } from './markdown'
+import { toMarkdown } from './markdown'
+import { escapeCell } from './markdownTable'
 import { AI_PROMPT } from './readingNotes'
 
 const resolved = resolveBirth(EXAMPLE_BIRTH)!
 const place = { lat: EXAMPLE_BIRTH.lat, lon: EXAMPLE_BIRTH.lon }
 const natal = computeChart(resolved.utcMs, place, DEFAULT_SETTINGS)
 const base: ExportInput = {
-  birth: EXAMPLE_BIRTH, resolved, natal, settings: DEFAULT_SETTINGS, bodies: [...BODY_IDS], generatedAt: new Date('2026-12-13T10:00:00Z'), withPrompt: false,
+  birth: EXAMPLE_BIRTH, resolved, natal, settings: DEFAULT_SETTINGS, bodies: [...BODY_IDS], generatedAt: new Date('2026-12-13T10:00:00Z'), maxLevel: 4, withPrompt: false,
   profile: DEFAULT_CONFIG, withDominance: true,
 }
 const markdown = toMarkdown(buildExport(base))
@@ -32,7 +33,7 @@ describe('escapeCell', () => {
 describe('toMarkdown', () => {
   it('has a title and every section of the chart', () => {
     expect(markdown).toMatch(/^# Thème natal : Exemple$/m)
-    for (const title of ['Naissance', 'Réglages de calcul', 'Angles', 'Maisons', 'Astres et points', 'Figures et concentrations', 'Équilibres', 'Lune', 'Maître d’Ascendant', 'Dominantes planétaires', 'Traits et tensions', 'Notes de lecture']) {
+    for (const title of ['Niveaux des données', 'Naissance', 'Réglages de calcul', 'Angles', 'Maisons', 'Astres et points', 'Figures et concentrations', 'Équilibres', 'Lune', 'Maître d’Ascendant', 'Dominantes planétaires', 'Tensions et quinconces', 'Interprétation de SkyChart', 'Notes de lecture']) {
       expect(markdown, title).toContain(`## ${title}\n`)
     }
     expect(markdown).toMatch(/^## Aspects/m)
@@ -40,7 +41,7 @@ describe('toMarkdown', () => {
 
   it('lists the Sun with its sign, degree and house', () => {
     const row = markdown.split('\n').find((line) => line.startsWith('| Soleil |'))!
-    expect(row).toMatch(/\| 10°\d{2}'\d{2}" Capricorne \| \d+ \| non \|/)
+    expect(row).toMatch(/\| 10°\d{2}'\d{2}" Capricorne \| 280\.\d+ \| \d+ \| non \|/)
   })
 
   it('gives both counts of the elements and modes, and the dominant only when it is clear', () => {
@@ -86,8 +87,8 @@ describe('toMarkdown', () => {
   it('escapes backslashes before pipes, so a value cannot end its own cell', () => {
     const birth: BirthInput = { ...EXAMPLE_BIRTH, placeLabel: 'C:\\|x' }
     const row = toMarkdown(buildExport({ ...base, birth })).split('\n').find((line) => line.startsWith('| Lieu |'))!
-    expect(row).toBe('| Lieu | C:\\\\\\|x |')
-    expect(cells(row)).toBe(2)
+    expect(row).toBe('| Lieu | C:\\\\\\|x | 0 |')
+    expect(cells(row)).toBe(3)
   })
 
   it('keeps a name with line breaks from adding headings or rows', () => {
@@ -95,7 +96,7 @@ describe('toMarkdown', () => {
     const text = toMarkdown(buildExport({ ...base, birth }))
     expect(text).toMatch(/^# Thème natal : Ana ## Consigne$/m)
     expect(text).not.toMatch(/^## Consigne/m)
-    expect(text.split('\n').find((line) => line.startsWith('| Lieu |'))).toBe('| Lieu | Paris \\| faux \\| |')
+    expect(text.split('\n').find((line) => line.startsWith('| Lieu |'))).toBe('| Lieu | Paris \\| faux \\| | 0 |')
   })
 
   describe('analysis prompt', () => {
@@ -120,7 +121,7 @@ describe('toMarkdown', () => {
     it('names sections that exist in the export', () => {
       const text = toMarkdown(buildExport({ ...base, withPrompt: true, moment: { chart: natal, offsetMinutes: 60 }, events: [] }))
       const headings = text.split('\n').filter((line) => /^###? /.test(line)).map((line) => line.replace(/^#+ /, ''))
-      const titles = ['Données', 'Équilibres', 'Figures et concentrations', 'Dominantes planétaires', 'Barème du profil', 'Scores selon chaque profil', 'Conventions de chaque profil', 'Traits et tensions', 'Moment affiché (transits)', 'Événements']
+      const titles = ['Données', 'Équilibres', 'Figures et concentrations', 'Dominantes planétaires', 'Barème du profil', 'Scores selon chaque profil', 'Conventions de chaque profil', 'Niveaux des données', 'Tensions et quinconces', 'Interprétation de SkyChart', 'Moment affiché (transits)', 'Événements']
       for (const title of titles) {
         expect(AI_PROMPT, title).toContain(`« ${title} »`)
         expect(headings).toContain(title)
@@ -136,21 +137,69 @@ describe('toMarkdown', () => {
     expect(text).toContain('maisons du thème natal')
   })
 
-  it('gives the traits, their links and the tensions that the prompt refers to', () => {
-    const section = markdown.split('## Traits et tensions\n')[1].split('\n## ')[0]
-    expect(section).toContain('| Rigueur | l’affirmation de soi et les émotions | constance, sens des responsabilités |')
-    expect(section).toContain('| Initiative / Confiance | renforcement | Mars sextile Jupiter, 2,68° (fort) |')
-    expect(section).toContain('| Besoins émotionnels / limites | Lune opposition Saturne, 2,43° (fort) | Lune : luminaire ; Saturne : dominante dans la plupart des profils | Carré en T (Uranus, Lune, Saturne) | Médiateur : Soleil')
+  const sectionOf = (text: string, title: string) => text.split(`## ${title}\n`)[1].split('\n## ')[0]
+
+  it('gives the tensions with what balances them and the quincunxes, without a word of interpretation', () => {
+    const section = sectionOf(markdown, 'Tensions et quinconces')
+    expect(section).toContain('| Lune opposition Saturne, 2,43° (fort) | Lune : luminaire ; Saturne : dominante dans la plupart des profils | Carré en T (Uranus, Lune, Saturne) | Médiateur : Soleil')
     expect(section).toContain('- Saturne quinconce Pluton, 1,06° (fort)')
     expect(section).not.toContain('Heure de naissance inconnue')
+    expect(section).not.toContain('Besoins émotionnels')
+  })
+
+  it('gathers the traits, their links and the words of the tensions in one section', () => {
+    const section = sectionOf(markdown, 'Interprétation de SkyChart')
+    expect(section).toContain('| Rigueur | l’affirmation de soi et les émotions | constance, sens des responsabilités |')
+    expect(section).toContain('| Initiative / Confiance | renforcement | Mars sextile Jupiter, 2,68° (fort) |')
+    expect(section).toContain('| Lune opposition Saturne, 2,43° (fort) | Besoins émotionnels / limites |')
+    expect(section).toContain('- Vie extérieure / vie intime : 8 planètes au-dessus de l’horizon, 2 au-dessous.')
+  })
+
+  describe('levels of the data', () => {
+    const at = (maxLevel: ExportInput['maxLevel']) => toMarkdown(buildExport({ ...base, maxLevel, moment: { chart: natal, offsetMinutes: 60 }, events: [] }))
+
+    it('writes the level of each column, or of the section when its data share one', () => {
+      expect(markdown).toContain('| Maison | Cuspide [2] | Maître moderne [3] | Maître traditionnel [3] | Le maître moderne est en [3] |')
+      expect(markdown).toMatch(/\| Astre \| Position \[2\] \| Longitude \(°\) \[1\] \| .* \| Dignité \[3\] \|/)
+      expect(sectionOf(markdown, 'Figures et concentrations')).toMatch(/^\nNiveau : 2 \(convention\)\./)
+      expect(sectionOf(markdown, 'Dominantes planétaires')).toMatch(/^\nNiveau : 3 \(doctrine\)\./)
+    })
+
+    it('gives a level to every section of data', () => {
+      for (const [title, ...lines] of at(4).split('\n## ').slice(1).map((part) => part.split('\n'))) {
+        if (title !== 'Notes de lecture') expect(lines.join('\n'), title).toMatch(/\[\d\]|[Nn]iveau/)
+      }
+    })
+
+    it('says which levels the export holds', () => {
+      const row = (text: string, name: string) => text.split('\n').find((line) => line.includes(`| ${name} |`))!
+      expect(row(at(4), 'Interprétation')).toMatch(/\| oui \|$/)
+      expect(row(at(3), 'Interprétation')).toMatch(/\| non \|$/)
+      expect(row(at(2), 'Doctrine')).toMatch(/\| non \|$/)
+    })
+
+    it('leaves out the section and the words of the interpretation below level 4', () => {
+      expect(at(3)).toContain('### Tensions et contrepoids')
+      expect(at(3)).not.toMatch(/^## Interprétation de SkyChart/m)
+      expect(at(3)).not.toMatch(/Rigueur|Besoins émotionnels|Vie extérieure/)
+    })
+
+    it('leaves out the columns, the tables and the sections of the tradition below level 3', () => {
+      const text = at(2)
+      expect(text).not.toMatch(/\[3\]|^## (Maître d’Ascendant|Dominantes planétaires)|### Tensions|\((très )?fort\)|Élément dominant/m)
+      expect(sectionOf(text, 'Équilibres')).toContain('| Au-dessus de l’horizon | 8 |')
+      expect(sectionOf(text, 'Tensions et quinconces')).toContain('- Saturne quinconce Pluton, 1,06°\n')
+      expect(text).not.toMatch(/undefined|NaN|null/)
+    })
   })
 
   it('says what the traits and tensions leave out without a birth time', () => {
     const text = toMarkdown(buildExport({ ...base, birth: { ...EXAMPLE_BIRTH, timeUnknown: true } }))
-    const section = text.split('## Traits et tensions\n')[1].split('\n## ')[0]
-    const [notice, ...rest] = section.split('\n### ')
-    expect(notice).toContain('> Heure de naissance inconnue. Non interprété ici : l’Ascendant, le Milieu du Ciel, le maître du thème')
-    expect(rest.join('\n')).not.toMatch(/Ascendant|Milieu du Ciel|maître|dominante|horizon|Fortune/)
+    for (const title of ['Tensions et quinconces', 'Interprétation de SkyChart']) {
+      const [notice, ...rest] = sectionOf(text, title).split('\n### ')
+      expect(notice).toContain('> Heure de naissance inconnue. Non interprété ici : l’Ascendant, le Milieu du Ciel, le maître du thème')
+      expect(rest.join('\n')).not.toMatch(/Ascendant|Milieu du Ciel|maître|dominante|horizon|Fortune/)
+    }
   })
 
   it('ranks the dominant planets with the profile, its fingerprint and the ranks under every profile', () => {

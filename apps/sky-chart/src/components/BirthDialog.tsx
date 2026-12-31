@@ -5,6 +5,7 @@ import { formatCoordinate } from '../astro/angles'
 import { resolveBirth, validateBirth, type BirthInput, type BirthError } from '../state/birth'
 import { legalTimeNotice } from '../state/legalTime'
 import { formatUtc } from '../format'
+import { LevelTag } from './DataLevels'
 import { PlaceSearch, type ChosenPlace } from './PlaceSearch'
 
 interface Props {
@@ -87,6 +88,7 @@ export function BirthDialog({ open, initial, onSubmit, onClose, onExample }: Pro
       <form method="dialog" onSubmit={submit} className="dialog__body" noValidate>
         <header className="dialog__header">
           <h2 id="birth-title">Données de naissance</h2>
+          <LevelTag level={0} />
           <button type="button" className="icon-button" onClick={onClose} aria-label="Fermer">×</button>
         </header>
 

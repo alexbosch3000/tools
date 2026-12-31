@@ -5,8 +5,10 @@ import { birthTimeSensitivity, findEvents, sampleLongitudes, type SensitivityRow
 import { diff180 } from '../astro/angles'
 import { MAX_UTC_MS, MIN_UTC_MS } from '../astro/time'
 import { ASPECTS, BODIES, ELEMENTS, PLANET_IDS, SIGNS, type BodyId, type PlanetId } from '../astro/zodiac'
+import { LEVEL_ITEMS } from '../content/levels'
 import { bodyGlyph, bodyLabel, formatLocal, formatLocalDate, formatLocalEvent, formatPosition, roman } from '../format'
 import { formatOffsetFromBirth } from '../state/timeTravel'
+import { LevelBadge, LevelKey } from './DataLevels'
 
 interface Props {
   natal: Chart
@@ -79,6 +81,7 @@ function Sensitivity({ birthMs, currentMs, place, settings, offsetAt, onRecast }
     <section className="panel card">
       <header className="card__header">
         <h3>Sensibilité à l’heure de naissance</h3>
+        <LevelBadge level={2} />
         <div className="segmented" role="group" aria-label="Étendue">
           {SENSITIVITY_RANGES.map((r, i) => (
             <button key={r.label} type="button" aria-pressed={i === rangeIndex} onClick={() => setRangeIndex(i)}>{r.label}</button>
@@ -189,6 +192,7 @@ function Ephemeris({ birthMs, currentMs, bodies, offsetAt, onJump }: Props) {
     <section className="panel card">
       <header className="card__header">
         <h3>Longitudes dans le temps</h3>
+        <LevelBadge level={1} />
         <div className="segmented" role="group" aria-label="Fenêtre">
           {WINDOWS.map((w, i) => (
             <button key={w.label} type="button" aria-pressed={i === windowIndex} onClick={() => setWindowIndex(i)}>{w.label}</button>
@@ -311,6 +315,7 @@ function Events({ natal, currentMs, place, settings, bodies, mode, offsetAt, onJ
           : 'Mode thème recalculé : changements de signe et stations ; sur ±1 jour, changements de signe de l’Ascendant et du MC.'}
         {' '}Plus l’astre est lent, moins l’instant est précis : l’heure est alors arrondie (« vers 14 h »), ou seule la date est donnée.
       </p>
+      <LevelKey items={LEVEL_ITEMS.events} />
       <div className="chips" role="group" aria-label="Types d’événements">
         {kinds.map((k) => (
           <button key={k} type="button" className="chip" aria-pressed={!hidden.has(k)} onClick={() => toggle(k)}>
