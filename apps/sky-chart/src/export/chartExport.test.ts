@@ -280,7 +280,7 @@ describe('buildExport options', () => {
 
     it.each(contents)('leaves no marker and no condition to the assistant, for %j', (content) => {
       const instructions = aiPrompt(content).split(`\n\n${READING_CONTRACT}`)[0]
-      expect(instructions).not.toMatch(/<!--|-->|\n\n\n/)
+      for (const leftover of ['<!--', '-->', '\n\n\n']) expect(instructions).not.toContain(leftover)
       expect(instructions).not.toMatch(/[Ss]i cette section|[Ss]i elles sont présentes|[Ss]i l'export ne contient/)
       for (const once of ['**Angles**', '**Dominantes**', '**Interprétation**', '**Tensions**']) expect(instructions.split(once), once).toHaveLength(2)
     })
