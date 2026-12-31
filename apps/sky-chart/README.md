@@ -88,9 +88,9 @@ The prompt sent with an export is made of two files, joined when the export is b
 | [`readingContract.fr.md`](src/export/readingContract.fr.md) | Plan of the reading, rules, thresholds, factors of each theme | The reading itself must change, for every assistant |
 | [`aiPrompt.fr.md`](src/export/aiPrompt.fr.md) | How to read this export in a chat: section names, what may be counted, format, glyphs. Blocks between `<!-- with doctrine -->` or `<!-- without doctrine -->` and `<!-- end -->` are sent only when they match the export | The export or the way a chat handles it changes |
 
-The contract is shared with the `natal-chart-reading` skill, kept in another repository, which holds a copy of the file and compares it with the one on `main`. After a change to the contract, update that copy. The skill also takes the traits, the links, the tensions and the figures from the JSON export (`reading`, `patterns`). Its version 0.10 refuses an export without them, so it needs an export with the five levels ticked, which the default one is not. After a change to these fields, update its copy of the schema.
+The contract is shared with the `natal-chart-reading` skill, kept in another repository, which holds a copy of the file and compares it with the one on `main`. After a change to the contract, update that copy. The skill also takes the tensions and the figures from the export (`reading`, `patterns`), and the traits and their links when level 4 is ticked. From its version 0.11, it accepts the default export and needs level 3. After a change to these fields, update its copy of the schema.
 
-The two entry points read different formats. An assistant with the skill needs the JSON export and ignores the prompt; any other assistant reads the Markdown export with the prompt.
+An assistant with the skill reads the Markdown export or the JSON one, and ignores the prompt; any other assistant reads the Markdown export with the prompt. The skill finds the Markdown tables by the titles of their sections and columns: after a change to one of them, update its reader, `scripts/markdown_export.py`.
 
 The prompt follows the options of the export, so the assistant never has to find out what it received:
 

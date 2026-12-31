@@ -23,7 +23,7 @@ describe('ExportDialog', () => {
     }))
     expect(build).toHaveBeenCalledWith({ maxLevel: 3, withMoment: false, months: 0, withPrompt: true, withDominance: true })
     expect(html).toContain('## Consigne')
-    expect(html).toContain('équipé du skill natal-chart-reading, choisissez JSON et cochez les cinq niveaux')
+    expect(html).toContain('équipé du skill natal-chart-reading lit les deux formats')
     expect(html).not.toContain('## Interprétation de SkyChart')
     const boxes = html.split('class="export__levels"')[1].split('</ul>')[0].match(/<input[^>]*>/g)!
     expect(boxes.map((box) => [/ disabled/.test(box), / checked/.test(box)])).toEqual([[true, true], [true, true], [true, true], [false, true], [false, false]])

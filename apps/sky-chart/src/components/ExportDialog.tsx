@@ -89,8 +89,8 @@ export function ExportDialog({ build, name, localDate, momentLabel, dominanceLab
             <button type="button" role="radio" aria-checked={format === 'json'} onClick={() => setFormat('json')}>JSON (structuré)</button>
           </div>
           <p className="field__hint">
-            Pour un assistant IA équipé du skill natal-chart-reading, choisissez JSON et cochez les cinq niveaux : ce skill ne lit pas le Markdown et part
-            des traits de SkyChart. Pour les autres, choisissez Markdown avec la consigne d’analyse.
+            Pour un assistant IA, gardez Markdown avec la consigne d’analyse. Un assistant équipé du skill natal-chart-reading lit les deux formats et
+            n’utilise pas la consigne ; il lui faut le niveau 3.
           </p>
         </fieldset>
 
