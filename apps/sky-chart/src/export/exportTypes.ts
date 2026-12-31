@@ -1,12 +1,23 @@
-// Shape of the chart export: the data set written as JSON and rendered as Markdown.
+// Shape of the chart export: the data set written as JSON and rendered as Markdown. The fields of levels 3 and 4 are optional: a lower level leaves them out.
 import type { OrbSetId } from '../astro/orbs'
 import type { EventPrecision, SkyEvent } from '../astro/timeline'
+import type { DataLevel } from '../content/levels'
 import type { DominanceConfig, Family } from '../dominance/config'
 import type { Evidence, RuleId } from '../dominance/contributions'
 import type { KeyRole, StructuralTension } from '../reading/tensions'
 
 export const EXPORT_FORMAT = 'sky-chart-export'
 export const EXPORT_VERSION = 1
+
+/** Highest level of an export: levels 0 to 2 are the chart itself and always there. */
+export type ExportLevel = Extract<DataLevel, 2 | 3 | 4>
+
+export interface ExportLevels {
+  max: ExportLevel
+  scale: { level: DataLevel; name: string; definition: string }[]
+  /** Level by path, without the indexes of the lists: a field has the level of the longest path that its own path begins with. */
+  fields: Record<string, DataLevel>
+}
 
 export interface ExportPosition {
   /** Ecliptic longitude, degrees, 0 to 360. */
@@ -38,7 +49,7 @@ export interface ExportPoint {
   distanceAu: number | null
   /** Geometric altitude above the local horizon, degrees. */
   altitude: number | null
-  dignity: string | null
+  dignity?: string | null
   /** Set when the body is less than 1 degree from a cusp: that cusp's house and the signed distance in degrees (negative before it). */
   nearCusp: { house: number; distance: number } | null
 }
@@ -52,7 +63,7 @@ export interface ExportAspect {
   orb: number
   maxOrb: number
   applying: 'applying' | 'separating' | null
-  nature: 'harmonious' | 'tense' | 'neutral'
+  nature?: 'harmonious' | 'tense' | 'neutral'
 }
 
 export interface ExportMoment {
@@ -150,22 +161,22 @@ export interface ExportReadingAspect {
   /** The signs are not at the distance that the aspect implies. */
   outOfSign: boolean
   /** The aspect, its orb and its strength in words. */
-  text: string
+  text?: string
 }
 
 /** What the application derives from the chart with the rules of the reading contract. */
 export interface ExportReading {
   quincunxes: ExportReadingAspect[]
   /** Best supported first. `quality` is the planet that names the trait, or `sign0` to `sign11` for a stellium. */
-  traits: { name: string; quality: string; areas: string; resource: string; excess: string; strength: string; supports: string[] }[]
-  traitLinks: { kind: 'contradiction' | 'reinforcement'; traits: [string, string]; aspects: ExportReadingAspect[]; figure: ExportFigure | null; text: string }[]
+  traits?: { name: string; quality: string; areas: string; resource: string; excess: string; strength: string; supports: string[] }[]
+  traitLinks?: { kind: 'contradiction' | 'reinforcement'; traits: [string, string]; aspects: ExportReadingAspect[]; figure: ExportFigure | null; text: string }[]
   /** Aspects between Sun, Moon, Mercury, Venus, Mars, the Ascendant and its ruler: what can link two traits. */
-  factorAspects: ExportReadingAspect[]
+  factorAspects?: ExportReadingAspect[]
   /** Tense aspects between planets or with an angle, the heaviest first. */
-  tensions: (ExportReadingAspect & {
+  tensions?: (ExportReadingAspect & {
     score: number
     /** What the two ends stand for, in everyday words. */
-    poles: string
+    poles?: string
     roles: Record<string, KeyRole[]>
     rolesText: string
     figures: ExportFigure[]
@@ -176,8 +187,8 @@ export interface ExportReading {
     counterweights: string
   })[]
   /** Tense aspects of Chiron or a calculated point. */
-  secondaryTensions: ExportReadingAspect[]
-  structuralTensions: { kind: StructuralTension['kind']; text: string }[]
+  secondaryTensions?: ExportReadingAspect[]
+  structuralTensions?: { kind: StructuralTension['kind']; text: string }[]
 }
 
 export interface ChartExport {
@@ -185,6 +196,7 @@ export interface ChartExport {
   version: typeof EXPORT_VERSION
   generatedAt: string
   prompt?: string
+  levels: ExportLevels
   birth: {
     name: string
     localDate: string
@@ -212,10 +224,10 @@ export interface ChartExport {
   houses: {
     house: number
     cusp: ExportPosition
-    ruler: string
-    traditionalRuler: string
-    rulerSign: string
-    rulerHouse: number
+    ruler?: string
+    traditionalRuler?: string
+    rulerSign?: string
+    rulerHouse?: number
   }[]
   points: ExportPoint[]
   aspects: ExportAspect[]
@@ -224,16 +236,16 @@ export interface ChartExport {
   stelliums: { by: 'sign' | 'house'; where: string; members: string[] }[]
   balance: {
     /** Members and counts include the Ascendant and the Midheaven (`asc`, `mc`). */
-    elements: Record<string, { count: number; members: string[] }>
-    modalities: Record<string, { count: number; members: string[] }>
+    elements?: Record<string, { count: number; members: string[] }>
+    modalities?: Record<string, { count: number; members: string[] }>
     /** Element that leads by two planets or more among the ten planets; empty when none does. */
-    dominantElements: string[]
+    dominantElements?: string[]
     /** Same rule for the mode. */
-    dominantModalities: string[]
+    dominantModalities?: string[]
     hemispheres: { above: string[]; below: string[]; east: string[]; west: string[] }
   }
   moonPhase: { name: string; elongation: number; illumination: number; waxing: boolean }
-  ascendantRuler: { sign: string; ruler: string; traditionalRuler: string; rulerSign: string; rulerHouse: number }
+  ascendantRuler?: { sign: string; ruler: string; traditionalRuler: string; rulerSign: string; rulerHouse: number }
   reading: ExportReading
   dominance?: ExportDominance
   moment?: ExportMoment

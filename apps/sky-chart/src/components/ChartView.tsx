@@ -3,8 +3,10 @@ import type { ReactNode } from 'react'
 import type { Aspect } from '../astro/aspects'
 import type { Chart } from '../astro/chart'
 import type { BodyId } from '../astro/zodiac'
+import { LEVEL_ITEMS } from '../content/levels'
 import { BodyDetails } from './BodyDetails'
 import { ChartWheel } from './ChartWheel'
+import { LevelBadge, LevelKey } from './DataLevels'
 import { AnglesTable, AspectGrid, PositionsTable } from './Tables'
 
 interface Props {
@@ -49,14 +51,19 @@ export function ChartView({ wheelChart, transit, aspects, crossAspects, bodies, 
         )}
         <section className="panel" aria-labelledby="positions-title">
           <h2 id="positions-title">Positions</h2>
+          <LevelKey items={LEVEL_ITEMS.positions.filter(([level]) => level < 3 || !transit)} />
           <PositionsTable chart={wheelChart} transit={transit} bodies={bodies} selected={selected} onSelect={onSelect} />
         </section>
         <section className="panel" aria-labelledby="angles-title">
-          <h2 id="angles-title">Angles et maisons</h2>
+          <div className="card__header">
+            <h2 id="angles-title">Angles et maisons</h2>
+            <LevelBadge level={2} />
+          </div>
           <AnglesTable chart={wheelChart} />
         </section>
         <section className="panel" aria-labelledby="grid-title">
           <h2 id="grid-title">Aspects {transit ? 'natals' : ''}</h2>
+          <LevelKey items={LEVEL_ITEMS.aspectGrid} />
           <AspectGrid aspects={aspects} ids={gridIds} selected={selected} onSelect={onSelect} />
         </section>
       </div>

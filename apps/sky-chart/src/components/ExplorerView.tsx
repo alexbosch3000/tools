@@ -10,6 +10,7 @@ import { formatPosition } from '../format'
 import type { Layers } from '../state/storage'
 import { BodyDetails } from './BodyDetails'
 import { ChartWheel } from './ChartWheel'
+import { LevelBadge } from './DataLevels'
 import { SceneLegend } from './SceneLegend'
 import { SkyView } from './SkyView'
 
@@ -40,6 +41,7 @@ export function ExplorerView(props: Props) {
     chart, wheelChart, transit, aspects, crossAspects, bodies, layers, onLayers, latitudeScale, orientation, timeUnknown, step, onStep, selected, onSelect, timeBar,
   } = props
   const last = CONSTRUCTION_STEPS.length
+  const { level } = CONSTRUCTION_STEPS[step - 1]
   const effective = layersForStep(step, layers)
   const explanation = explainStep(step, { chart, bodies, latitudeScale, transitMode: transit !== null })
   const shown: readonly string[] = [...bodies, 'asc', 'mc']
@@ -68,7 +70,10 @@ export function ExplorerView(props: Props) {
         </div>
         <aside className="explorer__side">
           <section className="panel explain" aria-live="polite">
-            <h2>{step}. {CONSTRUCTION_STEPS[step - 1].title}</h2>
+            <div className="card__header">
+              <h2>{step}. {CONSTRUCTION_STEPS[step - 1].title}</h2>
+              {level !== null && <LevelBadge level={level} />}
+            </div>
             {explanation.paragraphs.map((paragraph, i) => (
               typeof paragraph === 'string'
                 ? <p key={i}>{paragraph}</p>

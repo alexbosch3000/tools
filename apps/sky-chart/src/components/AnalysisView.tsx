@@ -4,9 +4,11 @@ import type { Chart } from '../astro/chart'
 import {
   areasText, PERSONALITY_DISCLAIMER, PERSONALITY_TITLE, STEPS_TITLE, supportStrength, supportText, THEMES_TITLE, traitText, unreadText,
 } from '../content/reading'
+import { itemsFor, LEVEL_ITEMS } from '../content/levels'
 import type { DominanceConfig } from '../dominance/config'
 import { readChart, type Reading } from '../reading/reading'
 import { Unread } from './AnalysisParts'
+import { LevelBadge, LevelKey } from './DataLevels'
 import { TraitMap } from './ReadingDiagrams'
 import { ReadingSteps } from './ReadingSteps'
 import { ReadingThemes } from './ReadingThemes'
@@ -24,7 +26,10 @@ interface Props {
 function Personality({ reading: { facts, traits, links } }: { reading: Reading }) {
   return (
     <section className="panel" aria-labelledby="personality-title">
-      <h2 id="personality-title">{PERSONALITY_TITLE}</h2>
+      <div className="card__header">
+        <h2 id="personality-title">{PERSONALITY_TITLE}</h2>
+        <LevelBadge level={4} />
+      </div>
       <p>{PERSONALITY_DISCLAIMER} Chaque trait cite les faits du thème sur lesquels il repose, du mieux étayé au moins étayé.</p>
       {!facts.timeKnown && <Unread>{`${unreadText(['l’Ascendant', 'le maître du thème', 'les astres proches d’un angle'])} Les traits qui viennent de la Lune sont à vérifier.`}</Unread>}
       {traits.length === 0 && <p>Aucune figure ni aucun aspect de moins de 3° ne donne un trait net dans ce thème.</p>}
@@ -73,6 +78,7 @@ export function AnalysisView({ chart, timeUnknown, profile, momentLabel, onSelec
       </section>
       <section className="analysis__part" aria-labelledby="themes-title">
         <h2 id="themes-title">{THEMES_TITLE}</h2>
+        <LevelKey items={itemsFor(LEVEL_ITEMS.themes, !timeUnknown)} />
         <ReadingThemes reading={reading} />
       </section>
     </div>

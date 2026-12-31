@@ -6,6 +6,7 @@ import { isWebGLAvailable } from '../three/SkyScene'
 import { colorName } from '../content/colors'
 import { SOLAR_COLORS, solarLegend } from '../content/legend'
 import { SolarScene, type SolarPreset } from '../three/SolarScene'
+import { LevelBadge } from './DataLevels'
 import { LegendChips } from './SceneLegend'
 
 interface Props {
@@ -70,7 +71,10 @@ export function SolarView({ chart, bodies, selected, timeBar }: Props) {
         {supported && <LegendChips items={solarLegend(bodies)} label="Légende du système solaire" />}
       </div>
       <aside className="panel solar__explain">
-        <h3>Lire cette vue</h3>
+        <div className="card__header">
+          <h3>Lire cette vue</h3>
+          <LevelBadge level={1} />
+        </div>
         <p>
           Chaque ellipse colorée est l’orbite d’une planète autour du Soleil, à l’échelle (la Terre en {colorName(SOLAR_COLORS.earthOrbit)}) ;
           la petite ellipse autour de la Terre est l’orbite de la Lune, dont la distance est multipliée par 60. Le cercle extérieur

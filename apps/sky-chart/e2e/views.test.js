@@ -48,6 +48,33 @@ describe('views', () => {
     expect(await card.innerText()).not.toContain('Masqué dans les réglages')
   }, 60000)
 
+  it('opens the scale of the levels from a badge, over the current view, and closes it with Escape', async () => {
+    const help = page.getByRole('dialog', { name: 'Cinq niveaux de données' })
+    await openTab('Carte du ciel')
+    expect(await help.isVisible()).toBe(false)
+    await page.getByRole('button', { name: /3 Doctrine/ }).first().click()
+    expect(await help.locator('.level-scale > li').count()).toBe(5)
+    expect(await help.isVisible()).toBe(true)
+    await page.keyboard.press('Escape')
+    expect(await help.isVisible()).toBe(false)
+    expect(await page.getByRole('heading', { name: 'Positions' }).isVisible()).toBe(true)
+  }, 60000)
+
+  it('exports the chart without the words of the application, unless their level is ticked', async () => {
+    await page.getByRole('button', { name: 'Exporter', exact: true }).click()
+    const box = (name) => page.locator('.export__levels').getByRole('checkbox', { name })
+    const titles = async () => (await page.locator('#export-preview').inputValue()).match(/^## .+$/gm)
+    expect(await titles()).not.toContain('## Interprétation de SkyChart')
+
+    await box(/Doctrine/).uncheck()
+    expect(await titles()).not.toContain('## Dominantes planétaires')
+    expect(await page.getByRole('checkbox', { name: /^Dominantes planétaires/ }).isDisabled()).toBe(true)
+
+    await box(/Interprétation/).check()
+    expect(await box(/Doctrine/).isChecked()).toBe(true)
+    expect(await titles()).toEqual(expect.arrayContaining(['## Dominantes planétaires', '## Interprétation de SkyChart']))
+  }, 60000)
+
   it('shows the aspects of one body, then only those between the bodies picked in the list or on the wheel', async () => {
     await openTab('Aspects')
     const titles = () => page.locator('.aspect-card h3').evaluateAll((all) => all.map((e) => e.textContent.replace(/^\S+ /, '')))

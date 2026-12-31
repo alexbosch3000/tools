@@ -3,12 +3,14 @@ import { useMemo, type ReactNode } from 'react'
 import type { Chart } from '../astro/chart'
 import { ASPECT_COLORS, ASPECTS, BODIES, SIGNS, type BodyId } from '../astro/zodiac'
 import { LINES_LEGEND, outOfSignText, pickedText, signLinkText, signNature, untickedText } from '../content/aspects'
+import { itemsFor, LEVEL_ITEMS } from '../content/levels'
 import { ASPECT_MEANINGS, HOUSE_MEANINGS, PATTERN_MEANINGS, STRENGTH_LABELS } from '../content/meanings'
 import { aspectName, everyday, figureName } from '../content/reading'
 import { bodyGlyph, bodyLabel, formatArc, roman } from '../format'
 import { isShown, readAspectBoard, type AspectCard, type AspectEnd } from '../reading/aspectBoard'
 import { isAngle, type Figure } from '../reading/facts'
 import { ChartWheel } from './ChartWheel'
+import { LevelKey } from './DataLevels'
 
 interface Props {
   chart: Chart
@@ -115,6 +117,7 @@ export function AspectsView({ chart, bodies, orientation, timeUnknown, transitMo
         )}
         {transitMode && <p className="notice" role="note">Mode « Transits » : cette vue garde les aspects de naissance. Ceux des transits sont dans « Carte du ciel ».</p>}
         <div role="status"><h2 className="aspects__count">{pickedText(chosen, cards.length)}</h2></div>
+        {cards.length > 0 && <LevelKey items={itemsFor(LEVEL_ITEMS.aspectCards, !timeUnknown)} />}
         {cards.length === 0 && <p>Les aspects et les orbes pris en compte se choisissent dans « Réglages ».</p>}
         {figures.length > 0 && <Figures figures={figures} chart={chart} onPick={onPick} />}
         {cards.length > 0 && <ul className="aspect-cards">{cards.map((card) => <Card key={`${card.aspect.a}-${card.aspect.b}`} card={card} />)}</ul>}

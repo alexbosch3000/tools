@@ -5,6 +5,7 @@ import { zodiacPosition } from '../astro/angles'
 import { CUSP_PROXIMITY, nearestCusp } from '../astro/houses'
 import { ORB_SETS } from '../astro/orbs'
 import { BODIES, HOUSE_SYSTEM_LABELS, PLANET_IDS, SIGNS, type PlanetId } from '../astro/zodiac'
+import { itemsFor, STEP_LEVEL_ITEMS } from '../content/levels'
 import { BODY_MEANINGS, DIGNITY_LABELS, HOUSE_MEANINGS, MOON_PHASES, PATTERN_MEANINGS, SIGN_KEYWORDS } from '../content/meanings'
 import { aspectText, balanceText, linkEvidence, nearAngleText, placeText, roleText, STEPS, structuralText, traitText, unreadText } from '../content/reading'
 import { bodyGlyph, bodyLabel, enumerate, formatArc, pointName, roman } from '../format'
@@ -12,6 +13,7 @@ import { DEPENDENT_SPREAD, involves, isAngle, isSecondary, ROBUST_SPREAD, type S
 import type { Reading } from '../reading/reading'
 import { placementOf, rulersOf } from '../reading/themes'
 import { AspectList, Card, MoonIcon, Section, SignCard, Unread } from './AnalysisParts'
+import { LevelKey } from './DataLevels'
 import { TendencyProfile } from './ReadingDiagrams'
 
 interface Props {
@@ -34,11 +36,12 @@ const TOP = 3
 
 const UNKNOWN = 'non interprété : heure de naissance inconnue'
 
-function Step({ number, summary, children }: { number: number; summary: string; children: ReactNode }) {
+function Step({ number, summary, timeKnown, children }: { number: number; summary: string; timeKnown: boolean; children: ReactNode }) {
   const { title, guide } = STEPS[number - 1]
   return (
     <Section title={`Étape ${number} - ${title}`} summary={summary}>
       <p className="section__guide">{guide}</p>
+      <LevelKey items={itemsFor(STEP_LEVEL_ITEMS[number - 1], timeKnown)} />
       {children}
     </Section>
   )
@@ -61,7 +64,7 @@ function DataStep({ reading: { facts } }: Props) {
   })
   const sensitive = [...nearCusps, ...nearSigns]
   return (
-    <Step number={1} summary={`${timeKnown ? 'Heure connue' : 'Heure inconnue'}, ${sensitive.length ? `${sensitive.length} position${sensitive.length > 1 ? 's' : ''} sensible${sensitive.length > 1 ? 's' : ''}` : 'aucune position sensible'}`}>
+    <Step number={1} timeKnown={timeKnown} summary={`${timeKnown ? 'Heure connue' : 'Heure inconnue'}, ${sensitive.length ? `${sensitive.length} position${sensitive.length > 1 ? 's' : ''} sensible${sensitive.length > 1 ? 's' : ''}` : 'aucune position sensible'}`}>
       {!timeKnown && (
         <Unread>{`${unreadText(['l’Ascendant', 'le Milieu du Ciel', 'les maisons', 'le maître du thème', 'la secte', 'les dominantes', 'la Part de Fortune'])} La Lune peut être décalée de 6° dans un sens ou dans l’autre.`}</Unread>
       )}
@@ -77,12 +80,12 @@ function DataStep({ reading: { facts } }: Props) {
 
 function AnglesStep({ reading: { facts }, onSelect }: Props) {
   const { chart: { houses }, timeKnown, aspects, nearAngles } = facts
-  if (!timeKnown) return <Step number={2} summary={UNKNOWN}><Unread>{unreadText(['l’Ascendant', 'le Milieu du Ciel', 'les astres proches d’un angle'])}</Unread></Step>
+  if (!timeKnown) return <Step number={2} summary={UNKNOWN} timeKnown={timeKnown}><Unread>{unreadText(['l’Ascendant', 'le Milieu du Ciel', 'les astres proches d’un angle'])}</Unread></Step>
   const near = nearAngles.filter(({ body }) => !isSecondary(body))
   const toAngles = aspects.filter((x) => (isAngle(x.a) || isAngle(x.b)) && !isSecondary(x.a) && !isSecondary(x.b))
   const signs = [houses.asc, houses.mc].map((lon) => SIGNS[zodiacPosition(lon).sign].name)
   return (
-    <Step number={2} summary={`Ascendant ${signs[0]}, Milieu du Ciel ${signs[1]}`}>
+    <Step number={2} timeKnown={timeKnown} summary={`Ascendant ${signs[0]}, Milieu du Ciel ${signs[1]}`}>
       <div className="analysis__trio">
         <SignCard id="asc" title="Ascendant" lon={houses.asc} house={null} onSelect={onSelect} />
         <SignCard id="mc" title="Milieu du Ciel" lon={houses.mc} house={null} onSelect={onSelect} />
@@ -96,10 +99,10 @@ function AnglesStep({ reading: { facts }, onSelect }: Props) {
 
 function RulerStep({ reading: { facts } }: Props) {
   const { chart, chartRuler, aspects } = facts
-  if (!chartRuler) return <Step number={3} summary={UNKNOWN}><Unread>{unreadText(['le maître du thème'])}</Unread></Step>
+  if (!chartRuler) return <Step number={3} summary={UNKNOWN} timeKnown={false}><Unread>{unreadText(['le maître du thème'])}</Unread></Step>
   const rulers = rulersOf(zodiacPosition(chart.houses.asc).sign)
   return (
-    <Step number={3} summary={`${bodyLabel(chartRuler)} ${placeText(placementOf(chartRuler, facts))}`}>
+    <Step number={3} timeKnown={facts.timeKnown} summary={`${bodyLabel(chartRuler)} ${placeText(placementOf(chartRuler, facts))}`}>
       {rulers.map((id, i) => {
         const place = placementOf(id, facts)
         const own = aspects.filter((x) => involves(x, id) && !isSecondary(x.a) && !isSecondary(x.b))
@@ -123,7 +126,7 @@ function TrioStep({ reading: { facts }, momentLabel, onSelect }: Props) {
   const phase = moonPhase(chart)
   const between = aspects.find((x) => involves(x, 'sun') && involves(x, 'moon'))
   return (
-    <Step number={4} summary={`Soleil ${SIGNS[sun.sign].name}, Lune ${SIGNS[moon.sign].name}, ${MOON_PHASES[phase.phase].name}`}>
+    <Step number={4} timeKnown={timeKnown} summary={`Soleil ${SIGNS[sun.sign].name}, Lune ${SIGNS[moon.sign].name}, ${MOON_PHASES[phase.phase].name}`}>
       {!timeKnown && <Unread>{`${unreadText(['l’Ascendant', 'les maisons', 'la secte'])} La Lune et sa phase sont approximatives.`}</Unread>}
       <div className="analysis__trio">
         <SignCard id="sun" title="Soleil" lon={sun.lon} house={timeKnown ? sun.house : null} onSelect={onSelect} />
@@ -154,7 +157,7 @@ function TrioStep({ reading: { facts }, momentLabel, onSelect }: Props) {
 function BalanceStep({ reading: { facts, tendencies } }: Props) {
   const { chart, timeKnown, stelliums } = facts
   return (
-    <Step number={5} summary={balanceText(balance(chart))}>
+    <Step number={5} timeKnown={timeKnown} summary={balanceText(balance(chart))}>
       {!timeKnown && <Unread>{unreadText(['l’Ascendant et le Milieu du Ciel dans les comptes', 'les hémisphères', 'les concentrations par maison'])}</Unread>}
       <TendencyProfile groups={tendencies} timeKnown={timeKnown} />
       <h4>Concentrations</h4>
@@ -172,7 +175,7 @@ const standingText = ({ spread }: Standing) =>
 function DominantsStep({ reading: { facts: { ranking, roles, timeKnown } } }: Props) {
   const order = timeKnown ? ranking.map((s) => s.id) : PLANET_IDS.filter((id) => roles[id].length)
   return (
-    <Step number={6} summary={timeKnown ? `En tête : ${enumerate(order.slice(0, TOP).map(bodyLabel))}` : 'classement non interprété : heure de naissance inconnue'}>
+    <Step number={6} timeKnown={timeKnown} summary={timeKnown ? `En tête : ${enumerate(order.slice(0, TOP).map(bodyLabel))}` : 'classement non interprété : heure de naissance inconnue'}>
       {!timeKnown && <Unread>{unreadText(['le classement des planètes, qui dépend des angles', 'les rôles liés à l’Ascendant et à la secte'])}</Unread>}
       <div className="table-wrap">
         <table className="data-table data-table--compact">
@@ -226,7 +229,7 @@ function PlanetsStep(props: Props) {
   const main = read.filter((x) => !secondary.includes(x))
   const points = (['node', 'lilith', 'chiron', 'fortune'] as const).filter((id) => timeKnown || id !== 'fortune')
   return (
-    <Step number={7} summary={`10 planètes, ${figures.length ? `${figures.length} figure${figures.length > 1 ? 's' : ''}` : 'aucune figure'}`}>
+    <Step number={7} timeKnown={timeKnown} summary={`10 planètes, ${figures.length ? `${figures.length} figure${figures.length > 1 ? 's' : ''}` : 'aucune figure'}`}>
       {!timeKnown && <Unread>{unreadText(['les maisons et leurs maîtres', 'les aspects aux angles', 'la Part de Fortune'])}</Unread>}
       <div className="readings">{PLANET_IDS.map((id) => <PlanetReading key={id} id={id} {...props} />)}</div>
       <p className="card__note">
@@ -301,7 +304,7 @@ function SynthesisStep({ reading: { facts, links, tensions } }: Props) {
     ...tensions.structural.map(structuralText),
   ]
   return (
-    <Step number={8} summary={recurring.length ? `Ce qui revient : ${enumerate(recurring.map((x) => bodyLabel(x.id)))}` : 'Aucune planète ne revient par plusieurs voies'}>
+    <Step number={8} timeKnown={timeKnown} summary={recurring.length ? `Ce qui revient : ${enumerate(recurring.map((x) => bodyLabel(x.id)))}` : 'Aucune planète ne revient par plusieurs voies'}>
       {!timeKnown && <Unread>{unreadText(['tout ce qui vient des angles, des maisons et du classement des planètes'])}</Unread>}
       <h4>Ce qui revient</h4>
       <Facts items={recurring.length

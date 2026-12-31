@@ -8,6 +8,7 @@ import { formatOffset } from '../astro/time'
 import {
   ASPECTS, BODIES, BODY_IDS, ELEMENTS, HOUSE_SYSTEM_LABELS, MODALITIES, PLANET_IDS, SIGNS, type PlanetId,
 } from '../astro/zodiac'
+import { DATA_LEVELS } from '../content/levels'
 import { DIGNITY_LABELS, MOON_PHASES, PATTERN_MEANINGS } from '../content/meanings'
 import { formatLocal, formatLocalEvent, pointName } from '../format'
 import type { ZoneMode } from '../astro/time'
@@ -16,9 +17,12 @@ import { readChart } from '../reading/reading'
 import type { BirthInput, ResolvedBirth } from '../state/birth'
 import { legalTimeNotice } from '../state/legalTime'
 import { buildDominanceExport } from './dominanceExport'
-import { EXPORT_FORMAT, EXPORT_VERSION, type ChartExport, type ExportAspect, type ExportPoint, type ExportPosition } from './exportTypes'
+import {
+  EXPORT_FORMAT, EXPORT_VERSION, type ChartExport, type ExportAspect, type ExportLevel, type ExportLevels, type ExportPoint, type ExportPosition,
+} from './exportTypes'
+import { FIELD_LEVELS, keepLevels } from './fieldLevels'
 import { buildReadingExport } from './readingExport'
-import { AI_PROMPT, READING_NOTES } from './readingNotes'
+import { aiPrompt, READING_NOTES } from './readingNotes'
 
 export interface ExportInput {
   birth: BirthInput
@@ -33,6 +37,8 @@ export interface ExportInput {
   /** Offset of the birth place at each event, to write local times. */
   offsetAt?: (utcMs: number) => number
   generatedAt: Date
+  /** Fields above this level are left out. */
+  maxLevel: ExportLevel
   withPrompt: boolean
   /** Dominance profile in use; the traits and the tensions exported do not depend on it. */
   profile: DominanceConfig
@@ -138,6 +144,15 @@ function describeEvent(e: SkyEvent): string {
   }
 }
 
+/** The scale up to a level, and the level of the fields of a data set. */
+function levelsOf(data: object, max: ExportLevel): ExportLevels {
+  return {
+    max,
+    scale: DATA_LEVELS.filter(({ level }) => level <= max).map(({ level, name, definition }) => ({ level, name, definition })),
+    fields: Object.fromEntries(Object.entries(FIELD_LEVELS).filter(([path, level]) => level <= max && path.split('.')[0] in data)),
+  }
+}
+
 /** Clear dominant of a balance, as a list that is empty when there is none. */
 const leaders = (groups: readonly Weighted<string>[]) => [clearLeader(groups)].filter((key) => key !== null)
 
@@ -160,11 +175,10 @@ export function buildExport(input: ExportInput): ChartExport {
     warnings.push(`${HOUSE_SYSTEM_LABELS[natal.houses.requested]} n’est pas défini à cette latitude : maisons de Porphyre utilisées.`)
   }
 
-  const data: ChartExport = {
+  const data: Omit<ChartExport, 'levels' | 'prompt'> = {
     format: EXPORT_FORMAT,
     version: EXPORT_VERSION,
     generatedAt: generatedAt.toISOString().replace(/\.\d{3}Z$/, 'Z'),
-    ...(input.withPrompt ? { prompt: AI_PROMPT } : {}),
     birth: {
       name: birth.name,
       localDate: birth.date,
@@ -246,7 +260,12 @@ export function buildExport(input: ExportInput): ChartExport {
       kind: e.kind, description: describeEvent(e),
     }))
   }
-  return data
+  const { format, version, generatedAt: date, ...sections } = keepLevels(data, input.maxLevel)
+  const prompt = input.withPrompt && aiPrompt({
+    doctrine: input.maxLevel >= 3, words: input.maxLevel >= 4,
+    dominance: 'dominance' in sections, moment: 'moment' in sections, events: 'events' in sections,
+  })
+  return { format, version, generatedAt: date, ...(prompt ? { prompt } : {}), levels: levelsOf(sections, input.maxLevel), ...sections }
 }
 
 export const ELEMENT_NAMES: Readonly<Record<string, string>> = Object.fromEntries(Object.entries(ELEMENTS).map(([k, v]) => [k, v.name]))

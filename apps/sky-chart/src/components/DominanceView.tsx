@@ -7,6 +7,7 @@ import type { DominanceConfig } from '../dominance/config'
 import { computeDominance } from '../dominance/engine'
 import type { DominancePreferences } from '../state/storage'
 import { ChartWheel } from './ChartWheel'
+import { LevelBadge } from './DataLevels'
 import { DispositorGraph } from './DispositorGraph'
 import { DominanceBars } from './DominanceBars'
 import { DominanceCompare } from './DominanceCompare'
@@ -48,6 +49,7 @@ export function DominanceView({ chart, timeUnknown, momentLabel, prefs, onPrefs,
           <section className="panel" aria-labelledby="dominance-title">
             <div className="card__header">
               <h2 id="dominance-title">Planètes dominantes</h2>
+              <LevelBadge level={3} />
               <span className="muted" title="Empreinte des paramètres de calcul : deux profils de même empreinte donnent les mêmes scores">
                 {result.methodology.label} · v{result.methodology.version} · empreinte {result.methodology.fingerprint}
               </span>

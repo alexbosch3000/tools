@@ -1,17 +1,37 @@
-// Learning view: the A-to-Z course linked to the other views, the glossary and the method's limits.
+// Learning view: the levels of the data, the A-to-Z course linked to the other views, the glossary and the method's limits.
+import type { Chart } from '../astro/chart'
+import { LEVEL_REMARKS, LEVELS_QUESTION, LEVELS_TITLE, sunByLevel } from '../content/levels'
 import { GLOSSARY } from '../content/meanings'
 import { LESSONS, type ViewId } from '../content/lessons'
+import type { BirthInput } from '../state/birth'
+import { LevelScale } from './DataLevels'
 
 const VIEW_LABELS: Record<ViewId, string> = {
   explorer: 'Explorer en 3D', chart: 'Voir la carte', aspects: 'Voir les aspects', solar: 'Voir le système solaire', analysis: 'Voir l’analyse',
   dominance: 'Voir les dominantes', evolution: 'Voir l’évolution', learn: 'Apprendre',
 }
 
-export function LearnView({ onNavigate }: { onNavigate: (view: ViewId, step?: number) => void }) {
+interface Props {
+  /** Natal chart, whose Sun is followed from one level to the next. */
+  chart: Chart
+  birth: BirthInput
+  onNavigate: (view: ViewId, step?: number) => void
+}
+
+export function LearnView({ chart, birth, onNavigate }: Props) {
   return (
     <div className="learn">
       <section className="learn__course" aria-labelledby="course-title">
         <h2 id="course-title">Comprendre un thème astral, de A à Z</h2>
+        <article className="panel lesson">
+          <h3>Avant de commencer : {LEVELS_TITLE.toLowerCase()}</h3>
+          <p>
+            Dans un thème, tout n’a pas la même solidité. Une question sépare les données : <strong>{LEVELS_QUESTION}</strong> Voici le Soleil de ce
+            thème, d’un niveau à l’autre.
+          </p>
+          <LevelScale trail={sunByLevel(chart, birth)} />
+          <ul className="plain-list">{LEVEL_REMARKS.map((text) => <li key={text.slice(0, 24)}>{text}</li>)}</ul>
+        </article>
         {LESSONS.map((lesson) => (
           <article key={lesson.title} className="panel lesson">
             <h3>{lesson.title}</h3>
